@@ -1,0 +1,5 @@
+[package]
+name = "rodents"
+version = "1.0.0"
+kind = "dictionary"
+publisher = "field-club"

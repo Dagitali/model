@@ -1,0 +1,43 @@
+{
+  "format": "MODEL-packages/1",
+  "packages": {
+    "fauna": {
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "namespace": "Fauna",
+      "publisher": "nature-museum",
+      "sha256": "dbe6e653ebc9e9f74c8b88c9265d2eaad128c9801e99c2ebd1b93126a35f1c86",
+      "version": "1.0.0"
+    },
+    "jerry": {
+      "commit": "",
+      "dependencies": {
+        "fauna": {
+          "path": "../fauna",
+          "publisher": "nature-museum",
+          "version": "^1.0.0"
+        },
+        "rodents": {
+          "path": "../rodents",
+          "publisher": "field-club",
+          "version": "^1.0.0"
+        }
+      },
+      "namespace": "Lesson",
+      "sha256": "59ae17714a276fdf026295b199c2c63971c164a96695d9d270a806a616ea9598",
+      "version": "1.0.0"
+    },
+    "rodents": {
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "namespace": "Rodents",
+      "publisher": "field-club",
+      "sha256": "670ccc5beb2986493fa9a9769f9ae74d0e64dfd1b4e443689a587f2f0501d65c",
+      "version": "1.0.0"
+    }
+  },
+  "root": "jerry",
+  "standard": {}
+}

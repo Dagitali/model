@@ -45,6 +45,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Distribute declaration-only ontology dictionaries through local directories, tagged Git
+  repositories, and standalone `.modelpkg` archives.  Search locked terms with
+  `model dictionary --project` and replay proofs offline using the resolved snapshots.
+
 ## [0.4.2] - 2026-12-30
 
 [MODEL v0.4.2] — Organized 28 guides by Python subpackage and added a single index for finding them.

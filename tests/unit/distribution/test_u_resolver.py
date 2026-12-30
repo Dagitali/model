@@ -28,6 +28,33 @@ class TestResolution:
         with pytest.raises(ValueError, match='missing local package directory'):
             resolver.origin(parent, {'path': '../base', 'version': '*'})
 
+    @pytest.mark.parametrize(
+        'extra',
+        [
+            'kind = "dictionary"',
+            'publisher = "club"',
+            'kind = "dictionary"\npublisher = "Bad ID"',
+            'kind = "dictionary"\npublisher = "club"\n[dependencies]\nx = {path="../x", version="*"}',
+            '[dependencies]\nx = {archive="x.modelpkg", path="../x", version="*"}',
+            '[dependencies]\nx = {git="https://user@example.org/x", version="*"}',
+        ],
+    )
+    def test_dictionary_manifest(
+        self: Self,
+        extra: str,
+    ) -> None:
+        """
+        Reject invalid dictionary identities and sources before resolution.
+
+        Parameters
+        ----------
+        extra : str
+            Malformed package metadata or dependency table.
+        """
+        manifest = '[package]\nname = "app"\nversion = "1.0.0"\n' + extra
+        with pytest.raises(ValueError):
+            resolver.Package(manifest.encode(), b'ontology: App\nversion: 1\n')
+
     def test_errors_are_per_project(
         self: Self,
         tmp_path: Path,
