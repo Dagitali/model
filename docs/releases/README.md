@@ -33,6 +33,8 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.6 Series
 
+- [MODEL v0.6.2] — 2026-12-31.  Separated parsing, reasoning, and command dispatch while preserving
+  SDK v1 responses, CLI exit codes, and proof evidence.  See [changes for v0.6.2].
 - [MODEL v0.6.1] — 2026-12-31.  Reorganized language and domain services, discovery, and proof
   verification while preserving public Python exports, CLI commands, and both certificate formats.
   See [changes for v0.6.1].
@@ -196,6 +198,7 @@ headings and order below.
 [changes for v0.5.2]: ../../CHANGELOG.md#052---2026-12-30
 [changes for v0.6.0]: ../../CHANGELOG.md#060---2026-12-31
 [changes for v0.6.1]: ../../CHANGELOG.md#061---2026-12-31
+[changes for v0.6.2]: ../../CHANGELOG.md#062---2026-12-31
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -228,3 +231,4 @@ headings and order below.
 [MODEL v0.5.2]: v0.5.2.md
 [MODEL v0.6.0]: v0.6.0.md
 [MODEL v0.6.1]: v0.6.1.md
+[MODEL v0.6.2]: v0.6.2.md
