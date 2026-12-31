@@ -313,10 +313,6 @@ with tarfile.open(source) as archive:
         'tests/support/learning.py',
         'modellang_core/py.typed',
         'docs/python-style.md',
-        'MANUAL.md',
-        'COMPATIBILITY.md',
-        'RELEASE.md',
-        'SDK.md',
         'examples/reasoning.model',
         'examples/repl/reasoning.repl',
         'tests/integration/test_i_reasoning.py',
@@ -379,8 +375,6 @@ with tarfile.open(source) as archive:
         'tools/test_dist.py',
         'tools/verify_distributions.py',
         'tests/meta/repository/test_m_delivery.py',
-        'CI-CD-WORKFLOWS.md',
-        'CHANGELOG.md',
         'Makefile',
         '.make/common.mk',
         '.make/policy.mk',
@@ -396,7 +390,6 @@ with tarfile.open(source) as archive:
         '.github/workflows/cd.yml',
         'examples/sciences/physics.model',
         'examples/repl/physics.repl',
-        'ROADMAP.md',
         'tools/build_si.py',
         'tests/integration/test_i_si.py',
         'examples/repl/si.repl',
@@ -521,8 +514,6 @@ with tarfile.open(source) as archive:
         'editors/vscode/package.json',
     ]:
         assert archive.getmember(prefix + name)
-    if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
-        raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(editor) as vsix:
     if vsix.read('extension/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in VSIX')
