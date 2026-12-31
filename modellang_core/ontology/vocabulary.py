@@ -22,7 +22,7 @@ from .standard_library import standard_terms
 if TYPE_CHECKING:
     from ..language.declarations import Module
 
-# SECTION: TYPES
+# SECTION: TYPE ALIASES
 
 
 type Labels = dict[str, dict[str, list[str]]]
@@ -31,7 +31,7 @@ type Labels = dict[str, dict[str, list[str]]]
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: TYPED DICTIONARIES
 
 
 class TermMetadata(TypedDict, total=False):

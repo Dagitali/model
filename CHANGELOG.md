@@ -49,6 +49,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Move class definitions, exclusions, and signature checks to `modellang_core.ontology.concepts`.
+  The public `encode_concepts`, `decode_concepts`, and `reasons` imports remain unchanged.
 - Move `temporal.py`, `spatial.py`, and `learning.py` into `modellang_core.logic` alongside theory
   revision.  Conjecture discovery remains in `modellang_core.discovery`.
 - Move causal inference to `modellang_core.math.causal` and SI conversions to

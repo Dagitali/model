@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_concepts` module.
+:mod:`tests.integration.ontology.test_i_concepts` module.
 
 Test class descriptions across MODEL interfaces.
 
@@ -13,9 +13,10 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, close, dump_ir, parse, serialize
-from modellang_core.natural_language.concepts import decode, encode, reasons
-from modellang_core.natural_language.translation import validate_program
+from modellang_core import Database, close, dump_ir, parse, reasons, serialize
+from modellang_core import decode_concepts as decode
+from modellang_core import encode_concepts as encode
+from modellang_core.language.validation import validate_theory
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite
@@ -57,7 +58,9 @@ class TestConcepts(SubtestSuite):
     def test_conflict(self: Self) -> None:
         """Report conflicting class claims."""
         err = cli_error('check', '-', source=CONFLICT)
-        for part in ('CONTRADICTION', 'Square', 'Quadrilateral', 'Asserted'):
+        assert err.startswith('<stdin>:26:1: E001 CONTRADICTION')
+        assert 'Geometry fact line 34' in err
+        for part in ('Square', 'Quadrilateral', 'Asserted'):
             assert part in err
         assert 'sides 3' in err and 'sides 4' in err
 
@@ -76,8 +79,11 @@ class TestConcepts(SubtestSuite):
     def test_disjoint(self: Self) -> None:
         """Enforce disjoint class membership."""
         source = GEOMETRY + 'facts:\n  - ABCD instance_of Triangle\n'
+        error = cli_error('check', '-', source=source)
+        assert 'disjoint at <stdin>:12' in error
         with pytest.raises(ValueError, match='disjoint'):
-            validate_program(parse(source))
+            _, facts, rules, _ = parse(source)
+            validate_theory(facts, rules)
 
     def test_loss_prevention(self: Self) -> None:
         """Reject translations that would lose conditions."""
@@ -118,7 +124,8 @@ class TestConcepts(SubtestSuite):
         source = GEOMETRY.replace('    disjoint_with: Quadrilateral', '')
         source = source.replace('is: Rectangle', 'is: [Rectangle, Triangle]')
         with pytest.raises(ValueError, match='CONTRADICTION'):
-            validate_program(parse(source))
+            _, facts, rules, _ = parse(source)
+            validate_theory(facts, rules)
 
     def test_part_domain(self: Self) -> None:
         """Require the same domain and range for transitive parts."""

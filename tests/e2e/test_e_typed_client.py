@@ -21,8 +21,10 @@ from modellang_core import (
     Repl,
     close,
     compile_passage,
+    decode_concepts,
     decode_modal,
     dump_ir,
+    encode_concepts,
     encode_modal,
     parse,
     search_proofs,
@@ -79,7 +81,7 @@ from modellang_core.math.expressions import (
 )
 from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
-from modellang_core.ontology import standard_library
+from modellang_core.ontology import concepts, standard_library
 from modellang_core.science import (
     astronomy,
     biology,
@@ -157,6 +159,7 @@ for domain in (
     'si',
     'chemistry',
     'computer_science',
+    'concepts',
     'geology',
     'meteorology',
     'physics',
@@ -206,6 +209,11 @@ for standard in (
 
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
+assert callable(concepts.definition) and callable(concepts.exclusions)
+assert callable(concepts.signatures)
+assert 'Every Square is a Rectangle.' in decode_concepts(
+    encode_concepts('Every Square is a Rectangle.'),
+)
 assert callable(causal.evaluate)
 assert si.convert('1', 'km', 'm') == 1000
 assert callable(revision.Snapshot) and callable(learning.propose)

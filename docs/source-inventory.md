@@ -95,7 +95,7 @@ math and logic together, run
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
-| [`modellang_core.ontology`][ontology package] | [identity.py], [standard_library.py], [vocabulary.py] |
+| [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [standard_library.py], [vocabulary.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
@@ -259,6 +259,7 @@ built archives and test installed clients separately.
 [natural_language.translation.py]: ../modellang_core/natural_language/translation.py
 [numeric_syntax.py]: ../modellang_core/numeric_syntax.py
 [ontology package]: ../modellang_core/ontology/__init__.py
+[concepts.py]: ../modellang_core/ontology/concepts.py
 [identity.py]: ../modellang_core/ontology/identity.py
 [standard_library.py]: ../modellang_core/ontology/standard_library.py
 [vocabulary.py]: ../modellang_core/ontology/vocabulary.py

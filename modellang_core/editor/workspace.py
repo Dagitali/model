@@ -230,7 +230,7 @@ class Workspace:
                             newText=ref,
                         )
                 if section == 'classes' and head.startswith('    ') and doc.level >= 17:
-                    from ..concepts import KEYS as CLASS_FIELDS
+                    from ..ontology.concepts import KEYS as CLASS_FIELDS
 
                     for k in sorted(CLASS_FIELDS):
                         add(k, 14, 'Class definition', k + ': ')

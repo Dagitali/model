@@ -67,6 +67,17 @@ class StandardTerm:
     line: int
     declaration: str
 
+    def describe(self: Self) -> str:
+        """
+        Show the term, its source location, and the original declaration.
+
+        Returns
+        -------
+        str
+            Search summary followed by the source excerpt.
+        """
+        return f'{self.summary()}\n{self.declaration}'
+
     @property
     def name(self: Self) -> str:
         """
@@ -78,17 +89,6 @@ class StandardTerm:
             Case-sensitive namespace and symbol separated by a dot.
         """
         return f'{self.namespace}.{self.symbol}'
-
-    def describe(self: Self) -> str:
-        """
-        Show the term, its source location, and the original declaration.
-
-        Returns
-        -------
-        str
-            Search summary followed by the source excerpt.
-        """
-        return f'{self.summary()}\n{self.declaration}'
 
     def spellings(self: Self) -> Iterable[str]:
         """

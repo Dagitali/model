@@ -148,6 +148,7 @@ DOMAINS = {
         'translation': 'compile_text',
     },
     'ontology': {
+        'concepts': 'definition',
         'identity': 'align',
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
@@ -408,7 +409,12 @@ def check_boundaries(root: Path) -> None:
                     'Learning and discovery coupled: ' + ' -> '.join(route),
                 )
 
-    for engine in ('concepts', 'logic.modal', 'math.probability', 'logic.temporal'):
+    for engine in (
+        'ontology.concepts',
+        'logic.modal',
+        'math.probability',
+        'logic.temporal',
+    ):
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
                 raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
@@ -916,6 +922,14 @@ class TestArchitecture:
             ),
             (
                 {
+                    'ontology/concepts': 'def check():\n    from ..natural_language.concepts import encode',
+                    'natural_language/concepts': '',
+                },
+                'Engine imports adapter: modellang_core.ontology.concepts -> '
+                'modellang_core.natural_language.concepts',
+            ),
+            (
+                {
                     'math/probability': 'def collect():\n    from ..natural_language.probability import encode',
                     'natural_language/probability': '',
                 },
@@ -1196,6 +1210,7 @@ class TestArchitecture:
             'cycle',
             'indirect-editor',
             'indirect-frame-evaluator',
+            'deferred-concepts-adapter',
             'deferred-probability-adapter',
             'indirect-modal-adapter',
             'indirect-proof-search',
