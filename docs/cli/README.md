@@ -1,0 +1,37 @@
+<!--
+README.md
+model/docs/cli
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Command entry points, adapter loading, and terminal behavior.
+
+Maintainer Notes
+- Keep the examples aligned with the installed command checks.
+-->
+
+# Command Dispatch
+
+The installed `model` command and `python -m modellang_core` both call `modellang_core.cli:main`.
+With no arguments, either starts the interactive shell.  Use `model --help` for the command list or
+`model db --help` for a specific command.
+
+Run these equivalent requests from the repository root with MODEL installed.
+
+```sh
+model infer prove - Q --json < examples/logic/propositions.model
+python -m modellang_core infer prove - Q --json < examples/logic/propositions.model
+```
+
+Both read the ontology from standard input and return a JSON result with status `PROVED` on standard
+output.  For `infer prove`, exit code 0 means proved and 1 means another verdict, including
+uncertainty.  An invalid request exits with 2 and writes its diagnostic to standard error.  See
+[unified reasoning] for the result fields.
+
+The [dispatcher] resolves registered handlers when a command runs.  The `analogy`, `db`, `document`,
+`search`, and `self-test` adapters live beside it.  Keep their argument parsing and terminal output
+separate from the engines.  Run `make check-release` to exercise both entry points from wheel and
+source installations outside the checkout.
+
+[dispatcher]: ../../modellang_core/cli/main.py
+[unified reasoning]: ../reasoning/README.md

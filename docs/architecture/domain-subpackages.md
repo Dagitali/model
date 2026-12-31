@@ -109,7 +109,7 @@ adapter calls `logic.modal` for parsing and evaluation.  The evaluator has no de
 adapter.  Probability and fuzzy logic share exact numeric parsing in `numeric_syntax.py`.  List
 readers use `language.source.bullets` without importing the context evaluator.  `execution.prove`
 selects a proof plan and reports its outcome.  Search uses the prover without a reverse import.
-Both `execution.prove` and `search_cli.command` use `presentation.format_search` to render reports.
+Both `execution.prove` and `cli.search.command` use `presentation.format_search` to render reports.
 The public `search_proofs` function returns evidence without printing it.  Search charges the fresh
 solver replay to the same per-goal budget for proofs and refutations.  Exhaustion before replay
 leaves the status `UNKNOWN` and the steps and selected premises empty.
@@ -178,8 +178,8 @@ test commands, including the CLI adapters that remain at the package root.
 | `benchmark.py`, `migration.py`, `query.py` | Same filenames under `storage/`. Stored queries share `storage/limits.py`. |
 | `exchange.py`, `graphview.py`, `lean.py` | Same filenames under `interop/`. TOON serialization moved from `exchange.py` to `interop/toon.py`. |
 | `discovery.py` | `discovery/analysis.py`, `discovery/conjectures.py`, `discovery/observations.py`, `discovery/verification.py`, and `discovery_cli.py`. Stored discovery queries live in `storage/query.py`. |
-| `document.py` | `documents/extraction.py`, `documents/citation.py`, `documents/review.py`, `documents/tracing.py`, and `document_cli.py` |
-| `analogy.py` | `analogy/theory.py`, `analogy/mapping.py`, `analogy/suggestion.py`, `analogy/verification.py`, `analogy/transfer.py`, and `analogy_cli.py` |
+| `document.py` | `documents/extraction.py`, `documents/citation.py`, `documents/review.py`, `documents/tracing.py`, and `cli/documents.py` |
+| `analogy.py` | `analogy/theory.py`, `analogy/mapping.py`, `analogy/suggestion.py`, `analogy/verification.py`, `analogy/transfer.py`, and `cli/analogy.py` |
 | `certificates.py` | `verification/certificates.py`, `verification/deduction.py`, `verification/horn.py`, `verification/serialization.py`, and `verification_cli.py` |
 
 Graph exchange and Lean translation live in `modellang_core.interop`.  Only the graph adapters load
@@ -197,7 +197,7 @@ generates a target-only overlay after verification.  The analogy package re-expo
 functions as the root package.  Command parsing and terminal output remain outside the engine.
 
 Document review and tracing share extraction and citation handling.  Neither depends on the other or
-on `document_cli`, which owns command parsing and terminal output.
+on `cli.documents`, which owns command parsing and terminal output.
 
 The architecture checks restrict eager imports in the `distribution`, `documents`, `editor`,
 `interop`, `ontology`, and `storage` initializers to the Python standard library.  They also trace
@@ -263,35 +263,41 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
-| `modellang_core.analogy.mapping` | `bind` | `analogy.theory`, `kernel` | `analogy.suggestion`, `analogy.transfer`, `analogy.verification`, `analogy_cli` |
+| `modellang_core.analogy.mapping` | `bind` | `analogy.theory`, `kernel` | `analogy.suggestion`, `analogy.transfer`, `analogy.verification`, `cli.analogy` |
 | `modellang_core.analogy.suggestion` | `suggest_analogies` | `analogy.mapping`, `analogy.theory`, `kernel` | `analogy` |
 | `modellang_core.analogy.theory` | `Theory` | `kernel`, `language.loading`, `language.records`, `language.source`, `language.validation`, `logic.formulas`, `logic.horn`, `logic.proofs.prover` | `analogy.mapping`, `analogy.suggestion`, `analogy.verification`, `interactive.explorer` |
 | `modellang_core.analogy.transfer` | `transfer_analogy` | `analogy.mapping`, `analogy.verification`, `kernel`, `logic.proofs.search`, `language.validation` | `analogy` |
-| `modellang_core.analogy.verification` | `verify_analogy` | `analogy.mapping`, `analogy.theory`, `kernel`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.search`, `language.source`, `language.validation` | `analogy.transfer`, `analogy_cli`, `analogy`, `language.resolution` |
+| `modellang_core.analogy.verification` | `verify_analogy` | `analogy.mapping`, `analogy.theory`, `kernel`, `language.source`, `language.validation`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.search` | `analogy`, `analogy.transfer`, `cli.analogy`, `language.resolution` |
+| `modellang_core.cli.analogy` | `command` | `analogy`, `analogy.mapping`, `analogy.verification`, `kernel`, `presentation` | — |
+| `modellang_core.cli.database` | `command` | `storage.benchmark`, `storage.database` | — |
+| `modellang_core.cli.documents` | `command` | `documents.review`, `documents.tracing` | — |
+| `modellang_core.cli.main` | `main` | `diagnostics`, `distribution.packages`, `editor.server`, `execution`, `interop.exchange`, `interop.graphview`, `language.syntax`, `lexical`, `logic.horn`, `natural_language.concepts`, `natural_language.passages`, `natural_language.time`, `natural_language.translation`, `ontology.standard_library`, `rendering`, `verification_cli`, `version` | `__main__`, `cli`, `interactive.repl` |
+| `modellang_core.cli.search` | `command` | `logic.proofs.search`, `presentation` | — |
+| `modellang_core.cli.selftest` | `command` | `commands`, `reasoning.execution`, `reasoning.routing`, `science.si`, `v1` | — |
 | `modellang_core.discovery.analysis` | `analyze` | `discovery.observations`, `discovery.verification`, `language.records`, `language.syntax`, `language.validation`, `logic.horn`, `logic.proofs.prover`, `math.sequences` | `discovery_cli`, `storage.database` |
 | `modellang_core.discovery.conjectures` | `prepare` | `language.records`, `language.source`, `lexical`, `logic.formulas`, `logic.horn`, `math.sequences` | `language.resolution` |
 | `modellang_core.discovery.observations` | `summarize` | `logic.horn` | `discovery.analysis` |
 | `modellang_core.discovery.verification` | `check_goal` | `logic.horn`, `logic.proofs.prover` | `discovery.analysis` |
-| `modellang_core.distribution.packages` | `Project` | `distribution.resolver`, `distribution.storage`, `distribution.trust`, `execution`, `kernel`, `language.records`, `language.serialization`, `language.validation`, `logic.horn`, `ontology`, `ontology.identity`, `ontology.standard_library`, `ontology.vocabulary` | `cli`, `editor.document`, `editor.workspace`, `language.loading` |
+| `modellang_core.distribution.packages` | `Project` | `distribution.resolver`, `distribution.storage`, `distribution.trust`, `execution`, `kernel`, `language.records`, `language.serialization`, `language.validation`, `logic.horn`, `ontology`, `ontology.identity`, `ontology.standard_library`, `ontology.vocabulary` | `cli.main`, `editor.document`, `editor.workspace`, `language.loading` |
 | `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `language.module_syntax` | `distribution.packages`, `distribution.storage`, `distribution.trust` |
 | `modellang_core.distribution.storage` | `read_lock` | `distribution.resolver`, `kernel` | `distribution.packages` |
 | `modellang_core.distribution.trust` | `verify_publishers` | `distribution.resolver`, `kernel` | `distribution.packages` |
 | `modellang_core.documents.citation` | `citations` | `kernel`, `language.source`, `lexical` | `documents.review`, `documents.tracing`, `language.resolution` |
 | `modellang_core.documents.extraction` | `extract` | `kernel`, `natural_language.passages` | `documents.review`, `documents.tracing` |
-| `modellang_core.documents.review` | `review_document` | `documents.citation`, `documents.extraction`, `kernel`, `language.validation` | `document_cli` |
-| `modellang_core.documents.tracing` | `trace_document` | `documents.citation`, `documents.extraction`, `kernel`, `language.validation` | `document_cli` |
+| `modellang_core.documents.review` | `review_document` | `documents.citation`, `documents.extraction`, `kernel`, `language.validation` | `cli.documents` |
+| `modellang_core.documents.tracing` | `trace_document` | `documents.citation`, `documents.extraction`, `kernel`, `language.validation` | `cli.documents` |
 | `modellang_core.editor.document` | `Doc` | `diagnostics`, `distribution.packages`, `editor.positions`, `execution`, `language.loading`, `language.source`, `language.validation`, `lexical`, `ontology`, `ontology.standard_library`, `presentation`, `verification.certificates` | `editor.server`, `editor.workbench`, `editor.workspace` |
 | `modellang_core.editor.positions` | `span` | `ontology` | `editor.document`, `editor.server`, `editor.workspace` |
-| `modellang_core.editor.server` | `serve` | `editor.document`, `editor.positions`, `editor.workbench`, `editor.workspace`, `lexical`, `version` | `cli` |
+| `modellang_core.editor.server` | `serve` | `editor.document`, `editor.positions`, `editor.workbench`, `editor.workspace`, `lexical`, `version` | `cli.main` |
 | `modellang_core.editor.workbench` | `Workbench` | `editor.document`, `interactive.construct`, `interactive.explorer`, `kernel` | `editor.server` |
 | `modellang_core.editor.workspace` | `Workspace` | `distribution.packages`, `editor.document`, `editor.positions`, `language.syntax`, `lexical`, `math.probability`, `ontology`, `ontology.concepts`, `ontology.standard_library`, `ontology.vocabulary` | `editor.server` |
 | `modellang_core.interactive.construct` | `ProofSession` | `interactive.repl_help`, `kernel`, `language.validation`, `logic.horn`, `provenance`, `rendering`, `verification.certificates`, `verification.horn` | `editor.workbench`, `interactive.repl` |
 | `modellang_core.interactive.discourse` | `Context` | `kernel`, `lexical`, `logic.horn`, `natural_language.conversation`, `natural_language.lexicon`, `natural_language.passages`, `ontology.vocabulary`, `science.biology` | `interactive.repl` |
 | `modellang_core.interactive.explorer` | `explore` | `analogy.theory`, `language.loading`, `language.source`, `language.validation`, `logic.horn`, `logic.proofs.search`, `rendering` | Package exports, CLI registry, `editor.workbench`, `interactive.repl` |
-| `modellang_core.interactive.repl` | `Repl` | `cli`, `execution`, `interactive.construct`, `interactive.discourse`, `interactive.explorer`, `interactive.repl_help`, `kernel`, `language.serialization`, `language.validation`, `logic.horn`, `logic.learning`, `logic.revision`, `natural_language.modal`, `ontology`, `ontology.standard_library`, `reasoning.answers`, `reasoning.execution`, `science.biology`, `science.chemistry`, `science.physics`, `science.si` | — |
+| `modellang_core.interactive.repl` | `Repl` | `cli.main`, `execution`, `interactive.construct`, `interactive.discourse`, `interactive.explorer`, `interactive.repl_help`, `kernel`, `language.serialization`, `language.validation`, `logic.horn`, `logic.learning`, `logic.revision`, `natural_language.modal`, `ontology`, `ontology.standard_library`, `reasoning.answers`, `reasoning.execution`, `science.biology`, `science.chemistry`, `science.physics`, `science.si` | — |
 | `modellang_core.interactive.repl_help` | `lookup` | — | `interactive.construct`, `interactive.repl` |
-| `modellang_core.interop.exchange` | `build` | `interop.toon`, `logic.horn`, `ontology.identity`, `language.syntax`, `language.validation` | `cli`, `interop.graphview` |
-| `modellang_core.interop.graphview` | `diff` | `interop.exchange` | `cli` |
+| `modellang_core.interop.exchange` | `build` | `interop.toon`, `language.syntax`, `language.validation`, `logic.horn`, `ontology.identity` | `cli.main`, `interop.graphview` |
+| `modellang_core.interop.graphview` | `diff` | `interop.exchange` | `cli.main` |
 | `modellang_core.interop.lean` | `export_lean` | `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `parsing` | `verification_cli` |
 | `modellang_core.interop.toon` | `from_toon` | `ontology.identity` | `interop.exchange` |
 | `modellang_core.language.constraints` | `validate` | `language.records`, `language.source`, `logic.horn`, `logic.spatial`, `ontology.concepts`, `science.biology`, `science.geology` | `language.resolution`, `language.validation`, `logic.temporal`, `storage.database` |
@@ -306,7 +312,7 @@ files require separate checks.
 | `modellang_core.language.serialization` | `render` | `lexical`, `logic.horn` | `distribution.packages`, `interactive.repl`, `language.native`, `language.records`, `language.syntax`, `logic.learning`, `logic.revision`, `verification_cli` |
 | `modellang_core.language.signatures` | `read_schema` | `language.records`, `language.source`, `logic.formulas` | `language.declarations` |
 | `modellang_core.language.source` | `tree` | `lexical`, `logic.horn` | `analogy.theory`, `analogy.verification`, `discovery.conjectures`, `documents.citation`, `editor.document`, `execution`, `interactive.explorer`, `interop.lean`, `language.constraints`, `language.declarations`, `language.domains`, `language.loading`, `language.module_syntax`, `language.native`, `language.records`, `language.resolution`, `language.signatures`, `language.syntax`, `language.validation`, `logic.contexts`, `logic.formulas`, `logic.frames`, `logic.fuzzy`, `logic.learning`, `logic.proofs.prover`, `logic.proofs.strategies`, `logic.revision`, `logic.spatial`, `logic.temporal`, `math.algebra`, `math.category`, `math.causal`, `math.expressions.validation`, `math.information`, `math.probability`, `natural_language.probability`, `natural_language.time`, `natural_language.translation`, `ontology.concepts`, `ontology.identity`, `ontology.labels`, `ontology.standard_library`, `provenance`, `science.astronomy`, `science.biology`, `science.chemistry`, `science.geology`, `science.meteorology`, `science.physics`, `storage.query`, `tech.computer_science`, `verification_cli` |
-| `modellang_core.language.syntax` | `parse` | `language.native`, `language.records`, `language.resolution`, `language.results`, `language.serialization`, `language.source`, `lexical`, `logic.horn` | `cli`, `discovery.analysis`, `editor.workspace`, `interop.exchange`, `language.validation`, `natural_language.concepts`, `natural_language.modal`, `natural_language.passages`, `natural_language.probability`, `natural_language.time`, `natural_language.translation`, `ontology.vocabulary`, `storage.database`, `v1` |
+| `modellang_core.language.syntax` | `parse` | `language.native`, `language.records`, `language.resolution`, `language.results`, `language.serialization`, `language.source`, `lexical`, `logic.horn` | `cli.main`, `discovery.analysis`, `editor.workspace`, `interop.exchange`, `language.validation`, `natural_language.concepts`, `natural_language.modal`, `natural_language.passages`, `natural_language.probability`, `natural_language.time`, `natural_language.translation`, `ontology.vocabulary`, `storage.database`, `v1` |
 | `modellang_core.language.validation` | `prepare` | `language.constraints`, `language.records`, `language.source`, `language.syntax`, `logic.horn`, `logic.proofs.prover` | `analogy.theory`, `analogy.transfer`, `analogy.verification`, `discovery.analysis`, `distribution.packages`, `documents.review`, `documents.tracing`, `editor.document`, `execution`, `interactive.construct`, `interactive.explorer`, `interactive.repl`, `interop.exchange`, `interop.lean`, `logic.fuzzy`, `logic.proofs.search`, `logic.revision`, `logic.truth_tables`, `math.category`, `math.causal`, `math.information`, `natural_language.concepts`, `natural_language.passages`, `natural_language.translation`, `reasoning.execution`, `science.astronomy`, `science.biology`, `science.geology`, `science.meteorology`, `tech.computer_science`, `v1`, `verification_cli` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `language.records`, `logic.truth_tables` | `verification_cli` |
 | `modellang_core.logic.contexts` | `evaluate` | `language.source`, `lexical`, `logic.proofs.solver`, `parsing` | `language.domains` |
@@ -319,7 +325,7 @@ files require separate checks.
 | `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `logic.frames`, `logic.proofs.solver`, `numeric_syntax`, `parsing` | `language.resolution`, `math.probability`, `natural_language.modal`, `reasoning.execution`, `storage.database` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `language.records`, `language.source`, `logic.horn`, `logic.proofs.solver`, `logic.proofs.strategies`, `math.expressions.evaluation`, `math.symbolic`, `rendering` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `kernel`, `language.serialization`, `language.source`, `language.validation`, `logic.horn`, `logic.learning`, `logic.proofs.search` | `interactive.repl` |
-| `modellang_core.logic.proofs.search` | `search_proofs` | `language.validation`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.solver`, `logic.proofs.strategies`, `rendering` | `analogy.transfer`, `analogy.verification`, `execution`, `interactive.explorer`, `logic.revision`, `reasoning.answers`, `search_cli`, `storage.database` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `language.validation`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.solver`, `logic.proofs.strategies`, `rendering` | `analogy.transfer`, `analogy.verification`, `cli.search`, `execution`, `interactive.explorer`, `logic.revision`, `reasoning.answers`, `storage.database` |
 | `modellang_core.logic.proofs.solver` | `check_claim` | None | `logic.contexts`, `logic.modal`, `logic.proofs.prover`, `logic.proofs.search`, `logic.temporal` |
 | `modellang_core.logic.proofs.strategies` | `build` | `kernel`, `language.records`, `language.source`, `math.expressions`, `math.expressions.evaluation` | `execution`, `language.declarations`, `logic.proofs.prover`, `logic.proofs.search` |
 | `modellang_core.logic.spatial` | `check` | `language.records`, `language.source`, `logic.horn` | `language.constraints`, `language.domains` |
@@ -339,31 +345,31 @@ files require separate checks.
 | `modellang_core.math.probability` | `Engine` | `contracts`, `kernel`, `language.records`, `language.source`, `lexical`, `logic.modal`, `math.causal`, `math.information`, `numeric_syntax` | `editor.workspace`, `language.resolution`, `math.information`, `natural_language.probability`, `reasoning.execution`, `storage.database`, `storage.query` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery.analysis`, `discovery.conjectures`, `math.induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `language.declarations`, `logic.proofs.prover`, `natural_language.passages` |
-| `modellang_core.natural_language.concepts` | `encode` | `language.syntax`, `language.validation`, `lexical`, `logic.horn`, `natural_language.translation`, `ontology.concepts` | Package exports, `cli` |
+| `modellang_core.natural_language.concepts` | `encode` | `language.syntax`, `language.validation`, `lexical`, `logic.horn`, `natural_language.translation`, `ontology.concepts` | `cli.main` |
 | `modellang_core.natural_language.conversation` | `translate` | `lexical`, `natural_language.passages` | `interactive.discourse` |
 | `modellang_core.natural_language.lexicon` | `Lexicon` | `language.records`, `lexical`, `ontology`, `ontology.vocabulary`, `rendering` | `interactive.discourse`, `natural_language.semantics`, `natural_language.translation` |
 | `modellang_core.natural_language.modal` | `encode` | `commands`, `kernel`, `language.syntax`, `lexical`, `logic.frames`, `logic.horn`, `logic.modal` | `interactive.repl` |
-| `modellang_core.natural_language.passages` | `compile_passage` | `language.syntax`, `language.validation`, `lexical`, `logic.proofs.prover`, `math.symbolic`, `natural_language.time`, `rendering` | `cli`, `documents.extraction`, `interactive.discourse`, `natural_language.conversation` |
+| `modellang_core.natural_language.passages` | `compile_passage` | `language.syntax`, `language.validation`, `lexical`, `logic.proofs.prover`, `math.symbolic`, `natural_language.time`, `rendering` | `cli.main`, `documents.extraction`, `interactive.discourse`, `natural_language.conversation` |
 | `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `language.source`, `language.syntax` | Package exports, `language.resolution`, CLI registry |
 | `modellang_core.natural_language.semantics` | `read` | `natural_language.lexicon`, `ontology.vocabulary` | `natural_language.translation` |
-| `modellang_core.natural_language.time` | `compile_time` | `lexical`, `language.source`, `language.syntax`, `logic.temporal` | `cli`, `natural_language.passages` |
-| `modellang_core.natural_language.translation` | `compile_text` | `diagnostics`, `language.records`, `language.source`, `language.syntax`, `language.validation`, `lexical`, `logic.horn`, `logic.proofs.prover`, `natural_language.lexicon`, `natural_language.semantics`, `ontology.vocabulary` | Package exports, `cli`, `natural_language.concepts` |
+| `modellang_core.natural_language.time` | `compile_time` | `language.source`, `language.syntax`, `lexical`, `logic.temporal` | `cli.main`, `natural_language.passages` |
+| `modellang_core.natural_language.translation` | `compile_text` | `diagnostics`, `language.records`, `language.source`, `language.syntax`, `language.validation`, `lexical`, `logic.horn`, `logic.proofs.prover`, `natural_language.lexicon`, `natural_language.semantics`, `ontology.vocabulary` | `cli.main`, `natural_language.concepts` |
 | `modellang_core.ontology.concepts` | `definition` | `language.records`, `language.source`, `lexical`, `logic.horn` | `editor.workspace`, `language.constraints`, `language.declarations`, `language.native`, `natural_language.concepts` |
 | `modellang_core.ontology.identity` | `align` | `diagnostics`, `language.records`, `language.source`, `lexical`, `logic.horn` | `distribution.packages`, `interop.exchange`, `interop.toon`, `language.resolution` |
 | `modellang_core.ontology.labels` | `dictionary_terms` | `language.source`, `lexical`, `ontology`, `ontology.standard_library` | `language.declarations`, `language.records`, `ontology.vocabulary` |
-| `modellang_core.ontology.standard_library` | `search` | `lexical`, `ontology`, `language.source` | `cli`, `distribution.packages`, `editor.document`, `editor.workspace`, `interactive.repl`, `language.loading`, `ontology.labels` |
+| `modellang_core.ontology.standard_library` | `search` | `language.source`, `lexical`, `ontology` | `cli.main`, `distribution.packages`, `editor.document`, `editor.workspace`, `interactive.repl`, `language.loading`, `ontology.labels` |
 | `modellang_core.ontology.vocabulary` | `validate_dictionary` | `diagnostics`, `language.records`, `language.syntax`, `ontology.labels` | `distribution.packages`, `editor.workspace`, `interactive.discourse`, `natural_language.lexicon`, `natural_language.semantics`, `natural_language.translation` |
 | `modellang_core.reasoning.answers` | `answer` | `logic.horn`, `logic.learning`, `logic.proofs.prover`, `logic.proofs.search`, `presentation`, `rendering`, `verification.certificates` | `interactive.repl`, `reasoning.execution` |
 | `modellang_core.reasoning.evidence` | `Result` | `contracts` | `reasoning.execution` |
-| `modellang_core.reasoning.execution` | `execute` | `client_requests`, `commands`, `contracts`, `execution`, `language.records`, `language.validation`, `logic.formulas`, `logic.fuzzy`, `logic.modal`, `math.probability`, `reasoning.answers`, `reasoning.evidence`, `reasoning.routing` | `interactive.repl`, `selftest`, `v1` |
-| `modellang_core.reasoning.routing` | `Request` | `client_requests`, `contracts`, `lexical`, `numeric_syntax` | `reasoning.execution`, `selftest`, `v1` |
+| `modellang_core.reasoning.execution` | `execute` | `client_requests`, `commands`, `contracts`, `execution`, `language.records`, `language.validation`, `logic.formulas`, `logic.fuzzy`, `logic.modal`, `math.probability`, `reasoning.answers`, `reasoning.evidence`, `reasoning.routing` | `cli.selftest`, `interactive.repl`, `v1` |
+| `modellang_core.reasoning.routing` | `Request` | `client_requests`, `contracts`, `lexical`, `numeric_syntax` | `cli.selftest`, `reasoning.execution`, `v1` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `language.source`, `science.si` | `interactive.repl`, `language.domains`, `language.results` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `language.records`, `language.source`, `lexical`, `ontology`, `science.si` | `interactive.repl`, `language.domains` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `logic.horn`, `ontology`, `science.si` | `language.domains` |
 | `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `logic.horn`, `ontology`, `science.si` | `language.constraints`, `language.domains` |
 | `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `logic.horn`, `ontology`, `science.si` | `language.domains`, `language.results` |
-| `modellang_core.storage.benchmark` | `measure` | `kernel`, `storage.database` | `dbcli` |
-| `modellang_core.storage.database` | `Database` | `discovery.analysis`, `kernel`, `language.constraints`, `language.syntax`, `logic.horn`, `logic.inference`, `logic.modal`, `logic.proofs.prover`, `logic.proofs.search`, `math.probability`, `provenance`, `storage.migration`, `storage.query`, `storage.revision` | `dbcli`, `storage.benchmark` |
+| `modellang_core.storage.benchmark` | `measure` | `kernel`, `storage.database` | `cli.database` |
+| `modellang_core.storage.database` | `Database` | `discovery.analysis`, `kernel`, `language.constraints`, `language.syntax`, `logic.horn`, `logic.inference`, `logic.modal`, `logic.proofs.prover`, `logic.proofs.search`, `math.probability`, `provenance`, `storage.migration`, `storage.query`, `storage.revision` | `cli.database`, `storage.benchmark` |
 | `modellang_core.storage.limits` | `row_limit` | `kernel` | `storage.query` |
 | `modellang_core.storage.migration` | `migrate` | `kernel`, `logic.horn`, `logic.inference`, `storage.revision` | `storage.database` |
 | `modellang_core.storage.query` | `execute` | `kernel`, `lexical`, `logic.horn`, `math.probability`, `language.source`, `storage.limits`, `storage.revision`, `logic.temporal` | `storage.database` |
@@ -374,7 +380,7 @@ files require separate checks.
 | `modellang_core.verification.horn` | `derive` | `kernel`, `logic.horn` | `interactive.construct`, `language.resolution`, `verification.certificates` |
 | `modellang_core.verification.serialization` | `output` | `kernel` | `verification_cli` |
 | `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `logic.horn`, `ontology`, `rendering` | `interactive.discourse`, `interactive.repl`, `language.constraints`, `language.domains`, `language.resolution` |
-| `modellang_core.science.si` | `parse_unit` | `commands` | `interactive.repl`, `science.astronomy`, `science.chemistry`, `science.geology`, `science.meteorology`, `science.physics`, `selftest` |
+| `modellang_core.science.si` | `parse_unit` | `commands` | `cli.selftest`, `interactive.repl`, `science.astronomy`, `science.chemistry`, `science.geology`, `science.meteorology`, `science.physics` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
 is now `science`, and the former `mathematics.py` is `math/expressions/`.  Use `import math` for
@@ -392,7 +398,7 @@ from modellang_core.tech.computer_science import search
 
 The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain unchanged.
 
-- Check `cli.COMMAND_MODULES` and REPL dispatch for each subject, including the hyphenated
+- Check `cli.main.COMMAND_MODULES` and REPL dispatch for each subject, including the hyphenated
   `computer-science` command.  Keep `std.*` imports and the existing examples unchanged.
 - Keep `elements.csv` and `stdlib/` under the package root.  Chemistry reads the CSV at import time
   and uses SymPy for balancing.  Preserve `tools/build_chemistry.py` and its import of `ELEMENTS`.
@@ -434,13 +440,13 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Token patterns, shared expression parsing, and diagnostics serve multiple languages. | `diagnostics`, `lexical`, `numeric_syntax`, `parsing` | — |
 | Share proof presentation across domains and keep the verifier standalone. | `kernel`, `presentation`, `rendering` | — |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `execution`, `protocol`, `v1` | — |
-| Command dispatch spans domains. | `analogy_cli`, `cli`, `commands`, `dbcli`, `discovery_cli`, `document_cli`, `search_cli`, `verification_cli` | `discovery_cli`, `document_cli` |
+| Shared argument parsing, discovery, and verification commands span domains. | `commands`, `discovery_cli`, `verification_cli` | `discovery_cli` |
 | Provenance spans multiple domains. | `provenance` | — |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
-| Installation checks exercise the whole distribution. | `selftest` | — |
 
-The `analogy_cli` adapter has a unit suite at the root of `tests/unit/`.  Its integration cases
-live in `tests/integration/analogy/` alongside the operations they exercise.
+The `cli` package exposes `main` and loads command adapters on demand.  Unit suites mirror the
+modules under `tests/unit/cli/`.  Integration tests cover dispatch and document commands in
+`tests/integration/cli/` and exercise domain operations in their respective suites.
 
 Keep the six additional integration suites at the integration root.  `agents` covers modal agents,
 and `sdk` and `sdk_transport` exercise clients.  `invariants`, `negation`, and `release` cover

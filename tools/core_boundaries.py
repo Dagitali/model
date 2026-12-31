@@ -15,7 +15,8 @@ from importlib.util import resolve_name
 from types import ModuleType
 
 import modellang_core
-from modellang_core import cli, v1
+from modellang_core import v1
+from modellang_core.cli.main import COMMAND_MODULES
 from tests.meta.repository import ROOT
 from tests.meta.repository.test_m_architecture import (
     Graph,
@@ -215,7 +216,7 @@ def resolve_loader(
     if ast.unparse(site.args[0]) == 'COMMAND_MODULES[action]':
         return {
             f'cli: {action}': resolve_name(target, package)
-            for action, target in cli.COMMAND_MODULES.items()
+            for action, target in COMMAND_MODULES.items()
         }
     for node in ast.walk(tree):
         if (

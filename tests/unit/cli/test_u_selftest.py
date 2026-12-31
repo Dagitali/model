@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_selftest` module.
+:mod:`tests.unit.cli.test_u_selftest` module.
 
 Test structured failure reports from installation checks.
 """
@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core import selftest
+from modellang_core.cli import selftest
 from modellang_core.science.si import Unit
 
 # SECTION: TESTS
@@ -25,7 +25,7 @@ class TestInstallationChecks:
         ('target', 'responses', 'message'),
         [
             (
-                'selftest.check',
+                'cli.selftest.check',
                 [ImportError('missing dependency')],
                 'missing dependency',
             ),

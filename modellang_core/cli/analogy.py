@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.analogy_cli` module.
+:mod:`modellang_core.cli.analogy` module.
 
 Handle analogy command arguments and terminal output.
 """
@@ -11,11 +11,11 @@ import json
 import sys
 from pathlib import Path
 
-from .analogy import suggest_analogies, transfer_analogy
-from .analogy.mapping import plan_text
-from .analogy.verification import read_plan
-from .kernel import require
-from .presentation import display_analogy
+from ..analogy import suggest_analogies, transfer_analogy
+from ..analogy.mapping import plan_text
+from ..analogy.verification import read_plan
+from ..kernel import require
+from ..presentation import display_analogy
 
 # SECTION: FUNCTIONS
 

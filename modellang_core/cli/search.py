@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.search_cli` module.
+:mod:`modellang_core.cli.search` module.
 
 Handle proof search arguments, terminal output, and exit codes.
 """
@@ -9,8 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from .logic.proofs.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
-from .presentation import format_search
+from ..logic.proofs.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
+from ..presentation import format_search
 
 # SECTION: FUNCTIONS
 

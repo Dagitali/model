@@ -293,7 +293,7 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from ..cli import command_module
+        from ..cli.main import command_module
         from ..execution import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')

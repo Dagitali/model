@@ -23,11 +23,7 @@ from . import ROOT
 CLIENTS = {
     'cli',
     '__main__',
-    'dbcli',
-    'analogy_cli',
     'discovery_cli',
-    'document_cli',
-    'search_cli',
     'verification_cli',
     'editor',
     'interactive',
@@ -59,6 +55,14 @@ DOMAINS = {
         'theory': 'Theory',
         'transfer': 'transfer_analogy',
         'verification': 'verify_analogy',
+    },
+    'cli': {
+        'analogy': 'command',
+        'database': 'command',
+        'documents': 'command',
+        'main': 'main',
+        'search': 'command',
+        'selftest': 'command',
     },
     'discovery': {
         'analysis': 'analyze',
@@ -408,8 +412,8 @@ def check_boundaries(root: Path) -> None:
     reasoning = (
         name
         for name in sorted(modules)
-        if name.rpartition('.')[2] in engines
-        or name.removeprefix(root.name + '.').partition('.')[0] in reasoning_packages
+        if (domain := name.partition('.')[2].partition('.')[0]) not in CLIENTS
+        and (name.rpartition('.')[2] in engines or domain in reasoning_packages)
     )
     for route in dependency_paths(graph, reasoning):
         if CLIENTS.intersection(route[-1].split('.')[1:]):
@@ -831,7 +835,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [(name, None) for name in (*SERVICES, 'analogy', 'science')],
+        + [(name, None) for name in (*SERVICES, 'analogy', 'cli', 'science')],
     )
     def test_domain_contract(
         self: Self,
@@ -865,6 +869,11 @@ class TestArchitecture:
 
         # New and split modules do not necessarily share their former stem.
         former = {
+            'cli.analogy': [Path('analogy_cli')],
+            'cli.database': [Path('dbcli')],
+            'cli.documents': [Path('document_cli')],
+            'cli.search': [Path('search_cli')],
+            'cli.selftest': [Path('selftest')],
             'distribution.storage': [Path('package_storage')],
             'science': [Path('physical_sciences')],
             'natural_language.concepts': [Path('concept_language')],
@@ -884,7 +893,7 @@ class TestArchitecture:
         }.get(qualified, [])
         if (
             domain
-            and domain not in {'math.expressions', 'natural_language'}
+            and domain not in {'cli', 'math.expressions', 'natural_language'}
             and qualified
             not in {
                 'analogy.verification',
@@ -905,7 +914,7 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified in ('discovery', 'editor', 'language', 'reasoning'):
+            if qualified in ('cli', 'discovery', 'editor', 'language', 'reasoning'):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
@@ -914,6 +923,9 @@ class TestArchitecture:
             # Expressions share one integration suite. Proofs have one per engine.
             if layer == 'integration' and (
                 (package and qualified != 'math.expressions')
+                # Adapter loading shares the CLI dispatch integration suite.
+                or qualified
+                in {'cli.analogy', 'cli.database', 'cli.search', 'cli.selftest'}
                 or qualified == 'math.algebra'
                 or domain in ('math.expressions', 'language')
             ):
@@ -1000,11 +1012,11 @@ class TestArchitecture:
             (
                 {
                     'documents/__init__': '',
-                    'documents/review': 'def show():\n    from ..document_cli import command',
-                    'document_cli': '',
+                    'documents/review': 'def show():\n    from ..cli.documents import command',
+                    'cli/documents': '',
                 },
                 'Reasoning imports client: modellang_core.documents.review -> '
-                'modellang_core.document_cli',
+                'modellang_core.cli.documents',
             ),
             (
                 {

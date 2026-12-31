@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.selftest` module.
+:mod:`modellang_core.cli.selftest` module.
 
 Check a local installation without writing files or fetching packages.
 """
@@ -8,7 +8,7 @@ import argparse
 import json
 import sys
 
-from .commands import parse_arguments
+from ..commands import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -29,8 +29,8 @@ def check() -> list[str]:
     """
     from importlib import import_module
 
-    from . import v1
-    from .science.si import parse_unit
+    from .. import v1
+    from ..science.si import parse_unit
 
     for dep in ('sympy', 'rdflib', 'z3'):
         import_module(dep)
@@ -43,8 +43,8 @@ instances:
 """
     from pathlib import Path
 
-    from .reasoning.execution import execute
-    from .reasoning.routing import Request
+    from ..reasoning.execution import execute
+    from ..reasoning.routing import Request
 
     # Supply a fixed resolution root for the in-memory standard import.
     proof = execute(

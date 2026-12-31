@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_dbcli` module.
+:mod:`tests.unit.cli.test_u_database` module.
 
 Test database creation through the command-line interface.
 """

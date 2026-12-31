@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_analogy_cli` module.
+:mod:`tests.unit.cli.test_u_analogy` module.
 
 Check analogy command diagnostics.
 """
@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.analogy_cli import command
+from modellang_core.cli.analogy import command
 from tests.support.analogy import PLAN
 
 # SECTION: TESTS

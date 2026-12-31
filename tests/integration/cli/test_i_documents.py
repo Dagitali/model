@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_document_cli` module.
+:mod:`tests.integration.cli.test_i_documents` module.
 
 Verify document commands against the Python API and saved files.
 """

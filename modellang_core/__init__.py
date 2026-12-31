@@ -12,9 +12,10 @@ The package exports the parser, reasoning tools, and proof sessions. Use
 from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
-from .cli import decode, encode, run
+from .cli.main import decode, encode
 from .documents.review import build_document, review_document
 from .documents.tracing import trace_document
+from .execution import run
 from .interactive.construct import ProofSession
 from .interactive.explorer import explore, explorer_html
 from .interop.lean import export_lean, import_lean, verify_lean

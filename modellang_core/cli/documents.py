@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.document_cli` module.
+:mod:`modellang_core.cli.documents` module.
 
 Parse document commands and write reports, warnings, and diagnostics.
 """
@@ -9,8 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from .documents.review import build_document, review_document
-from .documents.tracing import trace_document
+from ..documents.review import build_document, review_document
+from ..documents.tracing import trace_document
 
 # SECTION: FUNCTIONS
 

@@ -450,7 +450,7 @@ class TestDelivery(SubtestSuite):
         monkeypatch.setenv('UV_FROZEN', '1')
         for name in (
             *CLIENTS,
-            'modellang_core/cli.py',
+            'modellang_core/cli/main.py',
             'modellang_core/editor/server.py',
         ):
             path = tmp_path / name
@@ -492,7 +492,7 @@ class TestDelivery(SubtestSuite):
                 == 'Release manifests already synchronized.'
             )
             assert written == {name: Path(name).stat().st_mtime_ns for name in files}
-        for name in ('modellang_core/cli.py', 'modellang_core/editor/server.py'):
+        for name in ('modellang_core/cli/main.py', 'modellang_core/editor/server.py'):
             assert Path(name).read_bytes() == (ROOT / name).read_bytes()
 
     def test_prepare_rejects_dependency_changes(

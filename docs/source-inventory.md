@@ -65,9 +65,9 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py][natural_language.conversation.py] translates controlled English. [execution.py] binds temporary questions and [answers.py][reasoning.answers.py] explains verdicts. [repl_help.py] supplies command help and examples. |
-| Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
-| Compare theories and transfer claims | [analogy_cli.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
-| Build and trace document ontologies | [document_cli.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
+| Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search.py][cli.search.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Compare theories and transfer claims | [analogy.py][cli.analogy.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
+| Build and trace document ontologies | [documents.py][cli.documents.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
@@ -90,6 +90,7 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
+| [`modellang_core.cli`][cli package] | [analogy.py][cli.analogy.py], [database.py][cli.database.py], [documents.py][cli.documents.py], [main.py][cli.main.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py] |
 | [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
@@ -179,7 +180,13 @@ built archives and test installed clients separately.
 [theory.py]: ../modellang_core/analogy/theory.py
 [transfer.py]: ../modellang_core/analogy/transfer.py
 [verification.py]: ../modellang_core/analogy/verification.py
-[analogy_cli.py]: ../modellang_core/analogy_cli.py
+[cli package]: ../modellang_core/cli/__init__.py
+[cli.analogy.py]: ../modellang_core/cli/analogy.py
+[cli.database.py]: ../modellang_core/cli/database.py
+[cli.documents.py]: ../modellang_core/cli/documents.py
+[cli.main.py]: ../modellang_core/cli/main.py
+[cli.search.py]: ../modellang_core/cli/search.py
+[cli.selftest.py]: ../modellang_core/cli/selftest.py
 [discovery package]: ../modellang_core/discovery/__init__.py
 [discovery.analysis.py]: ../modellang_core/discovery/analysis.py
 [discovery.conjectures.py]: ../modellang_core/discovery/conjectures.py
@@ -191,7 +198,6 @@ built archives and test installed clients separately.
 [resolver.py]: ../modellang_core/distribution/resolver.py
 [storage.py]: ../modellang_core/distribution/storage.py
 [trust.py]: ../modellang_core/distribution/trust.py
-[document_cli.py]: ../modellang_core/document_cli.py
 [documents package]: ../modellang_core/documents/__init__.py
 [citation.py]: ../modellang_core/documents/citation.py
 [extraction.py]: ../modellang_core/documents/extraction.py
@@ -303,7 +309,6 @@ built archives and test installed clients separately.
 [meteorology.py]: ../modellang_core/science/meteorology.py
 [physics.py]: ../modellang_core/science/physics.py
 [si.py]: ../modellang_core/science/si.py
-[search_cli.py]: ../modellang_core/search_cli.py
 [standard ontologies]: ../modellang_core/stdlib
 [storage package]: ../modellang_core/storage/__init__.py
 [storage.benchmark.py]: ../modellang_core/storage/benchmark.py
