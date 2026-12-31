@@ -65,7 +65,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Build and trace document ontologies | [document_cli.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
-| Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
+| Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
@@ -87,7 +87,7 @@ math and logic together, run
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
-| [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
+| [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
 | [`modellang_core.language`][language package] | [declarations.py], [loading.py], [module_syntax.py], [resolution.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
@@ -193,10 +193,10 @@ built archives and test installed clients separately.
 [element data]: ../modellang_core/elements.csv
 [execution.py]: ../modellang_core/execution.py
 [explorer.html]: ../modellang_core/explorer.html
-[explorer.py]: ../modellang_core/explorer.py
 [interactive package]: ../modellang_core/interactive/__init__.py
 [construct.py]: ../modellang_core/interactive/construct.py
 [discourse.py]: ../modellang_core/interactive/discourse.py
+[explorer.py]: ../modellang_core/interactive/explorer.py
 [repl.py]: ../modellang_core/interactive/repl.py
 [repl_help.py]: ../modellang_core/interactive/repl_help.py
 [interop package]: ../modellang_core/interop/__init__.py

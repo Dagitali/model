@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_explorer` module.
+:mod:`tests.integration.interactive.test_i_explorer` module.
 
 Test graph projections of reasoning results.
 
@@ -100,8 +100,11 @@ class TestExplorer:
         plan = PLAN.read_text(encoding='utf-8')
         program = checked(plan, PLAN)
         with (
-            patch('modellang_core.explorer.checked', return_value=program),
-            patch('modellang_core.explorer.read_buffer', return_value='changed'),
+            patch('modellang_core.interactive.explorer.checked', return_value=program),
+            patch(
+                'modellang_core.interactive.explorer.read_buffer',
+                return_value='changed',
+            ),
             pytest.raises(ValueError, match='ontology changed during comparison'),
         ):
             explore(PLAN, source=plan)

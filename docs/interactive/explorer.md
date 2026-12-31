@@ -112,8 +112,14 @@ proof statuses for an ordinary ontology.
 
 ## Verification
 
-Run `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` in the
-project environment.  To test the controls with jsdom 21 installed, run
+Run the explorer suites in the project environment.
+
+```sh
+python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/interactive/test_i_explorer.py
+```
+
+Run `make check-release` to test graph rendering outside the checkout with both Python
+distributions.  To test the controls with jsdom 21 installed, run
 `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html.  The
 test executes the supplied HTML, so use only trusted examples.
 

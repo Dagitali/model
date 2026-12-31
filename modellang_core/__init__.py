@@ -15,8 +15,8 @@ from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .cli import decode, encode, run
 from .documents.review import build_document, review_document
 from .documents.tracing import trace_document
-from .explorer import explore, explorer_html
 from .interactive.construct import ProofSession
+from .interactive.explorer import explore, explorer_html
 from .interactive.repl import Repl
 from .interop.lean import export_lean, import_lean, verify_lean
 from .interop.lean import roundtrip as lean_roundtrip

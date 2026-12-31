@@ -48,6 +48,8 @@ class ProofSession:
     A fresh context for every source obligation. Public indices start at 1.
     """
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         path: str | Path,
@@ -81,6 +83,10 @@ class ProofSession:
             (i for i, c in enumerate(self._claims, 1) if not self._done(c)),
             1,
         )
+
+    # !SECTION
+
+    # SECTION: Class Methods
 
     @classmethod
     def resume(
@@ -136,17 +142,9 @@ class ProofSession:
         session.focus(doc['focus'])
         return session
 
-    @property
-    def _active(self: Self) -> dict[str, Any]:
-        """
-        Locate the obligation currently in focus.
+    # !SECTION
 
-        Returns
-        -------
-        dict
-            Mutable claim record for the current goal.
-        """
-        return self._claims[self.current - 1]
+    # SECTION: Properties
 
     @property
     def complete(self: Self) -> bool:
@@ -173,6 +171,10 @@ class ProofSession:
         lock = self._base['lock']
         assert isinstance(lock, str)
         return lock
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def apply(
         self: Self,
@@ -398,6 +400,26 @@ class ProofSession:
             'certificate does not match source obligations',
         )
 
+    # !SECTION
+
+    # SECTION: Protected Properties
+
+    @property
+    def _active(self: Self) -> dict[str, Any]:
+        """
+        Locate the obligation currently in focus.
+
+        Returns
+        -------
+        dict
+            Mutable claim record for the current goal.
+        """
+        return self._claims[self.current - 1]
+
+    # !SECTION
+
+    # SECTION: Protected Instance Methods
+
     def _done(
         self: Self,
         claim: dict[str, Any],
@@ -477,6 +499,8 @@ class ProofSession:
             Available rows in the order used by step numbers.
         """
         return [*self._base['facts'], *claim['given'], *(s[2] for s in claim['steps'])]
+
+    # !SECTION
 
 
 # !SECTION

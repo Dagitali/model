@@ -63,7 +63,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `distribution` | Local and Git packages, frozen locks, standard-library hashes, and archive integrity | `python -m pytest tests/unit/distribution tests/integration/distribution` |
 | `documents` | Extraction, citation targets, review decisions, and source tracing | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` |
 | `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
-| `interactive` | Shell scripts, help examples, discourse resolution, undo, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
+| `interactive` | Shell scripts, help examples, discourse resolution, undo, graph exploration, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `interop` | RDF and TOON round trips, graph comparisons, and Lean translation | `python -m pytest tests/unit/interop tests/integration/interop` |
 | `language` | Native parsing, import resolution, diagnostics, and round trips | `python -m pytest tests/unit/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, assumption proposals, contexts, modal logic, fuzzy grades, spatial constraints, and temporal reasoning | `python -m pytest tests/unit/logic tests/integration/logic` |

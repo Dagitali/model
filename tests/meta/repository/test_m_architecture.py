@@ -79,6 +79,7 @@ DOMAINS = {
     'interactive': {
         'construct': 'ProofSession',
         'discourse': 'Context',
+        'explorer': 'explore',
         'repl': 'Repl',
         'repl_help': 'lookup',
     },

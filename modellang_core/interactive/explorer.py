@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.explorer` module.
+:mod:`modellang_core.interactive.explorer` module.
 
 Offline directed graph projections of MODEL's checked reasoning.
 """
@@ -11,22 +11,25 @@ import hashlib
 import json
 import sys
 from collections.abc import Hashable
+from importlib.resources import files
 from pathlib import Path
 from typing import Any, Self
 
-from .analogy.theory import formula, local
-from .language.loading import read_buffer
-from .language.syntax import tree
-from .language.validation import checked
-from .logic.horn import Atom, Program, close
-from .logic.proofs.search import run_search
-from .rendering import render
+from ..analogy.theory import formula, local
+from ..language.loading import read_buffer
+from ..language.syntax import tree
+from ..language.validation import checked
+from ..logic.horn import Atom, Program, close
+from ..logic.proofs.search import run_search
+from ..rendering import render
 
 # SECTION: CLASSES
 
 
 class Graph:
     """Collect labeled nodes and directed edges for an explorer view."""
+
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -43,6 +46,10 @@ class Graph:
         self.title = title
         self.nodes: dict[Hashable, dict[str, Any]] = {}
         self.edges: dict[tuple[int, int, str], dict[str, int | str]] = {}
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def data(self: Self) -> dict[str, Any]:
         """
@@ -121,6 +128,8 @@ class Graph:
                 scope=scope,
             )
         return self.nodes[key]['id']
+
+    # !SECTION
 
 
 # !SECTION
@@ -377,7 +386,9 @@ def explorer_html(
     str
         Standalone HTML with escaped JSON data.
     """
-    template = Path(__file__).with_name('explorer.html').read_text(encoding='utf8')
+    template = (
+        files('modellang_core').joinpath('explorer.html').read_text(encoding='utf-8')
+    )
     return template.replace('/*DATA*/', json.dumps(data).replace('<', '\\u003c'))
 
 
