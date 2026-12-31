@@ -66,6 +66,7 @@ GUIDES = (
     'docs/language/legacy.md',
     'docs/language/modules.md',
     'docs/logic/README.md',
+    'docs/logic/advanced.md',
     'docs/logic/agents.md',
     'docs/logic/fuzzy.md',
     'docs/logic/modal.md',
