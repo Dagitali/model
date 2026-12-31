@@ -138,6 +138,7 @@ DOMAINS = {
         'exchange': 'build',
         'graphview': 'diff',
         'lean': 'export_lean',
+        'structured': 'import_data',
         'toon': 'from_toon',
         'vocabularies': 'normalize',
     },
@@ -403,6 +404,16 @@ def check_boundaries(root: Path) -> None:
             {
                 'interop.exchange',
                 'interop.graphview',
+                'interop.toon',
+                'interop.vocabularies',
+            },
+        ),
+        (
+            'interop.structured',
+            {
+                'interop.exchange',
+                'interop.graphview',
+                'interop.lean',
                 'interop.toon',
                 'interop.vocabularies',
             },

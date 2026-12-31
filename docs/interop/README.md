@@ -12,12 +12,13 @@ Maintainer Notes
 
 # MODEL Interoperability
 
-Use the [public SDK] for Python, Node.js, and JSON Lines queries.  The following examples use graph
-exchange.
+Use the [public SDK] for Python, Node.js, and JSON Lines queries.  The examples cover graph
+exchange and structured results.
 
 - [Follow a Proof Across Formats](#follow-a-proof-across-formats)
 - [Identity and Alignment](#identity-and-alignment)
 - [Evidence](#evidence)
+- [Structured Results](#structured-results)
 - [Exchange Profile](#exchange-profile)
   - [Vocabulary Mappings and Losses](#vocabulary-mappings-and-losses)
   - [TOON Layout](#toon-layout)
@@ -91,6 +92,52 @@ explicit subclass edges such as `Square subclass Rectangle`.  A citation is opti
 text.  Confidence is an optional decimal from 0 through 1.  The example citation and score are
 illustrative.  Proofs use asserted premises regardless of their score.  Sources are never fetched or
 verified.
+
+## Structured Results
+
+Run these commands from the repository root.  Each file describes the same three books.  The
+[column mapping] names the ontology, the source snapshot URI, the subject column, its class, and the
+fields to import.  Give each distinct snapshot its own URI and retain the original row order.
+
+```sh
+rows=examples/interop/rows
+uv run model import "$rows/books.csv" --mapping "$rows/mapping.json" > catalog.model
+uv run model import "$rows/books.json" --mapping "$rows/mapping.json" > json.model
+uv run model import "$rows/books.sql.json" --format sql --mapping "$rows/mapping.json" > sql.model
+uv run model import "$rows/books.sparql.json" --format sparql --mapping "$rows/mapping.json" > sparql.model
+uv run model db init catalog.modeldb
+uv run model db import catalog.modeldb catalog.model
+uv run model db why catalog.modeldb Catalog 'Atlas has_a pages 42'
+uv run model db why catalog.modeldb Catalog '¬Handbook is_a Available'
+```
+
+The first explanation cites `urn:example:catalog:snapshot:1` and `CSV row 1, column pages`.  Rows
+count data records from one, excluding headers.  The fact `Ada is_a Author` has two citations
+because both rows 1 and 3 name Ada.  These citations identify input records, not physical line
+numbers or underlying database tables.
+
+| Format | Expected input | Missing cell |
+| --- | --- | --- |
+| `csv` | Header followed by equal-width records | Empty field |
+| `json` | Array of objects | Absent key or `null` |
+| `sql` | JSON object with `columns` and positional `rows` | SQL NULL encoded as `null` |
+| `sparql` | SPARQL SELECT results JSON with `head.vars` and `results.bindings` | Unbound variable |
+
+Each row requires a subject.  Use MODEL identifiers, nonnegative integer keys, or absolute URIs for
+individuals.  Generated names reserve `Key_` and `IRI_`.  A relation also asserts its target class.
+Attributes accept `Natural`, `PositiveInteger`, or `Boolean`.  Use canonical decimal integers and
+lowercase `true` or `false`.  SQL and SPARQL also accept 1 and 0 for Booleans.  SPARQL uses URI or
+plain literal keys and literal values with compatible scalar types.
+
+Missing cells assert nothing.  Atlas has the Boolean value `digital false`.  A false `membership`
+explicitly denies that Handbook is available, while Almanac's availability remains unknown.
+Unmapped fields are ignored.  Use `--format` for standard input or ambiguous extensions.  Use
+`json-ld` for RDF graphs.  The RDF option `--project` cannot be combined with `--mapping`.
+
+The importer never executes SQL or contacts a SPARQL endpoint.  Python callers can pass an already
+executed DB-API cursor to `modellang_core.interop.structured.from_cursor(cursor, mapping)`.  It
+consumes the remaining positional rows.  Both that function and `import_data(text, fmt, mapping)`
+take the mapping as JSON text and return validated MODEL source.
 
 ## Exchange Profile
 
@@ -242,6 +289,7 @@ code zero indicates successful comparison even if the sets differ.
 [catalog]: ../../examples/interop/catalog.ttl
 [worksheet viewer]: ../../examples/interop/geometry.html
 [geometry.model]: ../../examples/interop/geometry.model
+[column mapping]: ../../examples/interop/rows/mapping.json
 [the reasoning explorer]: ../interactive/explorer.md
 [TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
 [JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/

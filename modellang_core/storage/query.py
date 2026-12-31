@@ -409,7 +409,12 @@ def why(
     rev = db._revision_row(scope, at, 'query')
     statement, span = window(' '.join(statement.split()))
     require(not span or span[1] == span[0] + 1, 'why requires a single valid day')
+    negative = statement.startswith('¬')
+    if negative:
+        statement = statement[1:].lstrip()
     p, x, y, recursive = bindings(json.loads(rev['bindings']))[0](statement)
+    if negative:
+        p = '¬' + p
     require(
         not recursive and not x.startswith('?') and not y.startswith('?'),
         'why requires one ground fact',

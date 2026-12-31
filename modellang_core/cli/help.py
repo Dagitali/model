@@ -26,8 +26,8 @@ FILE_HELP = {
         'Review proposals from a trusted local adapter.',
     ),
     'import': (
-        'FILE [--format FORMAT] [--project]',
-        'Read a supported RDF graph. Use --project to omit unsupported annotations.',
+        'FILE [--format FORMAT] [--mapping FILE | --project]',
+        'Read RDF or map csv, json, sql, or sparql results with --mapping. Use --project to omit unsupported RDF annotations.',
     ),
     'export': (
         'FILE [--format FORMAT] [--project]',

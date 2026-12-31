@@ -134,6 +134,8 @@ def align(
                 'expected statement, source and optional citation and confidence',
             )
             p, x, y = atom(data.pop('statement'))
+            sign = '¬' if p.startswith('¬') else ''
+            p = p.removeprefix('¬')
             if p == 'subclass':
                 triple = (p, m.resolve(x, 'class'), m.resolve(y, 'class'))
             elif p == 'isa':
@@ -147,6 +149,8 @@ def align(
                     if facts.signatures[pred].kind == 'relation'
                     else y,
                 )
+            if sign:
+                triple = (sign + triple[0], *triple[1:])
             node.check(
                 triple in assertions,
                 'provenance must refer to an asserted fact or subclass edge',

@@ -220,11 +220,24 @@ def main(
             dispatch(args, src, path)
             return 0
         if args.action in ('import', 'export', 'graph', 'diff'):
-            from ..interop import exchange, graphview
-
             fmt = args.fmt or (
                 path.suffix[1:].lower() if args.action == 'import' and path else 'ttl'
             )
+            if args.action == 'import':
+                from ..interop import structured
+
+                if fmt in structured.FORMATS:
+                    if not args.mapping:
+                        raise ValueError(f'{fmt} import requires --mapping FILE')
+                    mapping = args.mapping.read_text(encoding='utf8')
+                    print(structured.import_data(src, fmt, mapping))
+                    return 0
+                if args.mapping:
+                    raise ValueError(
+                        '--mapping requires csv, json, sql, or sparql results',
+                    )
+            from ..interop import exchange, graphview
+
             if fmt not in exchange.FORMATS:
                 raise ValueError('unknown format, specify --format')
             if args.action == 'import':

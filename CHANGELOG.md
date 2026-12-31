@@ -51,6 +51,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Mapped CSV, JSON, SQL, and SPARQL results to typed facts with row and column citations.  Database
+  explanations now trace explicit denials separately from missing values.
 - Extended RDF exchange with RDFS property signatures, SKOS concept links, OWL class exclusions,
   inline JSON-LD contexts, and SHACL property counts.  Import reports omitted annotations with
   `--project` and rejects unsupported constraints.

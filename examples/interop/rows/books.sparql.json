@@ -1,0 +1,23 @@
+{
+  "head": {"vars": ["id", "pages", "digital", "author", "available"]},
+  "results": {"bindings": [
+    {
+      "id": {"type": "literal", "value": "Atlas"},
+      "pages": {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#integer", "value": "42"},
+      "digital": {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#boolean", "value": "false"},
+      "author": {"type": "literal", "value": "Ada"},
+      "available": {"type": "literal", "value": "true"}
+    },
+    {
+      "id": {"type": "literal", "value": "Handbook"},
+      "pages": {"type": "literal", "value": "80"},
+      "digital": {"type": "literal", "value": "true"},
+      "author": {"type": "literal", "value": "Sam"},
+      "available": {"type": "literal", "value": "false"}
+    },
+    {
+      "id": {"type": "literal", "value": "Almanac"},
+      "author": {"type": "literal", "value": "Ada"}
+    }
+  ]}
+}

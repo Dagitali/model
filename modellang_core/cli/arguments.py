@@ -78,7 +78,12 @@ def parse_file_arguments(
     cli.add_argument(
         '--format',
         dest='fmt',
-        help='graph formats, lean (export), text or latex (explain)',
+        help='graph formats, csv/json/sql/sparql (import), lean (export), text or latex (explain)',
+    )
+    cli.add_argument(
+        '--mapping',
+        type=Path,
+        help='JSON column mapping for structured results',
     )
     flag(
         '--project',
@@ -125,6 +130,8 @@ def parse_file_arguments(
         cli.error('--level requires explain')
     if args.action == 'explain' and args.fmt not in (None, 'latex', 'text'):
         cli.error('explain supports text or latex')
+    if args.mapping and (args.action != 'import' or args.project):
+        cli.error('--mapping requires import without --project')
     if args.fmt == 'lean' and (args.action != 'export' or args.project):
         cli.error('Lean requires export without --project')
     if (args.action in ('compare', 'diff')) != bool(args.other):

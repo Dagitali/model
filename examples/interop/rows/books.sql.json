@@ -1,0 +1,8 @@
+{
+  "columns": ["id", "pages", "digital", "author", "available"],
+  "rows": [
+    ["Atlas", 42, 0, "Ada", 1],
+    ["Handbook", 80, 1, "Sam", 0],
+    ["Almanac", null, null, "Ada", null]
+  ]
+}
