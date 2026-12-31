@@ -60,6 +60,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
 | 0.5.1 | Reorganized storage, interoperability, document processing, and analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only proof for every selected theorem. | [MODEL v0.5.1] |
 | 0.5.2 | Moved eleven guides into topic folders and retired five forwarding pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45 guides. | [MODEL v0.5.2] |
+| 0.6.0 | Extended independent proof replay to selected natural deduction, resolution, equality, and finite set rules.  Defined reasoning profiles and documented four experimental logic fragments. | [MODEL v0.6.0] |
 
 ### Capability Guide
 
@@ -174,6 +175,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
+[MODEL v0.6.0]: docs/releases/v0.6.0.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

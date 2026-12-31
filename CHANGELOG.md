@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.6.0\] - 2026-12-31](#060---2026-12-31)
 - [\[0.5.2\] - 2026-12-30](#052---2026-12-30)
 - [\[0.5.1\] - 2026-12-30](#051---2026-12-30)
 - [\[0.5.0\] - 2026-12-30](#050---2026-12-30)
@@ -48,12 +49,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Document and test isolated description, temporal, deontic, and defeasible reasoning prototypes
-  with executable counterexamples in `docs/logic/advanced.md`.
-- Define classical, modal, probabilistic, and fuzzy reasoning profiles.  Diagnose mixed claims and
-  reject nested numeric calls that could be mistaken for Boolean membership.
-- Extend standalone proof replay to selected natural deduction, resolution, equality, and finite set
-  rules.  The verifier checks each inference even when a modified payload has a valid checksum.
+## [0.6.0] - 2026-12-31
+
+[MODEL v0.6.0] — Extended independent proof replay to selected natural deduction, resolution,
+equality, and finite set rules.  Defined reasoning profiles and documented four experimental logic
+fragments.
 
 ## [0.5.2] - 2026-12-30
 
@@ -442,4 +442,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
+[MODEL v0.6.0]: docs/releases/v0.6.0.md
 [tests overview]: tests/README.md
