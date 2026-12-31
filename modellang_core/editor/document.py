@@ -540,6 +540,7 @@ class Doc:
         if (
             results
             and hasattr(prepared.program[1], 'module')
+            and not getattr(prepared.program[1], 'schema', {}).get('formulas')
             and all(r['status'] == 'PROVED' for r in results)
         ):
             from ..certificates import certificate

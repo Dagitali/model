@@ -297,6 +297,11 @@ Linking still validates dependencies and can evaluate domain requests in them.  
    missing derivation is not a negation.  Solver support identifies contributing premises, not a
    portable proof certificate.
 
+For `prove --certificate`, the [Proofs] guide specifies the signed Horn and formula deduction
+fragments.  The verifier checks rule applications independently under the embedded premises.  A
+successful solver check alone cannot replace these steps.  An unsupported or incomplete derivation
+produces no new certificate and does not establish a refutation.
+
 For propositional formulas, `truth-table` enumerates assignments independently of the axioms after
 checking premise consistency.  The `explain` command tests each conclusion against the axioms.  A
 counterexample to an argument satisfies every premise and falsifies the conclusion.  See [Logic] for

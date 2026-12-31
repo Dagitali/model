@@ -15,6 +15,7 @@ Maintainer Notes
 - [Prove a Theorem About Squares](#prove-a-theorem-about-squares)
 - [Try It](#try-it)
 - [Logical Contract](#logical-contract)
+- [Formula Deductions](#formula-deductions)
 - [Trust Boundary](#trust-boundary)
 - [File Formats](#file-formats)
 - [Lean 4](#lean-4)
@@ -64,7 +65,7 @@ tree for checking the intended assumptions.
 
 ## Logical Contract
 
-The portable fragment is signed, function-free Horn logic.  An atom is a triple of predicate,
+The Horn fragment uses signed, function-free rules.  An atom is a triple of predicate,
 subject, and object.  Class membership uses isa as its predicate and the class name as its last
 component.  Ground facts contain no variables.  Rules have a nonempty conjunction of literals as
 premises and one conclusion.  Every variable in the conclusion must occur in the premises.
@@ -96,6 +97,35 @@ distinct new conclusion.  The last result must be the goal.  A lone qed suffices
 available.  Omit proof to use automatic forward chaining.  Scripts are validated during parsing.
 The formatter keeps scripted theorems hierarchical even with --table.  Theorems never become axioms.
 
+## Formula Deductions
+
+Run these commands from the repository root.  The [deduction example] has four claims.  The last
+command needs only the kernel file, the [saved deductions], and Python 3.13 or later.
+
+```sh
+uv run model prove examples/proofs/deductions.model --certificate
+uv run model verify examples/proofs/deductions.modelproof --against examples/proofs/deductions.model
+python3 -IS modellang_core/kernel.py examples/proofs/deductions.modelproof
+```
+
+| Claim | Replay |
+| --- | --- |
+| `both` | From P and P → Q, derive Q by modus ponens. Combine P and Q by conjunction introduction. |
+| `resolved` | Resolve R ∨ S and ¬S ∨ T on S. The remaining disjuncts give R ∨ T. |
+| `reverse` | Reverse A = B and B = C by symmetry. Chain C = B and B = A to obtain C = A. |
+| `same_set` | Check membership for every element in each direction. The two inclusions establish equality by extensionality. |
+
+The kernel also checks reiteration, Boolean truth, modus tollens, conjunction elimination,
+disjunction introduction, equivalence of two proved formulas, XOR with false on the right, unit
+resolution, and reflexive equality.  Set elements must be literal nonnegative integers written in
+decimal without leading zeros.  The empty set needs no membership witnesses.
+
+Keep formula claims separate from Horn requests.  Each lemma or theorem starts with the named axioms
+alone.  Generation searches for up to 256 new formulas per claim.  The kernel accepts at most 64
+levels of formula nodes.  A missing derivation or exhausted limit leaves the claim unverified.  For
+example, Q and P → Q do not justify P.  Use `model prove` for the native verdict and `model explain`
+for a propositional counterexample.
+
 ## Trust Boundary
 
 | Command | What success establishes |
@@ -103,15 +133,15 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 | check | Well-formed input, script validation, and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
 | explain | MODEL completed a Horn explanation or a propositional argument check. Read the verdict to see whether the argument is valid. |
-| prove --certificate | Each goal has a replayable signed Horn derivation |
+| prove --certificate | Every goal has a replayable signed Horn proof or formula deduction |
 | verify | The embedded claims follow from the embedded premises |
 | verify PROOF --against SOURCE | The certificate matches the regenerated manifest digest, premises, claims, and derivations |
 | verify LOCK --against SOURCE | The module manifest matches the source and its imports. No proof is replayed. |
 | compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
 
-For a supported signed Horn proof, choose the check according to the evidence available.  A
-certificate alone can establish a derivation.  Checking that it belongs to a particular source also
-requires the source file.
+For either proof format, choose the check according to the evidence available.  A certificate alone
+can establish a derivation.  Checking that it belongs to a particular source also requires the
+source file.
 
 ```mermaid
 flowchart TD
@@ -136,10 +166,9 @@ each conclusion against the axioms and prints a deduction or a counterexample.  
 explanation exits with code 0 even when the argument is `INVALID`.  Keep these requests separate
 from Horn proof requests.  Only Horn explanations support `--format latex`.
 
-Portable certificates require signed Horn derivations.  Queries, numeric computations, type
-constraints, and solver checks are outside replay.  A failed generation can leave artifacts from an
-earlier run, so check the exit status before using them.  The [Lean guide] describes the separate
-export and verification workflow.
+Queries, general numeric computations, type constraints, and solver checks are outside replay.  A
+failed generation can leave artifacts from an earlier run, so check the exit status before using
+them.  The [Lean guide] describes the separate export and verification workflow.
 
 ## File Formats
 
@@ -150,14 +179,20 @@ All files use UTF-8.  The generated artifacts and saved drafts are JSON.
 | .model | Editable ontology, proof requests, and optional scripts |
 | .modelir | Linked inspection form identical to model ir, with statements, rules, commands, and metadata |
 | .modellock | MODEL-lock/1 records module identities, versions, normalized source digests, and import edges |
-| .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest, and a SHA-256 payload checksum |
+| .modelproof | `MODEL-Horn/1` or `MODEL-Deduction/1` with an embedded source lock digest and SHA-256 payload checksum |
 | .modelsession | MODEL-session/1 records the source lock, focused goal, and steps for each obligation. Resume it with [proof construction]. |
 
-Each claim contains a name, given atoms, a goal, and a list of steps.  A step is a three-element
-array containing the rule key, a list of zero-based row indices, and the conclusion.  Number global
-facts first, then this claim's assumptions, then its derived rows.  A rule value pairs its premise
-array with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes, and
-no separator whitespace.  See the bundled [certificate].
+In `MODEL-Deduction/1`, the payload contains `lock`, ordered `axioms` (name and formula pairs), and
+`claims`.  Each claim has a name, goal, and nonempty steps.  A step contains a built-in rule name,
+zero-based references to axioms or earlier steps in this claim, and a conclusion.  The last
+conclusion must equal the goal.  Recomputing the checksum after changing a premise reference cannot
+make an invalid inference pass.  Use `--against` to detect changes to the premises themselves.
+
+In `MODEL-Horn/1`, each claim contains a name, given atoms, a goal, and a list of steps.  A step
+contains the rule key, a list of zero-based row indices, and the conclusion.  Number global facts
+first, then this claim's assumptions, then its derived rows.  A rule value pairs its premise array
+with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes, and no
+separator whitespace.  See the bundled [certificate].
 
 For proofs using packaged dictionaries, `payload.provenance.manifest.modules` records the package
 behind each imported namespace, including its digest.  Use a step’s rule key to look up the exact
@@ -237,6 +272,8 @@ Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence
 section for ontology alignment.  The original divides(a,b) function remains available.
 
 [negation.model]: ../../examples/negation.model
+[deduction example]: ../../examples/proofs/deductions.model
+[saved deductions]: ../../examples/proofs/deductions.modelproof
 [generated theorem]: ../../examples/proofs/squares.lean
 [squares.model]: ../../examples/proofs/squares.model
 [certificate]: ../../examples/proofs/squares.modelproof

@@ -1,0 +1,27 @@
+ontology: Deductions
+version: 1
+
+propositions:
+  - P
+  - Q
+  - R
+  - S
+  - T
+classes:
+  - Point
+instances:
+  A: Point
+  B: Point
+  C: Point
+axioms:
+  premise: P
+  implication: P → Q
+  left: R ∨ S
+  right: ¬S ∨ T
+  first: A = B
+  second: B = C
+theorems:
+  both: P ∧ Q
+  resolved: R ∨ T
+  reverse: C = A
+  same_set: {1,2} = {2,1}

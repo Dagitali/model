@@ -4,6 +4,7 @@
 Test standalone proof envelope validation.
 """
 
+import json
 import runpy
 from typing import Self
 from unittest.mock import patch
@@ -21,6 +22,77 @@ class TestProofKernel(FileSuite):
     """Exercise proof kernel."""
 
     filename = 'bad.modelproof'
+
+    def test_deduction_final_goal(self: Self) -> None:
+        """An intermediate result cannot replace the requested goal."""
+        doc = json.loads((EXAMPLES / 'proofs/deductions.modelproof').read_bytes())
+        payload = doc['payload']
+        payload['claims'][0]['steps'].pop()
+        doc['sha256'] = kernel.digest(payload)
+        with pytest.raises(ValueError, match='goal was not derived'):
+            kernel.replay(doc)
+
+    @pytest.mark.parametrize('ref', [-1, True, 6, 999, '0'])
+    def test_deduction_references(
+        self: Self,
+        ref: object,
+    ) -> None:
+        """
+        Reject noninteger, negative, self, and forward references.
+
+        Parameters
+        ----------
+        ref : object
+            Untrusted first premise index.
+        """
+        doc = json.loads((EXAMPLES / 'proofs/deductions.modelproof').read_bytes())
+        payload = doc['payload']
+        payload['claims'][0]['steps'][0][1][0] = ref
+        doc['sha256'] = kernel.digest(payload)
+        with pytest.raises(ValueError, match='invalid reference'):
+            kernel.replay(doc)
+
+    @pytest.mark.parametrize(
+        ('rule', 'result'),
+        [
+            ('unknown', ['bool', True]),
+            ('truth', ['bool', 1]),
+            ('eq_refl', ['=', 'a', 'b']),
+            ('eq_refl', ['=', '?x', '?x']),
+            ('set_member', ['member', '1', ['2']]),
+            ('set_member', ['member', True, [True]]),
+            ('set_subset', ['subset', ['1'], ['1']]),
+            ('set_ext', ['set_equal', ['1'], ['2']]),
+        ],
+    )
+    def test_deduction_without_evidence(
+        self: Self,
+        rule: str,
+        result: list[object],
+    ) -> None:
+        """
+        Reject forged conclusions even if the claimed goal agrees.
+
+        Parameters
+        ----------
+        rule : str
+            Proposed inference with no premises.
+        result : list
+            Forged final step and matching goal.
+        """
+        payload = {
+            'lock': '0' * 64,
+            'axioms': [],
+            'claims': [{'name': 'test', 'goal': result, 'steps': [[rule, [], result]]}],
+        }
+        with pytest.raises(ValueError):
+            kernel.replay(
+                {
+                    'format': 'MODEL-Deduction/1',
+                    'payload': payload,
+                    'sha256': kernel.digest(payload),
+                },
+            )
 
     def test_entry_point(
         self: Self,

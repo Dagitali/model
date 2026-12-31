@@ -48,6 +48,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Extend standalone proof replay to selected natural deduction, resolution, equality, and finite set
+  rules.  The verifier checks each inference even when a modified payload has a valid checksum.
+
 ## [0.5.2] - 2026-12-30
 
 [MODEL v0.5.2] — Moved eleven guides into topic folders and retired five forwarding pages.  The

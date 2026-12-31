@@ -36,7 +36,7 @@ The report covers committed sources.  It does not establish licensing or release
 | [Package exports] | Python helpers and session types | `make test-meta` |
 | [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
 | [Language specification] | Syntax, semantics, and compatibility | `make conformance` |
-| [Proof kernel] | Standalone Horn replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
+| [Proof kernel] | Standalone Horn and deduction replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
 | [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
 | [Release verification] | Packaged metadata and contents | `make check-release` |
 

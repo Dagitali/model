@@ -44,6 +44,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |
 | [Proof search] | `model search examples/search/geometry.model --goal tile_shape` | Proofs of `Geometry.square_polygon` and `Geometry.tile_shape` |
+| [Formula deductions] | `model verify examples/proofs/deductions.modelproof` | Four claims verified by natural deduction, resolution, equality, and finite set rules |
 | [Certificate replay] | `model verify examples/proofs/squares.modelproof` | One verified claim under the embedded premises |
 | [Finite probability] | `model run examples/probability/dice.model` | An exact mean of `7/2` |
 | [SI units] | `model prove examples/sciences/si.model` | Six proofs about units of measurement |
@@ -81,6 +82,7 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model
 [Finite probability]: probability/dice.model
+[Formula deductions]: proofs/deductions.model
 [Certificate replay]: proofs/squares.modelproof
 [SI units]: sciences/si.model
 [Proof search]: search/geometry.model
