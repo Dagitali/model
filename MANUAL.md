@@ -132,6 +132,7 @@ statements before treating a translation as knowledge.  See [controlled language
 | --- | --- |
 | Search bundled terms without importing them | [Standard dictionary lookup] |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
+| Read or write statements that end with a period | [Period-terminated statements] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
 | Check a quantified claim or inspect a countermodel | [First-order claims] |
@@ -158,6 +159,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [editor]: docs/editor/README.md
 [Lean]: docs/interop/lean.md
 [Native grammar]: docs/language/README.md
+[Period-terminated statements]: docs/language/legacy.md
 [modules]: docs/language/modules.md
 [Propositional logic]: docs/logic/README.md#explaining-arguments
 [First-order claims]: docs/logic/README.md#fixed-arity-predicates
