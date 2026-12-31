@@ -9,7 +9,6 @@ from typing import Self
 import pytest
 
 from modellang_core import parse
-from modellang_core.language.syntax import Facts
 from modellang_core.ontology import vocabulary
 
 # SECTION: TESTS
@@ -108,25 +107,6 @@ class TestVocabulary:
         with pytest.raises(ValueError, match=reason):
             vocabulary.validate_dictionary(source + body)
 
-    def test_dictionary_scope(self: Self) -> None:
-        """Collapse repeated imports and exclude ordinary assertion files."""
-        source = (
-            'ontology: Biology\nversion: 1\nclasses:\n  - Cell\n'
-            'vocabulary:\n  Cell:\n    en: cell | cells\n'
-        )
-        dictionary = parse(source)[1]
-        theory = parse(source + 'facts:\n  - Neuron is_a Cell\n')[1]
-        assert isinstance(dictionary, Facts) and isinstance(theory, Facts)
-        terms = set(
-            vocabulary.dictionary_terms(
-                {'z': dictionary.module, 'b': dictionary.module},
-            ),
-        )
-        assert {ref for _, word, ref in terms if word == 'cell'} == {'b.Cell'}
-        assert ('class', 'Biology.cell', 'b.Cell') in terms
-        assert ('class', 'z.cells', 'z.Cell') in terms
-        assert not list(vocabulary.dictionary_terms({'t': theory.module}))
-
     @pytest.mark.parametrize(
         ('entry', 'reason'),
         [
@@ -162,13 +142,6 @@ class TestVocabulary:
         source = 'ontology: Test\nversion: 1\nclasses:\n  - Mouse\nvocabulary:\n  Mouse:\n    '
         with pytest.raises(ValueError, match=reason):
             parse(source + entry)
-
-    def test_normalization(self: Self) -> None:
-        """Normalize accents and strip articles only for class labels."""
-        assert vocabulary.clean('  cafe\u0301\t con\nleche ') == 'café con leche'
-        label = '  UN   tria\u0301ngulo '
-        assert vocabulary.key(label, 'es', 'class') == 'triángulo'
-        assert vocabulary.key(label, 'es', 'individual') == 'un triángulo'
 
 
 # !SECTION

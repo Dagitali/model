@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Any, Self
 
 from ..kernel import require
-from ..language.syntax import Facts, tree
+from ..language.records import Facts
+from ..language.source import tree
 from ..language.validation import checked
 from ..lexical import ID
 from ..parsing import ExpressionParser

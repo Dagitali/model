@@ -20,7 +20,7 @@ from ..lexical import ID, NATURAL
 from ..ontology import STD
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
     from ..logic.horn import Program
 
 # SECTION: CONSTANTS

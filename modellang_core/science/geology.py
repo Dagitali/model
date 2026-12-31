@@ -17,14 +17,15 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
-from ..language.syntax import Node, typed_facts
+from ..language.records import typed_facts
+from ..language.source import Node
 from ..lexical import ID
 from ..logic.horn import Program, Proof, close
 from ..ontology import STD
 from .si import _number, convert, display
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: CONSTANTS
 

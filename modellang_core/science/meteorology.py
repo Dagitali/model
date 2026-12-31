@@ -22,7 +22,7 @@ from ..ontology import STD
 from .si import _number, convert, display
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
     from ..logic.horn import Program
 
 # SECTION: CONSTANTS

@@ -23,7 +23,7 @@ from .lexicon import LANGS, Lexicon, Statement, dictionary, local_name
 from .semantics import canonical, check_proposal, parse_sentence, read, say
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
+    from ..language.records import Module
     from ..logic.horn import Program
 
 # SECTION: CONSTANTS

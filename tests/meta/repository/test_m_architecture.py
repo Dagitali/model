@@ -100,10 +100,17 @@ DOMAINS = {
         'toon': 'from_toon',
     },
     'language': {
-        'declarations': 'Module',
+        'constraints': 'validate',
+        'declarations': 'bind',
+        'domains': 'register',
         'loading': 'load',
         'module_syntax': 'split',
+        'native': 'compile_native',
+        'records': 'Module',
         'resolution': 'link',
+        'results': 'DomainResults',
+        'serialization': 'render',
+        'signatures': 'read_schema',
         'source': 'tree',
         'syntax': 'parse',
         'validation': 'prepare',
@@ -161,6 +168,7 @@ DOMAINS = {
     'ontology': {
         'concepts': 'definition',
         'identity': 'align',
+        'labels': 'dictionary_terms',
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
     },
@@ -267,6 +275,17 @@ def check_boundaries(root: Path) -> None:
                     graph[name].add(target)
                     if immediate:
                         eager[name].add(target)
+
+    # A domain reader can use records, but those records cannot call back
+    # into that same reader, even through a function-local or typing import.
+    native = f'{root.name}.language.'
+    for name in sorted(modules):
+        if name.startswith(native):
+            for dependency in sorted(graph[name]):
+                if not dependency.startswith(native) and name in graph[dependency]:
+                    raise AssertionError(
+                        f'Reciprocal language imports: {name} -> {dependency} -> {name}',
+                    )
 
     discovery = {
         name
@@ -551,7 +570,12 @@ def check_boundaries(root: Path) -> None:
 
     # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
-    for package in (proofs, f'{root.name}.discovery', f'{root.name}.verification'):
+    for package in (
+        proofs,
+        f'{root.name}.discovery',
+        f'{root.name}.language',
+        f'{root.name}.verification',
+    ):
         members = {
             name
             for name in modules
@@ -1127,6 +1151,25 @@ class TestArchitecture:
             ),
             (
                 {
+                    'language/__init__': '',
+                    'language/records': 'def lookup():\n    from ..labels import key',
+                    'labels': 'from .language.records import Module',
+                },
+                'Reciprocal language imports: modellang_core.language.records -> '
+                'modellang_core.labels -> modellang_core.language.records',
+            ),
+            (
+                {
+                    'language/__init__': '',
+                    'language/syntax': 'def parse():\n    from .resolution import link',
+                    'language/resolution': 'from .records import Facts',
+                    'language/records': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from .syntax import parse',
+                },
+                'Import cycle: modellang_core.language.records -> modellang_core.language.syntax -> '
+                'modellang_core.language.resolution -> modellang_core.language.records',
+            ),
+            (
+                {
                     'logic/__init__': '',
                     'logic/proofs/__init__': '',
                     'logic/proofs/search': 'def run():\n    from ... import v1',
@@ -1381,6 +1424,8 @@ class TestArchitecture:
             'indirect-modal-adapter',
             'indirect-proof-search',
             'deferred-proof-cycle',
+            'reciprocal-language-imports',
+            'deferred-language-cycle',
             'proof-sdk-client',
             'indirect-symbolic-prover',
             'indirect-solver-prover',

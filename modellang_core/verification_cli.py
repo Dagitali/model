@@ -11,7 +11,9 @@ from argparse import Namespace
 from pathlib import Path
 
 from .kernel import replay, require
-from .language.syntax import Facts, dump_ir, source_level
+from .language.records import Facts
+from .language.serialization import dump_ir
+from .language.source import source_level
 from .language.validation import checked, checked_file
 from .provenance import manifest
 from .verification.certificates import certificate

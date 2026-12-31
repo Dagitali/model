@@ -25,7 +25,7 @@ from .expressions.parser import BUILTINS, DOMAINS, OPS, TYPES, Expression
 if TYPE_CHECKING:
     import sympy as sp
 
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: CONSTANTS
 

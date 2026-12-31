@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..language.syntax import Facts
+from ..language.records import Facts
 from ..math.sequences import patterns
 from .observations import summarize
 from .verification import check_goal

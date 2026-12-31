@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from typing import Any, Self
 
 from ..kernel import require
-from ..language.syntax import atom, compact
+from ..language.serialization import compact
+from ..language.source import atom
 from .horn import (
     Atom,
     Command,

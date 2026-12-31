@@ -14,7 +14,7 @@ from ..conversation import answer
 from ..execution import bind, execute_commands
 from ..execution import merge as merge
 from ..kernel import require
-from ..language.syntax import compact
+from ..language.serialization import compact
 from ..language.validation import checked
 from ..logic.horn import Command, Program
 from ..logic.learning import Proposal, assumptions, diagnose, propose, supported

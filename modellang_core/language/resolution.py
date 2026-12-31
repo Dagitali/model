@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.language.resolution` module.
 
-Link resolved declarations and check program-wide constraints.
+Link bound modules and their domain extensions into a single program.
 
 Notes
 -----
@@ -12,40 +12,150 @@ declaration.
 from __future__ import annotations
 
 import re
-from collections import defaultdict
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
-from typing import cast
 
 from ..diagnostics import SourceError
 from ..lexical import ID
 from ..logic.formulas import SECTIONS as SECTIONS
 from ..logic.formulas import collect as collect
-from ..logic.horn import Atom, Command, Program, Proof, Rule
-from .declarations import SCALARS as SCALARS
-from .declarations import Module as Module
-from .declarations import Signature as Signature
-from .declarations import _ModuleState as _ModuleState
+from ..logic.horn import Atom, Command, Program, Rule
+from .constraints import check_heads as check_heads
+from .constraints import scalar as scalar
+from .constraints import validate as validate
 from .loading import BUFFERS as BUFFERS
 from .loading import STANDARD_LEVELS as STANDARD_LEVELS
 from .loading import load as load
 from .loading import read_buffer as read_buffer
 from .module_syntax import SECTION_LEVELS as SECTION_LEVELS
 from .module_syntax import split as split
+from .native import compile_native as compile_native
+from .native import serialize as serialize
+from .records import SCALARS as SCALARS
+from .records import Facts, Selection
+from .records import Module as Module
+from .records import Signature as Signature
+from .records import _ModuleState as _ModuleState
+from .results import DomainResults as DomainResults
 from .source import CURRENT_HEADERS as CURRENT_HEADERS
 from .source import SOURCE_VERSION as SOURCE_VERSION
 from .source import Node as Node
 from .source import source_header as source_header
 from .source import source_level as source_level
 from .source import tree as tree
-from .syntax import DomainResults as DomainResults
-from .syntax import Facts, Selection
-from .syntax import compile_native as compile_native
-from .syntax import serialize as serialize
 
 # SECTION: PROTECTED FUNCTIONS
+
+
+def _link_extensions(
+    entry: Module,
+    modules: list[Module],
+    facts: Facts,
+    rules: list[Rule],
+) -> None:
+    """
+    Attach domain results after rule heads and signatures agree.
+
+    Parameters
+    ----------
+    entry : Module
+        Owner of the requested operations.
+    modules : list of Module
+        Bound modules in dependency order.
+    facts : Facts
+        Linked facts and schema receiving the results.
+    rules : list of Rule
+        Rules with qualified names.
+    """
+    if entry.minor >= 19:
+        from ..logic import temporal
+
+        temporal.link(entry, modules, facts, rules)
+    if entry.minor >= 20:
+        from ..logic import frames as modal_frames
+
+        frames = {}
+        for m in modules:
+            if modal_frames.SECTIONS.intersection(m.graph_blocks):
+                from ..logic.modal import evaluate
+
+                with _module_errors(m):
+                    frame, locations = modal_frames.collect(m, facts)
+                    results = evaluate(frame, locations=locations)
+                frames[m.namespace] = frame
+                if m is entry:
+                    facts.modal_results = results
+        if frames:
+            facts.schema['modal'] = frames
+        if entry.minor >= 21:
+            from ..math.probability import collect as probabilities
+
+            for m in modules:
+                if m.minor >= 21:
+                    with _module_errors(m):
+                        claims = None
+                        if 'claims' in m.graph_blocks:
+                            from ..natural_language.probability import collect_claims
+
+                            claims = collect_claims(m.graph_blocks['claims'])
+                        data = probabilities(m, frames.get(m.namespace))
+                        if claims is not None:
+                            data['claims'] = claims
+                    if any(data.values()):
+                        facts.schema.setdefault('probability', {})[m.namespace] = data
+    if entry.minor >= 27:
+        from ..logic.fuzzy import collect as collect_fuzzy
+
+        for m in modules:
+            if 'fuzzy' in m.graph_blocks:
+                with _module_errors(m):
+                    facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
+                        m.graph_blocks,
+                        m.fuzzy_proofs,
+                    )
+    if entry.minor >= 22:
+        for m in modules:
+            if (
+                m.minor >= 22
+                and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
+            ):
+                from ..discovery.conjectures import prepare
+
+                with _module_errors(m):
+                    facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
+                        m,
+                        facts,
+                        rules,
+                    )
+    if entry.minor >= 23:
+        from ..math.induction import collect as induct
+
+        for m in modules:
+            if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():
+                plan = facts.schema.get('discovery', {}).get(m.namespace, {})
+                with _module_errors(m):
+                    facts.schema.setdefault('induction', {})[m.namespace] = induct(
+                        m.graph_blocks,
+                        plan,
+                    )
+    if entry.minor >= 26:
+        from ..documents.citation import citations
+
+        for m in modules:
+            if 'citations' in m.graph_blocks:
+                with _module_errors(m):
+                    facts.schema.setdefault('citations', {})[m.namespace] = citations(
+                        m.source,
+                    )
+    if 'analogy' in entry.graph_blocks:
+        from ..analogy.verification import evaluate_plan
+
+        facts.schema['analogy'] = evaluate_plan(
+            entry.graph_blocks['analogy'],
+            entry.path,
+        )
 
 
 @contextmanager
@@ -84,84 +194,6 @@ def _module_errors(
 # SECTION: FUNCTIONS
 
 
-def check_heads(
-    rules: list[Rule],
-    signatures: dict[str, Signature],
-) -> None:
-    """
-    Check rule variables even when the current facts yield no matches.
-
-    Parameters
-    ----------
-    rules : sequence
-        Horn clauses available for inference.
-    signatures : dict
-        Predicate declarations available to the parser.
-
-    Raises
-    ------
-    ValueError
-        If the premises do not establish the required variable types.
-    """
-    parents = {'PositiveInteger': {'Natural'}}
-    for r in rules:
-        p, x, cls = r.head
-        if p == 'isa' and len(r.body) == 1 and x.startswith('?'):
-            op, subject, child = r.body[0]
-            if op == 'isa' and subject == x:
-                parents.setdefault(child, set()).add(cls)
-
-    def covered(
-        types: set[str],
-        expected: str,
-    ) -> bool:
-        """
-        Check whether the available types cover the required type.
-
-        Parameters
-        ----------
-        types : set of str
-            Type declarations in the current scope.
-        expected : object
-            Value required by the caller.
-
-        Returns
-        -------
-        bool
-            Whether the expected type is established.
-        """
-        todo = list(types)
-        seen = set()
-        while todo:
-            t = todo.pop()
-            if t == expected:
-                return True
-            if t not in seen:
-                seen.add(t)
-                todo.extend(parents.get(t, ()))
-        return False
-
-    for r in rules:
-        p, x, y = r.head
-        if p.removeprefix('¬') == 'isa':
-            continue
-        known: defaultdict[str, set[str]] = defaultdict(set)
-        for op, a, b in r.body:
-            if op.startswith('¬'):
-                continue
-            if op == 'isa':
-                known[a].add(b)
-            else:
-                known[a].add(signatures[op].domain)
-                known[b].add(signatures[op].range)
-        sig = signatures[p.removeprefix('¬')]
-        for token, expected in [(x, sig.domain), (y, sig.range)]:
-            if token.startswith('?') and not covered(known[token], expected):
-                raise ValueError(
-                    f'{r.name}: body does not establish {expected} for {token}',
-                )
-
-
 def link(
     source: str,
     path: Path | None = None,
@@ -186,7 +218,35 @@ def link(
     SourceError
         If a dependency fails validation at its own source location.
     """
-    entry, modules = load(source, Path(path).resolve() if path else None)
+    return link_modules(*load(source, Path(path).resolve() if path else None))
+
+
+def link_modules(
+    entry: Module,
+    modules: list[Module],
+) -> Program:
+    """
+    Qualify declarations without traversing the import graph again.
+
+    Parameters
+    ----------
+    entry : Module
+        Root module whose commands are retained.
+    modules : list of Module
+        Bound dependencies followed by the entry module.
+
+    Returns
+    -------
+    Program
+        Combined facts, rules, and commands with source provenance.
+
+    Raises
+    ------
+    SourceError
+        If a reference cannot be qualified in its declaring module.
+    ValueError
+        If the linked declarations or rule heads are incompatible.
+    """
     facts = Facts()
     rules: list[Rule] = []
     commands: list[Command] = []
@@ -450,200 +510,8 @@ def link(
                         )
         facts.schema['uncertain'] = pending
     check_heads(rules, signatures)
-    if entry.minor >= 19:
-        from ..logic import temporal
-
-        temporal.link(entry, modules, facts, rules)
-    if entry.minor >= 20:
-        from ..logic import frames as modal_frames
-
-        frames = {}
-        for m in modules:
-            if modal_frames.SECTIONS.intersection(m.graph_blocks):
-                from ..logic.modal import evaluate
-
-                with _module_errors(m):
-                    frame, locations = modal_frames.collect(m, facts)
-                    results = evaluate(frame, locations=locations)
-                frames[m.namespace] = frame
-                if m is entry:
-                    facts.modal_results = results
-        if frames:
-            facts.schema['modal'] = frames
-        if entry.minor >= 21:
-            from ..math.probability import collect as probabilities
-
-            for m in modules:
-                if m.minor >= 21:
-                    with _module_errors(m):
-                        claims = None
-                        if 'claims' in m.graph_blocks:
-                            from ..natural_language.probability import collect_claims
-
-                            claims = collect_claims(m.graph_blocks['claims'])
-                        data = probabilities(m, frames.get(m.namespace))
-                        if claims is not None:
-                            data['claims'] = claims
-                    if any(data.values()):
-                        facts.schema.setdefault('probability', {})[m.namespace] = data
-    if entry.minor >= 27:
-        from ..logic.fuzzy import collect as collect_fuzzy
-
-        for m in modules:
-            if 'fuzzy' in m.graph_blocks:
-                with _module_errors(m):
-                    facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
-                        m.graph_blocks,
-                        m.fuzzy_proofs,
-                    )
-    if entry.minor >= 22:
-        for m in modules:
-            if (
-                m.minor >= 22
-                and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
-            ):
-                from ..discovery.conjectures import prepare
-
-                with _module_errors(m):
-                    facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
-                        m,
-                        facts,
-                        rules,
-                    )
-    if entry.minor >= 23:
-        from ..math.induction import collect as induct
-
-        for m in modules:
-            if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():
-                plan = facts.schema.get('discovery', {}).get(m.namespace, {})
-                with _module_errors(m):
-                    facts.schema.setdefault('induction', {})[m.namespace] = induct(
-                        m.graph_blocks,
-                        plan,
-                    )
-    if entry.minor >= 26:
-        from ..documents.citation import citations
-
-        for m in modules:
-            if 'citations' in m.graph_blocks:
-                with _module_errors(m):
-                    facts.schema.setdefault('citations', {})[m.namespace] = citations(
-                        m.source,
-                    )
-    if 'analogy' in entry.graph_blocks:
-        from ..analogy.verification import evaluate_plan
-
-        facts.schema['analogy'] = evaluate_plan(
-            entry.graph_blocks['analogy'],
-            entry.path,
-        )
+    _link_extensions(entry, modules, facts, rules)
     return entry.program[0], facts, rules, commands
-
-
-def scalar(
-    value: str,
-    target: str,
-) -> bool:
-    """
-    Check whether a literal belongs to the requested scalar type.
-
-    Parameters
-    ----------
-    value : str
-        Literal or identifier from the source.
-    target : str
-        Required type for the term.
-
-    Returns
-    -------
-    bool
-        Whether the literal satisfies the scalar type.
-    """
-    if target == 'Boolean':
-        return value in ('true', 'false')
-    return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
-
-
-def validate(
-    facts: dict[Atom, str],
-    proof: Proof,
-) -> None:
-    """
-    Validate cardinality and type constraints after inference.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-    proof : dict
-        Derived atoms and their supporting evidence.
-
-    Raises
-    ------
-    ValueError
-        If the inferred snapshot violates a schema constraint.
-    """
-    signatures = getattr(facts, 'signatures', {})
-    semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
-    if semantic:
-        from ..ontology.concepts import check, conflict
-
-        # Linked snapshots carry a schema, while legacy programs use a dict.
-        linked = cast(Facts, facts)
-        check(linked, proof)
-        if linked.schema.get('spatial'):
-            from ..logic import spatial
-
-            spatial.check(linked, proof)
-    if ages := getattr(facts, 'geology_ages', None):
-        from ..science.geology import validate as validate_geology
-
-        validate_geology(ages, proof)
-    if getattr(facts, 'has_biology', False):
-        from ..science.biology import validate as validate_biology
-
-        validate_biology(proof)
-    if not signatures:
-        return
-    members: defaultdict[str, set[str]] = defaultdict(set)
-    values: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
-    for p, x, y in proof:
-        if p.startswith('¬'):
-            continue
-        if p == 'isa':
-            members[y].add(x)
-        else:
-            values[p, x].add(y)
-    errors = []
-    for (p, x), ys in sorted(values.items()):
-        sig = signatures[p]
-        if x not in members.get(sig.domain, ()):
-            errors.append(f'{p}: {x} lacks domain {sig.domain}')
-        for y in sorted(ys):
-            if not (
-                scalar(y, sig.range)
-                if sig.range in SCALARS
-                else y in members.get(sig.range, ())
-            ):
-                errors.append(f'{p}: {y} violates range {sig.range} for {x}')
-    for p, sig in sorted(signatures.items()):
-        for x in sorted(members.get(sig.domain, ())):
-            n = len(values.get((p, x), ()))
-            if n < sig.minimum or (sig.maximum is not None and n > sig.maximum):
-                if semantic and sig.maximum == 1 and n > 1:
-                    goals = [(p, x, v) for v in sorted(values[p, x])]
-                    raise ValueError(
-                        conflict(
-                            proof,
-                            goals,
-                            f'{x} has incompatible values of {p}: '
-                            + ', '.join(a[2] for a in goals),
-                        ),
-                    )
-                upper = sig.maximum if sig.maximum is not None else '*'
-                errors.append(f'{x} {p}: cardinality {sig.minimum}..{upper}, found {n}')
-    if errors:
-        raise ValueError('schema violations:\n' + '\n'.join(errors))
 
 
 # !SECTION

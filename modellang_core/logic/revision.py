@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
-from ..language.syntax import compact, tree
+from ..language.serialization import compact
+from ..language.source import tree
 from .horn import Atom, Program, Proof, close, counterexample, verdict
 from .learning import assumptions, labeled_assumptions
 

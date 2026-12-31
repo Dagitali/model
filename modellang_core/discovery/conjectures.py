@@ -17,8 +17,7 @@ from ..logic.formulas import Parser, normalized
 from ..math.sequences import METHODS, SequenceConfig
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
-    from ..language.syntax import Facts
+    from ..language.records import Facts, Module
     from ..logic.horn import Rule
 
 # SECTION: CONSTANTS

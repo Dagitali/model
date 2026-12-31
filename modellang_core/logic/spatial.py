@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..language.declarations import Signature
-from ..language.syntax import Facts, Node, fields
+from ..language.records import Facts, Signature
+from ..language.source import Node, fields
 from .horn import Proof, Rule
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: CONSTANTS
 
