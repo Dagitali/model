@@ -53,6 +53,7 @@ flowchart LR
 | Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
 | Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
+| Discovery | Generate candidates, measure support, and check each goal against the original premises | [discovery services] |
 | Database storage | Preserve revision history, migrate SQLite snapshots, and query stored evidence | [database services] |
 | Graph and Lean interchange | Import and export RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
 | Document processing | Extract and review statements and trace citations to original passages | [document services] |
@@ -88,6 +89,11 @@ flowchart TD
     D --> F["Derive facts and validate constraints"]
     F --> G["Check proof obligations"]
     F --> H["Evaluate queries"]
+    F -->|discover or load snapshot| Discover["discovery.analysis"]
+    Discover --> Support["discovery.observations"]
+    Discover -->|check goals| Goals["discovery.verification"]
+    F -->|prove with certificate| Certificate["verification.certificates"]
+    Certificate --> Replay["kernel.replay"]
     G --> I["Verdicts and evidence"]
     H --> J["Matching bindings"]
 ```
@@ -162,6 +168,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [CLI]: modellang_core/cli.py
 [client requests]: modellang_core/client_requests.py
 [diagnostics]: modellang_core/diagnostics.py
+[discovery services]: modellang_core/discovery
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
 [document services]: modellang_core/documents

@@ -41,6 +41,7 @@ from modellang_core.discovery.analysis import analyze
 from modellang_core.editor.server import Server
 from modellang_core.interactive import construct, explorer, repl
 from modellang_core.language import syntax
+from modellang_core.language.validation import checked_file
 from modellang_core.logic import (
     arguments,
     contexts,
@@ -86,7 +87,7 @@ from modellang_core.math.expressions import (
 )
 from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
-from modellang_core.ontology import concepts, standard_library
+from modellang_core.ontology import DEFAULT_VOCABULARY, STD, concepts, standard_library
 from modellang_core.science import (
     astronomy,
     biology,
@@ -99,6 +100,7 @@ from modellang_core.science import (
 from modellang_core.science.physics import Quantity
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
+from modellang_core.verification.certificates import certificate as assemble
 
 # SECTION: TESTS
 
@@ -110,7 +112,10 @@ assert isinstance(response, dict)
 assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
-assert (package / 'py.typed').is_file()
+for resource in ('py.typed', 'elements.csv', 'explorer.html', 'vocabulary.model'):
+    assert (package / resource).is_file(), resource
+assert STD == package / 'stdlib'
+assert DEFAULT_VOCABULARY == package / 'vocabulary.model'
 assert parse is v1.parse is syntax.parse
 assert serialize is v1.serialize is syntax.serialize
 assert dump_ir is v1.dump_ir is syntax.dump_ir
@@ -130,15 +135,17 @@ assert compile_passage is passages.compile_passage
 passage = compile_passage('All mice are small. Jerry is a mouse. Is Jerry small?')
 assert isinstance(passage['model'], str)
 assert 'Jerry instance_of Small' in passage['model']
-assert lexicon.DEFAULT == package / 'vocabulary.model'
+assert lexicon.DEFAULT == DEFAULT_VOCABULARY
 assert translation.compare('S is a square.', 'S es un cuadrado.', to='es')['equivalent']
-(square,) = standard_library.search('StdGeometry.Square', define=True)
-geometry = package / 'stdlib' / 'geometry.model'
-assert Path(square.path) == geometry
-assert (
-    geometry.read_text(encoding='utf8').splitlines()[square.line - 1]
-    == square.declaration
-)
+for term, filename in (
+    ('StdGeometry.Square', 'geometry.model'),
+    ('StdSI.Meter', 'si.model'),
+):
+    (definition,) = standard_library.search(term, define=True)
+    declaration_file = STD / filename
+    assert Path(definition.path) == declaration_file
+    lines = declaration_file.read_text(encoding='utf8').splitlines()
+    assert lines[definition.line - 1] == definition.declaration
 ambiguous = subprocess.run(
     [sys.executable, '-I', '-m', 'modellang_core', 'dictionary', '--define', 'square'],
     capture_output=True,
@@ -172,6 +179,7 @@ for domain in (
     'astronomy',
     'biology',
     'causal',
+    'certificates',
     'si',
     'chemistry',
     'computer_science',
@@ -250,6 +258,11 @@ assert v1.ask('P xor Q', file=propositions)['status'] == 'DISPROVED'
 
 # Render the same graph through all installed clients outside the checkout.
 cli = Path(sys.argv[3])
+report = subprocess.check_output(
+    [cli, 'discover', 'examples/discovery/relations.model', '--prove', '--json'],
+    encoding='utf8',
+)
+assert json.loads(report) == json.loads(json.dumps(candidates))
 html = explorer_html(explore(propositions))
 assert 'ModusPonens' in html and '/*DATA*/' not in html
 output = subprocess.check_output([cli, 'explore', propositions], encoding='utf-8')
@@ -282,10 +295,20 @@ assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
 
 # Replay the installed file without site packages or checkout imports.
+proofs = Path('examples/proofs')
+required = {
+    proofs / 'squares.modelproof': 'MODEL-Horn/1',
+    proofs / 'deductions.modelproof': 'MODEL-Deduction/1',
+}
 certificates = sorted(Path('examples').rglob('*.modelproof'))
-assert certificates
+assert required.keys() <= set(certificates), required.keys() - set(certificates)
 for certificate in certificates:
-    claims = json.loads(certificate.read_text(encoding='utf-8'))['payload']['claims']
+    document = json.loads(certificate.read_bytes())
+    if certificate in required:
+        assert document['format'] == required[certificate], certificate
+        program = checked_file(certificate.with_suffix('.model'))
+        assert assemble(program) == document, certificate
+    claims = document['payload']['claims']
     replay = subprocess.check_output(
         [sys.executable, '-IS', package / 'kernel.py', certificate],
         text=True,

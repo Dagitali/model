@@ -274,7 +274,17 @@ def check_boundaries(root: Path) -> None:
         if name == f'{root.name}.discovery'
         or name.startswith(f'{root.name}.discovery.')
     }
-    lower_layers = {'language', 'logic', 'math', 'numeric_syntax'}
+    lower_layers = {
+        'discovery',
+        'language',
+        'logic',
+        'math',
+        'numeric_syntax',
+        'ontology',
+        'science',
+        'tech',
+        'verification',
+    }
     parsers_and_engines = (
         name
         for name in sorted(modules)
@@ -302,8 +312,11 @@ def check_boundaries(root: Path) -> None:
         ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
-        ('verification.horn', {'verification.certificates', 'verification.deduction'}),
-        ('verification.deduction', {'verification.certificates', 'verification.horn'}),
+        ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
+        (
+            'science.si',
+            {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
+        ),
         ('verification.certificates', {'verification.serialization'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
@@ -311,8 +324,6 @@ def check_boundaries(root: Path) -> None:
             {'storage.database', 'storage.migration', 'storage.query'},
         ),
         ('storage.migration', {'storage.database'}),
-        ('discovery.observations', {'discovery.analysis', 'discovery.verification'}),
-        ('discovery.verification', {'discovery.analysis', 'discovery.observations'}),
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
         ('distribution.trust', {'distribution.packages'}),
@@ -333,6 +344,28 @@ def check_boundaries(root: Path) -> None:
         edges = package_services if source.startswith('distribution.') else graph
         for route in dependency_paths(edges, [f'{root.name}.{source}']):
             if route[-1].removeprefix(root.name + '.') in forbidden:
+                raise AssertionError(
+                    'Reversed service dependency: ' + ' -> '.join(route),
+                )
+
+    # Proof builders consume parsed inputs. Only assembly needs provenance,
+    # and only the command adapter writes artifacts.
+    for leaf in ('horn', 'deduction', 'serialization'):
+        origin = f'{root.name}.verification.{leaf}'
+        for route in dependency_paths(graph, [origin]):
+            target = route[-1].removeprefix(root.name + '.')
+            if target == 'provenance' or (
+                route[-1] != origin
+                and target.startswith(
+                    (
+                        'verification.',
+                        'language.',
+                        'logic.proofs.',
+                        'discovery.',
+                        'storage.',
+                    ),
+                )
+            ):
                 raise AssertionError(
                     'Reversed service dependency: ' + ' -> '.join(route),
                 )
@@ -432,6 +465,26 @@ def check_boundaries(root: Path) -> None:
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
     engine_graph.pop(f'{root.name}.language.resolution', None)
+
+    # Planning, observation, and goal checks meet only in analysis.
+    # A candidate verdict does not require a portable certificate.
+    for route in dependency_paths(engine_graph, sorted(discovery)):
+        if route[-1].startswith(f'{root.name}.verification.'):
+            raise AssertionError(
+                'Discovery imports certificates: ' + ' -> '.join(route),
+            )
+
+    for leaf in ('conjectures', 'observations', 'verification'):
+        origin = f'{root.name}.discovery.{leaf}'
+        for route in dependency_paths(engine_graph, [origin]):
+            if route[-1] in discovery and route[-1] not in {
+                origin,
+                f'{root.name}.discovery',
+            }:
+                raise AssertionError(
+                    'Reversed service dependency: ' + ' -> '.join(route),
+                )
+
     for route in dependency_paths(engine_graph, [f'{root.name}.storage.query']):
         if route[-1] in discovery:
             raise AssertionError('Query imports discovery: ' + ' -> '.join(route))
@@ -446,6 +499,10 @@ def check_boundaries(root: Path) -> None:
 
     for engine in (
         'ontology.concepts',
+        'logic.learning',
+        'logic.spatial',
+        'math.causal',
+        'science.si',
         'logic.modal',
         'math.probability',
         'logic.temporal',
@@ -492,13 +549,16 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{proofs}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
-    # Also reject deferred and type-only cycles among proof implementations.
-    proof_modules = {
-        name for name in internal if name == proofs or name.startswith(proofs + '.')
-    }
+    # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
-    for name in proof_modules:
-        eager[name].update(graph[name] & proof_modules)
+    for package in (proofs, f'{root.name}.discovery', f'{root.name}.verification'):
+        members = {
+            name
+            for name in modules
+            if name == package or name.startswith(package + '.')
+        }
+        for name in members:
+            eager[name].update(graph[name] & members)
     try:
         TopologicalSorter(
             {name: sorted(deps) for name, deps in eager.items()},
@@ -833,6 +893,58 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'math/causal': 'from ..helper import compute',
+                    'helper': 'def compute():\n    from .routing import Request',
+                    'routing': '',
+                },
+                'Parser or engine imports orchestration: modellang_core.math.causal -> '
+                'modellang_core.helper -> modellang_core.routing',
+            ),
+            (
+                {
+                    'discovery/verification': 'from ..verification.certificates import pack',
+                    'verification/certificates': '',
+                },
+                'Discovery imports certificates: modellang_core.discovery.verification -> '
+                'modellang_core.verification.certificates',
+            ),
+            (
+                {
+                    'science/si': 'from .helper import unit',
+                    'science/helper': 'def unit():\n    from .physics import Quantity',
+                    'science/physics': '',
+                },
+                'Reversed service dependency: modellang_core.science.si -> '
+                'modellang_core.science.helper -> modellang_core.science.physics',
+            ),
+            (
+                {
+                    'discovery/conjectures': 'from ..helper import plan',
+                    'helper': 'def plan():\n    from .discovery.analysis import analyze',
+                    'discovery/analysis': '',
+                },
+                'Reversed service dependency: modellang_core.discovery.conjectures -> '
+                'modellang_core.helper -> modellang_core.discovery.analysis',
+            ),
+            (
+                {
+                    'verification/deduction': 'from ..helper import proof',
+                    'helper': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from .language.syntax import Facts',
+                    'language/syntax': '',
+                },
+                'Reversed service dependency: modellang_core.verification.deduction -> '
+                'modellang_core.helper -> modellang_core.language.syntax',
+            ),
+            (
+                {
+                    'verification/serialization': 'from .certificates import pack',
+                    'verification/certificates': '',
+                },
+                'Reversed service dependency: modellang_core.verification.serialization -> '
+                'modellang_core.verification.certificates',
+            ),
             (
                 {
                     'analogy/__init__': '',
@@ -1243,6 +1355,12 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'causal-routing',
+            'discovery-certificate',
+            'si-physics',
+            'conjectures-analysis',
+            'deduction-parser',
+            'serialization-assembly',
             'analogy-verification-transfer',
             'document-terminal',
             'lean-rdf',

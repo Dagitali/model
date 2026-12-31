@@ -62,6 +62,8 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
 | `model lean` and `model export --format lean` | The Lean command dispatches to `interop.lean`. Certificate export calls the same translator without importing RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
+| `model discover`, `model conjecture`, and `model refute` | `discovery_cli.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
+| `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
@@ -218,12 +220,17 @@ flowchart TD
     Closure --> Verify["2. logic.horn.verify"]
     Closure --> Validate["3. language.resolution.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
-    Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload and derive"]
+    Link --> Plan["discovery.conjectures.prepare"]
+    Link -->|scripted proof| Derive["verification.horn.derive"]
+    ProofCLI["verification_cli.dispatch"] -->|prove with certificate| Certificate
+    ProofCLI --> Write["verification.serialization.output"]
+    Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
+    Certificate --> Derive
     Certificate --> Deduction["verification.deduction.deduction_payload"]
-    Horn --> Pack["verification.certificates.pack"]
-    Deduction --> Pack
+    Certificate --> Pack["verification.certificates.pack"]
     Pack --> Replay["kernel.replay"]
-    VerifyFile["verification_cli.dispatch for verify"] --> Replay
+    ProofCLI -->|verify| Replay
+    ProofCLI -->|verify against source| Certificate
 ```
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
@@ -262,6 +269,23 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
   and `discovery.verification` checks goals.  Stored queries filter the saved results without
   rerunning inference.
 
+The graph below shows how each client obtains discovery results.  The database saves the checked
+rows when loading a revision.  A later query can filter those rows without running the solver.
+
+```mermaid
+flowchart TD
+    Command["discovery_cli.command"] --> Analyze["discovery.analysis.analyze"]
+    Python["modellang_core.discover"] --> Analyze
+    Analyze --> Assess["discovery.analysis.discover"]
+    Load["storage.database.Database.load"] --> Assess
+    Assess --> Observe["discovery.observations.summarize"]
+    Assess -->|verification requested| Goal["discovery.verification.check_goal"]
+    Assess --> Patterns["math.sequences.patterns"]
+    Load -->|save results| Snapshot["Revision bindings"]
+    Query["storage.query.execute"] -->|read DISCOVER rows| Snapshot
+    Query --> Limit["storage.limits.row_limit"]
+```
+
 Run the focused tests after changing these boundaries.
 
 ```sh
@@ -278,14 +302,15 @@ and targets.  The module loader reads citations without invoking the command.
 ### Import Cycles
 
 Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
-The check rejects cycles among imports that run during module initialization.  It also follows
-function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL, and
-editor.  Inference reads session data through a protocol so it can run without importing the REPL.
-The standalone kernel may import only standard-library modules.  The checker reads import statements
-and literal `importlib.import_module` and `__import__` calls without executing them.  Computed
-module names are allowed for client command dispatch but rejected in the kernel, where the checker
-must be able to verify each dependency.  The certificate integration tests also run a copy of the
-kernel with `python -IS`.
+The check rejects initialization cycles and includes deferred and type-only imports in cycle checks
+within `logic.proofs`, `discovery`, and `verification`.  It also follows function-local and
+type-only imports when tracing paths from reasoning engines to the CLI, REPL, and editor.  Inference
+reads session data through a protocol so it can run without importing the REPL.  The standalone
+kernel may import only standard-library modules.  The checker reads import statements and literal
+`importlib.import_module` and `__import__` calls without executing them.  Computed module names are
+allowed for client command dispatch but rejected in the kernel, where the checker must be able to
+verify each dependency.  The certificate integration tests also run a copy of the kernel with
+`python -IS`.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.
