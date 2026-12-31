@@ -1,6 +1,6 @@
 <!--
-CAUSAL.md
-model
+causal.md
+model/docs/math
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -165,8 +165,8 @@ truncated factorization and adjustment.
 
 [Probability] · [Roadmap]
 
-[Roadmap]: ROADMAP.md
-[Probability]: docs/math/probability.md
-[full example]: examples/probability/causal.model
-[REPL example]: examples/repl/causal.repl
+[Roadmap]: ../../ROADMAP.md
+[full example]: ../../examples/probability/causal.model
+[REPL example]: ../../examples/repl/causal.repl
 [Judea Pearl]: https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf
+[Probability]: probability.md

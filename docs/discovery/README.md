@@ -1,6 +1,6 @@
 <!--
-DISCOVERY.md
-model
+README.md
+model/docs/discovery
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -15,6 +15,8 @@ Maintainer Notes
 Start in the extracted MODEL directory and run `uv sync`.  The examples use local data and
 deterministic candidate generation.  Discovery never appends a theorem, premise, or fact to your
 ontology.
+
+To learn rules from examples and answer follow-up questions, see [interactive learning].
 
 - [Replay a Refutation](#replay-a-refutation)
 - [Select the Search](#select-the-search)
@@ -153,8 +155,9 @@ discoveries.  Ordering defaults to ascending.  Rows with an undefined sort key c
 direction.  A confidence threshold excludes undefined confidence values.  A threshold of 0.95 can
 still return UNKNOWN claims.
 
-[second revision]: examples/discovery/geometry.model
-[first revision]: examples/discovery/initial.model
-[Connections]: examples/discovery/relations.model
-[Triangular numbers]: examples/discovery/sequences.model
-[induction example]: examples/induction/triangular.model
+[second revision]: ../../examples/discovery/geometry.model
+[first revision]: ../../examples/discovery/initial.model
+[Connections]: ../../examples/discovery/relations.model
+[Triangular numbers]: ../../examples/discovery/sequences.model
+[induction example]: ../../examples/induction/triangular.model
+[interactive learning]: learning.md

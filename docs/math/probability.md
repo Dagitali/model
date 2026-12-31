@@ -175,7 +175,6 @@ sort.  Both `plan` and `query` reject `?Event` in its place.
 This release covers finite models.  Continuous distributions, sampling, fitting probabilities from
 observations, and general Bayesian networks are outside its scope.
 
-[Causal inference]: ../../CAUSAL.md
 [examples/probability]: ../../examples/probability
 [Claims]: ../../examples/probability/claims.model
 [Dice]: ../../examples/probability/dice.model
@@ -183,4 +182,5 @@ observations, and general Bayesian networks are outside its scope.
 [Manufacturing]: ../../examples/probability/manufacturing.model
 [Weather]: ../../examples/probability/weather.model
 [Fuzzy logic]: ../logic/fuzzy.md
+[Causal inference]: causal.md
 [Information theory]: information.md

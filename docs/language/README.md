@@ -1,6 +1,6 @@
 <!--
-LANGUAGE.md
-model
+README.md
+model/docs/language
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -14,6 +14,8 @@ Maintainer Notes
 
 This guide covers basic blocks and tables with implicit declarations.  See [modules] for strict
 declarations and imports and the [language specification] for the complete MODEL grammar.
+
+For older files that end each statement with a period, see [period-terminated statements].
 
 - [File Structure](#file-structure)
   - [Core Grammar](#core-grammar)
@@ -178,6 +180,7 @@ Only the documented sections are implemented.  Imports, type checking, external 
 standards, and unrestricted natural-language translation are outside this subset.  Each file is
 self-contained.
 
-[modules]: MODULES.md
-[language specification]: spec/SPEC.md
-[explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
+[language specification]: ../../spec/SPEC.md
+[explicit negation]: ../../spec/SPEC.md#explicit-negation-and-three-outcomes
+[period-terminated statements]: legacy.md
+[modules]: modules.md

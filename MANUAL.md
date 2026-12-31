@@ -132,6 +132,7 @@ statements before treating a translation as knowledge.  See [controlled language
 | --- | --- |
 | Search bundled terms without importing them | [Standard dictionary lookup] |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
+| Read or write statements that end with a period | [Period-terminated statements] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
 | Check a quantified claim or inspect a countermodel | [First-order claims] |
@@ -153,19 +154,20 @@ fails, inspect the reported source line first.  Check indentation, header versio
 variable bindings, and import paths.  Use a file for imports so the resolver has a base directory.
 
 [Compatibility and migration]: COMPATIBILITY.md
-[Native grammar]: LANGUAGE.md
-[modules]: MODULES.md
-[Unified reasoning]: REASONING.md
 [SDK]: SDK.md
-[Spatial rules]: TEMPORAL.md#spatial-rules
 [document review]: docs/documents/README.md
 [editor]: docs/editor/README.md
 [Lean]: docs/interop/lean.md
+[Native grammar]: docs/language/README.md
+[Period-terminated statements]: docs/language/legacy.md
+[modules]: docs/language/modules.md
 [Propositional logic]: docs/logic/README.md#explaining-arguments
 [First-order claims]: docs/logic/README.md#fixed-arity-predicates
 [Knowledge and belief]: docs/logic/agents.md
 [Modal English]: docs/logic/modal.md#controlled-english
 [Proofs]: docs/logic/proofs.md
+[Unified reasoning]: docs/logic/reasoning.md
+[Spatial rules]: docs/logic/temporal.md#spatial-rules
 [Probability]: docs/math/probability.md#which-worlds-count
 [controlled language]: docs/natural-language/README.md
 [Standard dictionary lookup]: docs/natural-language/README.md#search-the-standard-library

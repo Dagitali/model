@@ -353,7 +353,7 @@ variable    = "?", identifier ;
 name        = identifier, [ ".", identifier ] ;
 ```
 
-Identifiers, imports, numeric syntax, and relationship declarations follow [MODULES.md].  In this
+Identifiers, imports, numeric syntax, and relationship declarations follow [the module guide].  In this
 grammar, quantified variables range over individuals.  Compare like sorts.  Attribute values can be
 literal Booleans or numerals.
 
@@ -463,5 +463,5 @@ only the student.  The mentor variable is existentially quantified and needs no 
   input, schema, dependency, consistency, or query error.  Basic controlled English covers a subset
   of MODEL.
 
-[MODULES.md]: ../../MODULES.md
+[the module guide]: ../language/modules.md
 [mathematical expressions]: ../math/README.md#arithmetic-and-quantification

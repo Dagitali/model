@@ -1,6 +1,6 @@
 <!--
-MODULES.md
-model
+modules.md
+model/docs/language
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -78,8 +78,8 @@ imports:
   cat: lib/catalog.model
 ```
 
-In [the gallery example](examples/modules/gallery.model), each arrow points to an imported file and
-carries the alias chosen by the importer.  Gallery uses `geo.Square` and Catalog uses `g.Polygon`.
+In [the gallery example](../../examples/modules/gallery.model), each arrow points to an imported file
+and carries the alias chosen by the importer.  Gallery uses `geo.Square` and Catalog uses `g.Polygon`.
 Both names resolve through the same geometry module.
 
 ```mermaid
@@ -203,6 +203,6 @@ obligation, including a disproved or unknown goal, gives 1.  Invalid input or sc
 2.  The implementation is for small trusted files.  It does not perform general theorem proving
 about schema consistency.
 
-[package import]: docs/distribution/README.md
-[Fixed-arity predicates]: docs/logic/README.md#fixed-arity-predicates
-[standard import]: spec/SPEC.md#linking-and-standard-vocabulary
+[standard import]: ../../spec/SPEC.md#linking-and-standard-vocabulary
+[package import]: ../distribution/README.md
+[Fixed-arity predicates]: ../logic/README.md#fixed-arity-predicates

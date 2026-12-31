@@ -659,7 +659,7 @@ python3 model.py ir examples/modules/gallery.model
 
 The gallery imports a geometry vocabulary and a catalog.  It checks a required positive side count
 for every polygon and at least one polygon per collection.  A proof uses both modules and the final
-query lists the two exhibits.  See [MODULES.md] for the syntax, import boundaries, verification
+query lists the two exhibits.  See [the module guide] for the syntax, import boundaries, verification
 stages, and declaration rules.
 
 ### Resolve and Build a Package
@@ -747,19 +747,11 @@ size limits.
 - [Testing and release validation][development setup]
 - [Engineering references] and [Python and repository tooling lessons]
 
-[causal inference guide]: ../CAUSAL.md
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
-[Conjecture discovery]: ../DISCOVERY.md
-[explorer guide]: ../EXPLORER.md
-[guided example]: ../LEARNING.md
-[MODULES.md]: ../MODULES.md
 [quickstart]: ../README.md#quickstart
-[Unified reasoning]: ../REASONING.md
 [roadmap]: ../ROADMAP.md
 [SDK guide]: ../SDK.md
-[Proof search]: ../SEARCH.md
-[timelines, spatial relations and local assumptions]: ../TEMPORAL.md
 [VS Code setup]: ../editors/vscode/README.md
 [example index]: ../examples/README.md
 [interactive comparison]: ../examples/explorer/transfer.html
@@ -767,23 +759,31 @@ size limits.
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
 [the analogy guide]: analogy/README.md
+[Conjecture discovery]: discovery/README.md
+[guided example]: discovery/learning.md
 [Ontology packages]: distribution/README.md
 [Document processing]: documents/README.md
 [VS Code guide]: editor/README.md
 [Engineering references]: https://github.com/Dagitali/engineering/blob/main/REFERENCES.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [guided proof tutorial]: interactive/construction.md
+[explorer guide]: interactive/explorer.md
 [Revising assumptions]: interactive/repl.md#revising-assumptions
 [Graph exchange]: interop/README.md
 [Lean interchange]: interop/lean.md
+[the module guide]: language/modules.md
 [logic guide]: logic/README.md
 [knowledge and belief guide]: logic/agents.md
 [fuzzy logic guide]: logic/fuzzy.md
 [Modal logic]: logic/modal.md
 [Proof construction and replay]: logic/proofs.md
+[Unified reasoning]: logic/reasoning.md
+[Proof search]: logic/search.md
+[timelines, spatial relations and local assumptions]: logic/temporal.md
 [The mathematics guide]: math/README.md
 [The algebra guide]: math/algebra.md
 [category theory guide]: math/category.md
+[causal inference guide]: math/causal.md
 [Inductive reasoning]: math/induction.md
 [information theory guide]: math/information.md
 [Probability reasoning]: math/probability.md

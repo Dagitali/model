@@ -1,6 +1,6 @@
 <!--
-REASONING.md
-model
+reasoning.md
+model/docs/logic
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -24,7 +24,7 @@ declared proof obligations.
 
 ## Ask a Question
 
-Run these commands from the extracted MODEL directory.
+Run these commands from the repository root or the root of the extracted source archive.
 
 ```sh
 model infer --help
@@ -151,7 +151,7 @@ raise `SDKError`.  Check `code` before handling `message`.  For example, ENGINE_
 incompatible engine selection and MISSING_CONTEXT indicates missing model data.  See the
 [wire schema].
 
-[SDK v1]: SDK.md
-[forecast]: examples/reasoning.model
-[sample session]: examples/repl/reasoning.repl
-[wire schema]: spec/sdk-v1.json
+[SDK v1]: ../../SDK.md
+[forecast]: ../../examples/reasoning.model
+[sample session]: ../../examples/repl/reasoning.repl
+[wire schema]: ../../spec/sdk-v1.json

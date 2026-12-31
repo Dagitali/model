@@ -119,9 +119,9 @@ discard comments or alter layout.  Review the result before adopting it.  When m
 module, declare classes, instances, signatures, and imports explicitly.  See [typed modules].
 
 [manual]: MANUAL.md
-[typed modules]: MODULES.md
-[reasoning contract]: REASONING.md
 [move inventory]: docs/architecture/domain-subpackages.md#move-inventory
+[typed modules]: docs/language/modules.md
+[reasoning contract]: docs/logic/reasoning.md
 [release archive]: docs/releases/README.md
 [v0.2.0 migration table]: docs/releases/v0.2.0.md#breaking-changes
 [database migration guide]: docs/storage/README.md

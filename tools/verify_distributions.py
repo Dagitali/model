@@ -30,23 +30,53 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 
 # Required repository-relative paths shared with the guide index check.
+ROOT_DOCUMENTS = (
+    'AGENTS.md',
+    'ARCHITECTURE.md',
+    'CHANGELOG.md',
+    'CI-CD-WORKFLOWS.md',
+    'CODE_OF_CONDUCT.md',
+    'COMPATIBILITY.md',
+    'CONTRIBUTING.md',
+    'DESIGN.md',
+    'DEVELOPMENT.md',
+    'MANUAL.md',
+    'README.md',
+    'RELEASE.md',
+    'ROADMAP.md',
+    'SDK.md',
+    'SECURITY.md',
+    'SUPPORT.md',
+)
 GUIDES = (
     'docs/analogy/README.md',
+    'docs/api/README.md',
+    'docs/api/benchmarks.md',
+    'docs/discovery/README.md',
+    'docs/discovery/learning.md',
     'docs/distribution/README.md',
     'docs/documents/README.md',
     'docs/editor/README.md',
     'docs/interactive/construction.md',
+    'docs/interactive/explorer.md',
     'docs/interactive/repl.md',
     'docs/interop/README.md',
     'docs/interop/lean.md',
+    'docs/language/README.md',
+    'docs/language/legacy.md',
+    'docs/language/modules.md',
     'docs/logic/README.md',
     'docs/logic/agents.md',
     'docs/logic/fuzzy.md',
     'docs/logic/modal.md',
     'docs/logic/proofs.md',
+    'docs/logic/reasoning.md',
+    'docs/logic/search.md',
+    'docs/logic/temporal.md',
     'docs/math/README.md',
     'docs/math/algebra.md',
     'docs/math/category.md',
+    'docs/math/causal.md',
     'docs/math/induction.md',
     'docs/math/information.md',
     'docs/math/probability.md',
@@ -291,6 +321,10 @@ def verify_payload(
     with ZipFile(wheel) as whl, tarfile.open(source, 'r:gz') as archive:
         wheel_counts = Counter(whl.namelist())
         source_counts = Counter(archive.getnames())
+        for member in source_counts:
+            name = member.removeprefix(prefix)
+            if '/' not in name and name.endswith('.md') and name not in ROOT_DOCUMENTS:
+                raise ValueError(f'{source.name}: unexpected root document {member}')
         for artifact, counts, base in (
             (wheel, wheel_counts, ''),
             (source, source_counts, prefix),
@@ -305,6 +339,7 @@ def verify_payload(
                     raise ValueError(f'{artifact.name}: unexpected module {member}')
         for name in (
             *sorted(paths | fixtures),
+            *ROOT_DOCUMENTS,
             'docs/README.md',
             *GUIDES,
             'pyproject.toml',

@@ -226,9 +226,9 @@ rejection.  The Node.js tests check process failures and batch framing.  See [gr
 RDF workflows.
 
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
-[Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
 [graph exchange]: docs/interop/README.md
+[Unified reasoning]: docs/logic/reasoning.md
 [release archive]: docs/releases/README.md
 [example file]: examples/negation.model
 [GitHub release]: https://github.com/Dagitali/model/releases

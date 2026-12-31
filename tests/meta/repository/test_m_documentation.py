@@ -30,7 +30,7 @@ from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
-from tools.verify_distributions import GUIDES
+from tools.verify_distributions import GUIDES, ROOT_DOCUMENTS
 
 from . import ROOT
 
@@ -338,7 +338,7 @@ class TestDocumentation(SubtestSuite):
                     assert documented == expected
 
     def test_domain_guides(self: Self) -> None:
-        """Index every guide once under its matching Python subpackage."""
+        """Index every guide once under its topic or Python subpackage."""
         docs = ROOT / 'docs'
         index = (docs / 'README.md').read_text(encoding='utf8')
         section = index.partition('## Domain and Subsystem Guides\n')[2]
@@ -356,9 +356,10 @@ class TestDocumentation(SubtestSuite):
                 re.MULTILINE,
             )
         }
+        topics = re.findall(r'^\| ([A-Za-z]+) \| (\[.+) \|$', table, re.MULTILINE)
         indexed: list[str] = []
-        for name, cell in rows:
-            folder = docs / name.replace('_', '-')
+        for name, cell in [*topics, *rows]:
+            folder = docs / name.casefold().replace('_', '-')
             guides = sorted(folder.rglob('*.md'))
             assert guides, folder
             labels = re.findall(r'\[([^\]]+)\]', cell)
@@ -570,6 +571,18 @@ class TestDocumentation(SubtestSuite):
     def test_release_indexes(self: Self) -> None:
         """Check staged Markdown indexes against their dated release notes."""
         render_records(ROOT, read_version(ROOT), check=True)
+
+    @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_root_documents(self: Self) -> None:
+        """Match root documents to the guide index and source archive."""
+        tracked = sorted(p.name for p in tracked_markdown() if p.parent == Path('.'))
+        assert tracked == sorted(ROOT_DOCUMENTS)
+        index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
+        linked = re.findall(r'^\[.+?\]: \.\./([^/\s]+\.md)(?:#\S+)?$', index, re.M)
+        assert sorted(set(linked)) == tracked
 
     def test_root_module_inventory(self: Self) -> None:
         """Account for each shared module once in the architecture map."""

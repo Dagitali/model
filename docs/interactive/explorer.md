@@ -1,6 +1,6 @@
 <!--
-EXPLORER.md
-model
+explorer.md
+model/docs/interactive
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -117,6 +117,6 @@ project environment.  To test the controls with jsdom 21 installed, run
 `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html.  The
 test executes the supplied HTML, so use only trusted examples.
 
-[Geometry]: examples/explorer/geometry.html
-[Blocked comparison]: examples/explorer/partial.html
-[Verified comparison]: examples/explorer/transfer.html
+[Geometry]: ../../examples/explorer/geometry.html
+[Blocked comparison]: ../../examples/explorer/partial.html
+[Verified comparison]: ../../examples/explorer/transfer.html
