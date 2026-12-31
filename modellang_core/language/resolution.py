@@ -451,7 +451,7 @@ def link(
         facts.schema['uncertain'] = pending
     check_heads(rules, signatures)
     if entry.minor >= 19:
-        from .. import temporal
+        from ..logic import temporal
 
         temporal.link(entry, modules, facts, rules)
     if entry.minor >= 20:
@@ -592,7 +592,7 @@ def validate(
         linked = cast(Facts, facts)
         check(linked, proof)
         if linked.schema.get('spatial'):
-            from .. import spatial
+            from ..logic import spatial
 
             spatial.check(linked, proof)
     if ages := getattr(facts, 'geology_ages', None):

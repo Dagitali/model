@@ -16,8 +16,8 @@ from ..execution import merge as merge
 from ..kernel import require
 from ..language.syntax import compact
 from ..language.validation import checked
-from ..learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.horn import Command, Program
+from ..logic.learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.revision import Snapshot, conflict_report, without
 from . import discourse
 from .construct import ProofSession, execute, show

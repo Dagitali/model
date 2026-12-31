@@ -19,7 +19,7 @@ from ..lexical import HORN_TERM
 from ..lexical import ID as ID
 from ..rendering import render as render
 
-# SECTION: TYPE ALIASES (1 OF 2)
+# SECTION: TYPE ALIASES (1 of 2)
 
 
 Atom = tuple[str, str, str]
@@ -92,7 +92,7 @@ class Rule:
 # !SECTION
 
 
-# SECTION: TYPE ALIASES (2 OF 2)
+# SECTION: TYPE ALIASES (2 of 2)
 
 
 type Query = tuple[tuple[str, ...], tuple[Atom, ...]]
@@ -156,7 +156,7 @@ def _verify_steps(
 # !SECTION
 
 
-# SECTION: PROTECTED FUNCTIONS
+# SECTION: FUNCTIONS
 
 
 def close(

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_temporal` module.
+:mod:`tests.unit.logic.test_u_temporal` module.
 
 Test calendar arithmetic across leap days.
 """
@@ -7,7 +7,7 @@ Test calendar arithmetic across leap days.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import temporal
+from modellang_core.logic import temporal
 
 # SECTION: TESTS
 

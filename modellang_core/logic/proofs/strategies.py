@@ -91,7 +91,7 @@ class ProofContext(Protocol):
 # !SECTION
 
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
 def _numeric_claim(
@@ -120,67 +120,10 @@ def _numeric_claim(
     return None
 
 
-def collect(
-    module: Module,
-    blocks: dict[str, Node],
-) -> None:
-    """
-    Register proof strategies with their target declarations.
+# !SECTION
 
-    Parameters
-    ----------
-    module : Module
-        Module whose declarations are in scope.
-    blocks : dict
-        Source sections indexed by header.
-    """
-    module.plans = {}
-    if 'strategies' not in blocks:
-        return
-    goals = {
-        name: tree
-        for kind, name, tree in module.formulas
-        if kind in ('lemma', 'theorem')
-    }
-    for key, value, node in blocks['strategies'].mapping():
-        name = module.namespace + '.' + key
-        node.check(name in goals, 'strategy requires a named formula lemma or theorem')
-        tree = goals[name]
-        steps = []
-        if value:
-            method = value
-        else:
-            cfg = {k: (v, n) for k, v, n in node.mapping()}
-            node.check(cfg.keys() == {'method', 'steps'}, 'expected method and steps')
-            method = cfg['method'][0]
-            steps = cfg['steps'][1].children
-            node.check(steps, 'expected an indented list of steps')
-        node.check(
-            method in METHODS
-            or (method == 'automatic' and module.minor >= 24 and bool(value))
-            or (module.minor >= 10 and method in {'cases', 'structural_induction'}),
-            'unknown proof strategy',
-        )
-        numeric = _numeric_claim(tree)
-        if method in ('structural_induction', 'cases'):
-            node.check(
-                numeric and not steps,
-                'use a numeric universal claim without extra steps',
-            )
-        if method in ('induction', 'structural_induction'):
-            node.check(
-                numeric and numeric[1] == 'Natural',
-                'induction needs a universal Natural claim',
-            )
-        if steps and not numeric:
-            node.fail('steps require a numeric universal claim')
-        bindings = [numeric[0]] if numeric else []
-        parsed = []
-        for step in steps:
-            step.check(step.leaf().startswith('- '), 'expected - followed by a claim')
-            source = step.text[2:]
-            parsed.append((source, Expression(source, module, bindings).parse()))
-        module.plans[name] = {'method': method, 'steps': parsed}
+
+# SECTION: FUNCTIONS
 
 
 def build(
@@ -297,6 +240,69 @@ def build(
     return method, base, intro, assumptions, obligations, claim
 
 
+def collect(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
+    """
+    Register proof strategies with their target declarations.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+    """
+    module.plans = {}
+    if 'strategies' not in blocks:
+        return
+    goals = {
+        name: tree
+        for kind, name, tree in module.formulas
+        if kind in ('lemma', 'theorem')
+    }
+    for key, value, node in blocks['strategies'].mapping():
+        name = module.namespace + '.' + key
+        node.check(name in goals, 'strategy requires a named formula lemma or theorem')
+        tree = goals[name]
+        steps = []
+        if value:
+            method = value
+        else:
+            cfg = {k: (v, n) for k, v, n in node.mapping()}
+            node.check(cfg.keys() == {'method', 'steps'}, 'expected method and steps')
+            method = cfg['method'][0]
+            steps = cfg['steps'][1].children
+            node.check(steps, 'expected an indented list of steps')
+        node.check(
+            method in METHODS
+            or (method == 'automatic' and module.minor >= 24 and bool(value))
+            or (module.minor >= 10 and method in {'cases', 'structural_induction'}),
+            'unknown proof strategy',
+        )
+        numeric = _numeric_claim(tree)
+        if method in ('structural_induction', 'cases'):
+            node.check(
+                numeric and not steps,
+                'use a numeric universal claim without extra steps',
+            )
+        if method in ('induction', 'structural_induction'):
+            node.check(
+                numeric and numeric[1] == 'Natural',
+                'induction needs a universal Natural claim',
+            )
+        if steps and not numeric:
+            node.fail('steps require a numeric universal claim')
+        bindings = [numeric[0]] if numeric else []
+        parsed = []
+        for step in steps:
+            step.check(step.leaf().startswith('- '), 'expected - followed by a claim')
+            source = step.text[2:]
+            parsed.append((source, Expression(source, module, bindings).parse()))
+        module.plans[name] = {'method': method, 'steps': parsed}
+
+
 def verify(
     prover: ProofContext,
     kind: str,
@@ -330,80 +336,6 @@ def verify(
     print(f'{method.upper()} {label}')
     number = 0
     interrupted = False
-
-    def line(
-        msg: str,
-    ) -> None:
-        """
-        Append a line to the strategy report.
-
-        Parameters
-        ----------
-        msg : str
-            Diagnostic to report when the check fails.
-        """
-        nonlocal number
-        number += 1
-        print(f'  {number}. {msg}')
-
-    def check(
-        description: str,
-        expression: z3.BoolRef,
-    ) -> bool:
-        """
-        Verify a named obligation in the active solver.
-
-        Parameters
-        ----------
-        description : str
-            Label for the proof obligation.
-        expression : z3.ExprRef
-            Obligation to check in the solver.
-
-        Returns
-        -------
-        bool
-            Whether the current context proves the claim.
-        """
-        nonlocal interrupted
-        ok, why = prover.try_unsat(z.Not(expression))
-        interrupted = ok is None
-        if ok:
-            line(f'{description} [checked by Z3]')
-            return True
-        status = 'INCONCLUSIVE' if ok is None else 'NOT ESTABLISHED'
-        line(f'{description} [{status}]' + (f' {why}' if why else ''))
-        return False
-
-    def pretty(
-        expr: z3.ExprRef,
-    ) -> str:
-        """
-        Render a solver expression in MODEL notation.
-
-        Parameters
-        ----------
-        expr : z3.ExprRef
-            Solver expression for the current obligation.
-
-        Returns
-        -------
-        str
-            Formatted expression for the proof report.
-        """
-        if z.is_not(expr):
-            inner = expr.arg(0)
-            if z.is_not(inner):
-                return pretty(inner.arg(0))
-            if z.is_eq(inner):
-                return pretty(inner).replace(' = ', ' ≠ ', 1)
-        return (
-            str(expr)
-            .replace(' == ', ' = ')
-            .replace('>=', '≥')
-            .replace('<=', '≤')
-            .replace('%', ' mod ')
-        )
 
     def attempt() -> bool:
         """
@@ -453,6 +385,80 @@ def verify(
         if method == 'contraposition':
             line('The contrapositive is equivalent to the original implication.')
         return True
+
+    def check(
+        description: str,
+        expression: z3.BoolRef,
+    ) -> bool:
+        """
+        Verify a named obligation in the active solver.
+
+        Parameters
+        ----------
+        description : str
+            Label for the proof obligation.
+        expression : z3.ExprRef
+            Obligation to check in the solver.
+
+        Returns
+        -------
+        bool
+            Whether the current context proves the claim.
+        """
+        nonlocal interrupted
+        ok, why = prover.try_unsat(z.Not(expression))
+        interrupted = ok is None
+        if ok:
+            line(f'{description} [checked by Z3]')
+            return True
+        status = 'INCONCLUSIVE' if ok is None else 'NOT ESTABLISHED'
+        line(f'{description} [{status}]' + (f' {why}' if why else ''))
+        return False
+
+    def line(
+        msg: str,
+    ) -> None:
+        """
+        Append a line to the strategy report.
+
+        Parameters
+        ----------
+        msg : str
+            Diagnostic to report when the check fails.
+        """
+        nonlocal number
+        number += 1
+        print(f'  {number}. {msg}')
+
+    def pretty(
+        expr: z3.ExprRef,
+    ) -> str:
+        """
+        Render a solver expression in MODEL notation.
+
+        Parameters
+        ----------
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+
+        Returns
+        -------
+        str
+            Formatted expression for the proof report.
+        """
+        if z.is_not(expr):
+            inner = expr.arg(0)
+            if z.is_not(inner):
+                return pretty(inner.arg(0))
+            if z.is_eq(inner):
+                return pretty(inner).replace(' = ', ' ≠ ', 1)
+        return (
+            str(expr)
+            .replace(' == ', ' = ')
+            .replace('>=', '≥')
+            .replace('<=', '≤')
+            .replace('%', ' mod ')
+        )
 
     with prover.solver:
         success = attempt()

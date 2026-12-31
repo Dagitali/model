@@ -35,7 +35,7 @@ TOKEN = re.compile(rf'{ID}|-?[0-9]+|<->|<=>|->|=>|<>|\[\]|[□◇@¬∧∨⇒⇔
 # !SECTION
 
 
-# SECTION: CLASSES (1 of 2)
+# SECTION: PROTECTED CLASSES
 
 
 class _ModalParser(TreeParser):
@@ -115,69 +115,15 @@ class _ModalParser(TreeParser):
 # !SECTION
 
 
-# SECTION: PROTECTED FUNCTIONS
-
-
-def _signed_atom(
-    tree: tuple[Any, ...],
-) -> tuple[Any, ...]:
-    """
-    Check a complete valuation premise and strip its optional negation.
-
-    Parameters
-    ----------
-    tree : tuple
-        Parsed world premise.
-
-    Returns
-    -------
-    tuple
-        Boolean atom or membership for the explicit valuation.
-    """
-    atom = tree[1] if tree[0] == '¬' else tree
-    require(
-        atom[0] in ('atom', 'member'),
-        'complete worlds accept only signed Boolean facts',
-    )
-    return atom
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-@lru_cache(maxsize=512)
-def parse_formula(
-    text: str,
-) -> tuple[Any, ...]:
-    """
-    Parse a modal formula with nested operators.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Tree of modal operations and operands.
-    """
-    return _ModalParser(text).parse()
-
-
-# !SECTION
-
-
-# SECTION: CLASSES (2 of 2)
+# SECTION: CLASSES
 
 
 class Checker:
     """
     Translate modal formulas at individual worlds into solver constraints.
     """
+
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -215,6 +161,10 @@ class Checker:
                         (f'{w} / {label} / {text}', self.eval(w, tree)),
                     )
 
+    # !SECTION
+
+    # SECTION: Static Methods
+
     @staticmethod
     def key(
         t: tuple[Any, ...],
@@ -234,181 +184,9 @@ class Checker:
         """
         return t[1] if t[0] == 'atom' else f'{t[1]}({t[2]})'
 
-    def var(
-        self: Self,
-        w: str,
-        key: str,
-        integer: bool = False,
-    ) -> z3.ExprRef:
-        """
-        Allocate a typed solver variable for a world and symbol.
+    # !SECTION
 
-        Parameters
-        ----------
-        w : str
-            World in which to evaluate the formula.
-        key : str
-            Lookup key in the current scope.
-        integer : bool, optional
-            Whether the symbol denotes an integer.
-
-        Returns
-        -------
-        z3.ExprRef
-            Cached variable of the requested sort.
-        """
-        if (w, key) not in self.vars:
-            self.vars[w, key] = (self.z.Int if integer else self.z.Bool)(
-                'modal:' + w + ':' + key,
-            )
-        return self.vars[w, key]
-
-    def validate_references(
-        self: Self,
-        t: tuple[Any, ...],
-    ) -> None:
-        """
-        Check names and sorts even in branches with no accessible worlds.
-
-        Parameters
-        ----------
-        t : tuple
-            Parsed expression with its operator and operands.
-        """
-        op = t[0]
-        if op in ('knows', 'believes'):
-            agent_relation(self.frame, t[1], op)
-        elif op == 'member' and self.frame['domain']:
-            require(t[2] in self.frame['domain'], 'individual outside modal domain')
-        elif op == 'subset':
-            require(
-                self.frame['domain'],
-                'class inclusion needs a nonempty modal domain',
-            )
-        elif op in ('atom', 'compare'):
-            integer = op == 'compare'
-            require(
-                self.sorts.setdefault(t[1], integer) == integer,
-                'mixed Boolean and integer use of ' + t[1],
-            )
-        for child in t[1:]:
-            if isinstance(child, tuple):
-                self.validate_references(child)
-
-    def eval(
-        self: Self,
-        w: str,
-        t: tuple[Any, ...],
-    ) -> z3.BoolRef:
-        """
-        Translate a formula at a world and cache the result.
-
-        Parameters
-        ----------
-        w : str
-            World in which to evaluate the formula.
-        t : tuple
-            Parsed expression with its operator and operands.
-
-        Returns
-        -------
-        z3.ExprRef
-            Constraint for the formula in this world.
-        """
-        self.validate_references(t)
-        return self._translate(w, t)
-
-    def _translate(
-        self: Self,
-        w: str,
-        t: tuple[Any, ...],
-    ) -> z3.BoolRef:
-        """
-        Translate a validated formula at the worlds it reaches.
-
-        Parameters
-        ----------
-        w : str
-            World at which to interpret the formula.
-        t : tuple
-            Validated modal syntax tree.
-
-        Returns
-        -------
-        z3.BoolRef
-            Constraint for this world and formula.
-        """
-        if (w, t) in self.cache:
-            return self.cache[w, t]
-        z = self.z
-        op = t[0]
-        if op in ('atom', 'member'):
-            result = self.var(w, self.key(t))
-        elif op == 'subset':
-            domain = self.frame['domain']
-            result = z.And(
-                *(
-                    z.Implies(self.var(w, f'{t[1]}({x})'), self.var(w, f'{t[2]}({x})'))
-                    for x in domain
-                ),
-            )
-        elif op == 'compare':
-            result = COMPARISONS[t[2]](self.var(w, t[1], True), t[3])
-        elif op in ('knows', 'believes'):
-            targets = agent_relation(self.frame, t[1], op)[w]
-            result = z.And(*(self._translate(v, t[2]) for v in targets))
-        elif op in ('□', '◇', 'contingent', 'impossible'):
-            children = [self._translate(v, t[1]) for v in self.frame['edges'][w]]
-            result = {
-                '□': z.And(*children),
-                '◇': z.Or(*children),
-                'contingent': z.And(z.Or(*children), z.Not(z.And(*children))),
-                'impossible': z.Not(z.Or(*children)),
-            }[op]
-        elif op == '@':
-            result = self._translate(self.frame['actual'], t[1])
-        elif op == '¬':
-            result = z.Not(self._translate(w, t[1]))
-        else:
-            a, b = self._translate(w, t[1]), self._translate(w, t[2])
-            result = {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[
-                op
-            ](a, b)
-        self.cache[w, t] = result
-        return result
-
-    def solver(
-        self: Self,
-        extra: Sequence[tuple[str, z3.BoolRef]] = (),
-    ) -> tuple[z3.Solver, dict[str, str]]:
-        """
-        Create a solver and the labels for its assumptions.
-
-        Parameters
-        ----------
-        extra : sequence, optional
-            Additional constraints for this check.
-
-        Returns
-        -------
-        tuple
-            Configured solver and premise labels.
-        """
-        z = self.z
-        solver = z.Solver()
-        solver.set(timeout=5000)
-        constraints = self.premises + list(extra)
-        if not self.law and self.frame['valuation'] == 'complete':
-            constraints.extend(
-                (f'{w} / absent {p}', z.Not(v))
-                for (w, p), v in self.vars.items()
-                if (w, p) not in self.explicit and z.is_bool(v)
-            )
-        labels = {}
-        for i, (label, expr) in enumerate(constraints):
-            labels[f'premise_{i}'] = label
-            solver.assert_and_track(expr, f'premise_{i}')
-        return solver, labels
+    # SECTION: Instance Methods
 
     def check(
         self: Self,
@@ -490,85 +268,223 @@ class Checker:
                     answer['reason'] = solver.reason_unknown()
         return answer
 
+    def eval(
+        self: Self,
+        w: str,
+        t: tuple[Any, ...],
+    ) -> z3.BoolRef:
+        """
+        Translate a formula at a world and cache the result.
+
+        Parameters
+        ----------
+        w : str
+            World in which to evaluate the formula.
+        t : tuple
+            Parsed expression with its operator and operands.
+
+        Returns
+        -------
+        z3.ExprRef
+            Constraint for the formula in this world.
+        """
+        self.validate_references(t)
+        return self._translate(w, t)
+
+    def solver(
+        self: Self,
+        extra: Sequence[tuple[str, z3.BoolRef]] = (),
+    ) -> tuple[z3.Solver, dict[str, str]]:
+        """
+        Create a solver and the labels for its assumptions.
+
+        Parameters
+        ----------
+        extra : sequence, optional
+            Additional constraints for this check.
+
+        Returns
+        -------
+        tuple
+            Configured solver and premise labels.
+        """
+        z = self.z
+        solver = z.Solver()
+        solver.set(timeout=5000)
+        constraints = self.premises + list(extra)
+        if not self.law and self.frame['valuation'] == 'complete':
+            constraints.extend(
+                (f'{w} / absent {p}', z.Not(v))
+                for (w, p), v in self.vars.items()
+                if (w, p) not in self.explicit and z.is_bool(v)
+            )
+        labels = {}
+        for i, (label, expr) in enumerate(constraints):
+            labels[f'premise_{i}'] = label
+            solver.assert_and_track(expr, f'premise_{i}')
+        return solver, labels
+
+    def validate_references(
+        self: Self,
+        t: tuple[Any, ...],
+    ) -> None:
+        """
+        Check names and sorts even in branches with no accessible worlds.
+
+        Parameters
+        ----------
+        t : tuple
+            Parsed expression with its operator and operands.
+        """
+        op = t[0]
+        if op in ('knows', 'believes'):
+            agent_relation(self.frame, t[1], op)
+        elif op == 'member' and self.frame['domain']:
+            require(t[2] in self.frame['domain'], 'individual outside modal domain')
+        elif op == 'subset':
+            require(
+                self.frame['domain'],
+                'class inclusion needs a nonempty modal domain',
+            )
+        elif op in ('atom', 'compare'):
+            integer = op == 'compare'
+            require(
+                self.sorts.setdefault(t[1], integer) == integer,
+                'mixed Boolean and integer use of ' + t[1],
+            )
+        for child in t[1:]:
+            if isinstance(child, tuple):
+                self.validate_references(child)
+
+    def var(
+        self: Self,
+        w: str,
+        key: str,
+        integer: bool = False,
+    ) -> z3.ExprRef:
+        """
+        Allocate a typed solver variable for a world and symbol.
+
+        Parameters
+        ----------
+        w : str
+            World in which to evaluate the formula.
+        key : str
+            Lookup key in the current scope.
+        integer : bool, optional
+            Whether the symbol denotes an integer.
+
+        Returns
+        -------
+        z3.ExprRef
+            Cached variable of the requested sort.
+        """
+        if (w, key) not in self.vars:
+            self.vars[w, key] = (self.z.Int if integer else self.z.Bool)(
+                'modal:' + w + ':' + key,
+            )
+        return self.vars[w, key]
+
+    # !SECTION
+
+    # SECTION: PROTECTED INSTANCE METHODS
+
+    def _translate(
+        self: Self,
+        w: str,
+        t: tuple[Any, ...],
+    ) -> z3.BoolRef:
+        """
+        Translate a validated formula at the worlds it reaches.
+
+        Parameters
+        ----------
+        w : str
+            World at which to interpret the formula.
+        t : tuple
+            Validated modal syntax tree.
+
+        Returns
+        -------
+        z3.BoolRef
+            Constraint for this world and formula.
+        """
+        if (w, t) in self.cache:
+            return self.cache[w, t]
+        z = self.z
+        op = t[0]
+        if op in ('atom', 'member'):
+            result = self.var(w, self.key(t))
+        elif op == 'subset':
+            domain = self.frame['domain']
+            result = z.And(
+                *(
+                    z.Implies(self.var(w, f'{t[1]}({x})'), self.var(w, f'{t[2]}({x})'))
+                    for x in domain
+                ),
+            )
+        elif op == 'compare':
+            result = COMPARISONS[t[2]](self.var(w, t[1], True), t[3])
+        elif op in ('knows', 'believes'):
+            targets = agent_relation(self.frame, t[1], op)[w]
+            result = z.And(*(self._translate(v, t[2]) for v in targets))
+        elif op in ('□', '◇', 'contingent', 'impossible'):
+            children = [self._translate(v, t[1]) for v in self.frame['edges'][w]]
+            result = {
+                '□': z.And(*children),
+                '◇': z.Or(*children),
+                'contingent': z.And(z.Or(*children), z.Not(z.And(*children))),
+                'impossible': z.Not(z.Or(*children)),
+            }[op]
+        elif op == '@':
+            result = self._translate(self.frame['actual'], t[1])
+        elif op == '¬':
+            result = z.Not(self._translate(w, t[1]))
+        else:
+            a, b = self._translate(w, t[1]), self._translate(w, t[2])
+            result = {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[
+                op
+            ](a, b)
+        self.cache[w, t] = result
+        return result
+
+    # !SECTION
+
 
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: PROTECTED FUNCTIONS
 
 
-def query(
-    frame: dict[str, Any],
-    world: str,
-    text: str,
-) -> dict[str, object]:
+def _signed_atom(
+    tree: tuple[Any, ...],
+) -> tuple[Any, ...]:
     """
-    Check a formula at a particular world.
+    Check a complete valuation premise and strip its optional negation.
 
     Parameters
     ----------
-    frame : dict[str, object]
-        Worlds, accessibility relations, and local assertions.
-    world : str
-        World in which to evaluate the formula.
-    text : str
-        Source text to interpret.
+    tree : tuple
+        Parsed world premise.
 
     Returns
     -------
-    dict[str, object]
-        Verdict with independent snapshots of the trace and countermodel
-        when available.
+    tuple
+        Boolean atom or membership for the explicit valuation.
     """
-    require(world in frame['worlds'], 'unknown world ' + world)
-    checker = Checker(frame)
-    tree = parse_formula(text)
-    answer = checker.check(checker.eval(world, tree))
-    if frame.get('agents'):
-        # Traverse the question separately from premise evaluation. The solver
-        # may have cached a subformula while processing the world's facts.
-        steps = []
-        visited = set()
+    atom = tree[1] if tree[0] == '¬' else tree
+    require(
+        atom[0] in ('atom', 'member'),
+        'complete worlds accept only signed Boolean facts',
+    )
+    return atom
 
-        def walk(
-            w: str,
-            t: tuple[Any, ...],
-        ) -> None:
-            """
-            Visit subformulas at the worlds needed for evaluation.
 
-            Parameters
-            ----------
-            w : str
-                World in which to evaluate the formula.
-            t : tuple
-                Parsed expression with its operator and operands.
-            """
-            if (w, t) in visited:
-                return
-            visited.add((w, t))
-            op = t[0]
-            if op in ('knows', 'believes'):
-                alternatives = agent_relation(frame, t[1], op)[w]
-                steps.append(
-                    dict(world=w, agent=t[1], operator=op, worlds=list(alternatives)),
-                )
-                for v in alternatives:
-                    walk(v, t[2])
-            elif op in ('□', '◇', 'contingent', 'impossible'):
-                for v in frame['edges'][w]:
-                    walk(v, t[1])
-            elif op == '@':
-                walk(frame['actual'], t[1])
-            else:
-                for child in t[1:]:
-                    if isinstance(child, tuple):
-                        walk(w, child)
+# !SECTION
 
-        walk(world, tree)
-        if steps:
-            answer['alternatives'] = steps
-    return dict(world=world, formula=text, **answer)
+
+# SECTION: FUNCTIONS
 
 
 def evaluate(
@@ -693,6 +609,100 @@ def evaluate(
                 dict(world=origin, formula=goal, kind='scenario ' + label, **answer),
             )
     return results
+
+
+@lru_cache(maxsize=512)
+def parse_formula(
+    text: str,
+) -> tuple[Any, ...]:
+    """
+    Parse a modal formula with nested operators.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Tree of modal operations and operands.
+    """
+    return _ModalParser(text).parse()
+
+
+def query(
+    frame: dict[str, Any],
+    world: str,
+    text: str,
+) -> dict[str, object]:
+    """
+    Check a formula at a particular world.
+
+    Parameters
+    ----------
+    frame : dict[str, object]
+        Worlds, accessibility relations, and local assertions.
+    world : str
+        World in which to evaluate the formula.
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    dict[str, object]
+        Verdict with independent snapshots of the trace and countermodel
+        when available.
+    """
+    require(world in frame['worlds'], 'unknown world ' + world)
+    checker = Checker(frame)
+    tree = parse_formula(text)
+    answer = checker.check(checker.eval(world, tree))
+    if frame.get('agents'):
+        # Traverse the question separately from premise evaluation. The solver
+        # may have cached a subformula while processing the world's facts.
+        steps = []
+        visited = set()
+
+        def walk(
+            w: str,
+            t: tuple[Any, ...],
+        ) -> None:
+            """
+            Visit subformulas at the worlds needed for evaluation.
+
+            Parameters
+            ----------
+            w : str
+                World in which to evaluate the formula.
+            t : tuple
+                Parsed expression with its operator and operands.
+            """
+            if (w, t) in visited:
+                return
+            visited.add((w, t))
+            op = t[0]
+            if op in ('knows', 'believes'):
+                alternatives = agent_relation(frame, t[1], op)[w]
+                steps.append(
+                    dict(world=w, agent=t[1], operator=op, worlds=list(alternatives)),
+                )
+                for v in alternatives:
+                    walk(v, t[2])
+            elif op in ('□', '◇', 'contingent', 'impossible'):
+                for v in frame['edges'][w]:
+                    walk(v, t[1])
+            elif op == '@':
+                walk(frame['actual'], t[1])
+            else:
+                for child in t[1:]:
+                    if isinstance(child, tuple):
+                        walk(w, child)
+
+        walk(world, tree)
+        if steps:
+            answer['alternatives'] = steps
+    return dict(world=world, formula=text, **answer)
 
 
 # !SECTION

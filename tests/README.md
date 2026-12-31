@@ -66,7 +66,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `interactive` | Shell scripts, help examples, discourse resolution, undo, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `interop` | RDF and TOON round trips, graph comparisons, and Lean translation | `python -m pytest tests/unit/interop tests/integration/interop` |
 | `language` | Native parsing, import resolution, diagnostics, and round trips | `python -m pytest tests/unit/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
-| `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
+| `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, assumption proposals, contexts, modal logic, fuzzy grades, spatial constraints, and temporal reasoning | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, causal inference, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Identity, multilingual labels, and standard dictionary declarations | `python -m pytest tests/unit/ontology tests/integration/ontology` |

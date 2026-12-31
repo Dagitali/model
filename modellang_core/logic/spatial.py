@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.spatial` module.
+:mod:`modellang_core.logic.spatial` module.
 
 Opt-in spatial algebra on a homogeneous domain.
 """
@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .language.declarations import Signature
-from .language.syntax import Facts, Node, fields
-from .logic.horn import Proof, Rule
+from ..language.declarations import Signature
+from ..language.syntax import Facts, Node, fields
+from .horn import Proof, Rule
 
 if TYPE_CHECKING:
-    from .language.resolution import Module
+    from ..language.resolution import Module
 
 # SECTION: CONSTANTS
 
@@ -30,6 +30,42 @@ INVERSE = (
 
 
 # SECTION: FUNCTIONS
+
+
+def check(
+    facts: Facts,
+    proof: Proof,
+) -> None:
+    """
+    Reject incompatible spatial relationships in the closure.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Raises
+    ------
+    ValueError
+        If the spatial closure contains a prohibited cycle or conflict.
+    """
+    predicates = facts.schema.get('spatial', [])
+    for p in predicates:
+        ns, key = p.split('.')
+        intersects = f'{ns}.intersects'
+        if key == 'disjoint_from' and intersects not in predicates:
+            continue
+        for op, x, y in proof:
+            if op != p:
+                continue
+            if key in (*PAIRS, 'adjacent_to') and x == y:
+                raise ValueError(f'spatial cycle: {x} {p} {y}')
+            if key == 'disjoint_from' and (intersects, x, y) in proof:
+                raise ValueError(
+                    f'spatial contradiction: {x} and {y} intersect and are disjoint',
+                )
 
 
 def install(
@@ -78,42 +114,6 @@ def install(
                         ((p, '?x', '?y'), (p, '?y', '?z')),
                         (p, '?x', '?z'),
                     ),
-                )
-
-
-def check(
-    facts: Facts,
-    proof: Proof,
-) -> None:
-    """
-    Reject incompatible spatial relationships in the closure.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-    proof : dict
-        Derived atoms and their supporting evidence.
-
-    Raises
-    ------
-    ValueError
-        If the spatial closure contains a prohibited cycle or conflict.
-    """
-    predicates = facts.schema.get('spatial', [])
-    for p in predicates:
-        ns, key = p.split('.')
-        intersects = f'{ns}.intersects'
-        if key == 'disjoint_from' and intersects not in predicates:
-            continue
-        for op, x, y in proof:
-            if op != p:
-                continue
-            if key in (*PAIRS, 'adjacent_to') and x == y:
-                raise ValueError(f'spatial cycle: {x} {p} {y}')
-            if key == 'disjoint_from' and (intersects, x, y) in proof:
-                raise ValueError(
-                    f'spatial contradiction: {x} and {y} intersect and are disjoint',
                 )
 
 

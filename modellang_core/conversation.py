@@ -167,7 +167,7 @@ def answer(
                 evidence = [('prove', literal) for literal in witness]
         if evidence:
             doc = certificate((name, facts, rules, evidence))
-            from .learning import support
+            from .logic.learning import support
 
             details = explain(doc['payload'], 'beginner', False)
             status = 'PROVED' if evidence == [request] else 'DISPROVED'

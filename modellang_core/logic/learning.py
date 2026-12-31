@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.learning` module.
+:mod:`modellang_core.logic.learning` module.
 
 Find sufficient, reviewable changes to a signed Horn theory.
 """
@@ -12,9 +12,9 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
-from .kernel import require
-from .language.syntax import atom, compact
-from .logic.horn import (
+from ..kernel import require
+from ..language.syntax import atom, compact
+from .horn import (
     Atom,
     Command,
     Index,
@@ -31,103 +31,6 @@ from .logic.horn import (
 
 
 MARKER = re.compile(r'^\s*(.+?)\s+# MODEL assumption (\d+)\s*$')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def assumptions(
-    text: str,
-) -> Iterator[tuple[int, str, str]]:
-    """
-    Enumerate approved premises with their editable source labels.
-
-    Parameters
-    ----------
-    text : str
-        Editable source containing numbered assumptions.
-
-    Yields
-    ------
-    tuple
-        One-based source line, assumption number, and statement.
-    """
-    for line, number, statement, _ in labeled_assumptions(text, ''):
-        yield line, number, statement
-
-
-def labeled_assumptions(
-    text: str,
-    namespace: str,
-) -> Iterator[tuple[int, str, str, str]]:
-    """
-    Match each marked premise to its Horn proof label.
-
-    Parameters
-    ----------
-    text : str
-        Source containing assumption markers.
-    namespace : str
-        Owning module name, or an empty string for unqualified proofs.
-
-    Yields
-    ------
-    tuple
-        Source line, assumption number, statement, and proof label.
-        Facts use their line number and rules use their declared name.
-    """
-    for i, line in enumerate(text.splitlines(), 1):
-        if m := MARKER.fullmatch(line):
-            entry = m[1]
-            if entry.startswith('- '):
-                yield i, m[2], entry[2:], f'{namespace} fact line {i}'.strip()
-            elif entry.startswith(f'assumption_{m[2]}:'):
-                name, _, statement = entry.partition(':')
-                label = f'{namespace}.{name}' if namespace else name
-                yield i, m[2], statement.strip(), label
-
-
-def support(
-    facts: Mapping[Atom, str],
-    payload: dict[str, Any],
-) -> Iterator[str]:
-    """
-    Identify only the assumptions used in the replayed proof.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-    payload : dict
-        Structured request or proof data.
-
-    Yields
-    ------
-    str
-        Label of a premise used by the proof.
-    """
-    if len(payload['claims']) > 1:
-        yield from dict.fromkeys(
-            label
-            for claim in payload['claims']
-            for label in support(facts, dict(payload, claims=[claim]))
-        )
-        return
-    claim = payload['claims'][0]
-    steps = claim['steps']
-    used = {j for _, refs, _ in steps for j in refs}
-    if not steps and claim['goal'] in payload['facts']:
-        used.add(payload['facts'].index(claim['goal']))
-    labels = {facts[tuple(a)] for j, a in enumerate(payload['facts']) if j in used}
-    prefix = getattr(facts, 'schema', {}).get('namespace', '')
-    labels.update(name for name, _, _ in steps)
-    source = getattr(facts, 'original', '')
-    for _, n, entry, label in labeled_assumptions(source, prefix):
-        if label in labels:
-            yield f'ASSUMPTION {n} · {entry}'
 
 
 # !SECTION
@@ -199,7 +102,135 @@ class Proposal:
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _trial(
+    program: Program,
+    request: Command,
+) -> tuple[Atom, tuple[Atom, ...], Proof, Index]:
+    """
+    Derive consequences under the question's temporary premises.
+
+    Parameters
+    ----------
+    program : Program
+        Active theory.
+    request : Command
+        Ground question or theorem to investigate.
+
+    Returns
+    -------
+    tuple
+        Goal, temporary premises, closure, and predicate index.
+
+    Raises
+    ------
+    ValueError
+        If the request is a projection or the trial is inconsistent.
+    """
+    if request[0] == 'select':
+        raise ValueError('expected a proof request')
+    if request[0] == 'theorem':
+        goal, given = request[1].head, request[1].body
+    else:
+        goal, given = request[1], ()
+    _, facts, rules, _ = program
+    return goal, given, *close(facts | dict.fromkeys(given, 'assumption'), rules)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def assumptions(
+    text: str,
+) -> Iterator[tuple[int, str, str]]:
+    """
+    Enumerate approved premises with their editable source labels.
+
+    Parameters
+    ----------
+    text : str
+        Editable source containing numbered assumptions.
+
+    Yields
+    ------
+    tuple
+        One-based source line, assumption number, and statement.
+    """
+    for line, number, statement, _ in labeled_assumptions(text, ''):
+        yield line, number, statement
+
+
+def diagnose(
+    program: Program,
+    request: Command,
+) -> str:
+    """
+    Explain why the current premises do not establish the goal.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    request : object
+        Operation and arguments to process.
+
+    Returns
+    -------
+    str
+        Reason the goal remains unresolved.
+    """
+    goal, _, known, _ = _trial(program, request)
+    for rule in program[2]:
+        binding = matches((rule.head,), {goal[0]: [goal]})
+        if not binding:
+            continue
+        env = binding[0][0]
+        missing_terms = [
+            compact(term)
+            for atom in rule.body
+            if (term := substitute(atom, env)) not in known
+        ]
+        if missing_terms:
+            return f'Rule {rule.name} has unresolved conditions · ' + ' ∧ '.join(
+                missing_terms,
+            )
+    return 'No matching rule concludes ' + compact(goal) + '.'
+
+
+def labeled_assumptions(
+    text: str,
+    namespace: str,
+) -> Iterator[tuple[int, str, str, str]]:
+    """
+    Match each marked premise to its Horn proof label.
+
+    Parameters
+    ----------
+    text : str
+        Source containing assumption markers.
+    namespace : str
+        Owning module name, or an empty string for unqualified proofs.
+
+    Yields
+    ------
+    tuple
+        Source line, assumption number, statement, and proof label.
+        Facts use their line number and rules use their declared name.
+    """
+    for i, line in enumerate(text.splitlines(), 1):
+        if m := MARKER.fullmatch(line):
+            entry = m[1]
+            if entry.startswith('- '):
+                yield i, m[2], entry[2:], f'{namespace} fact line {i}'.strip()
+            elif entry.startswith(f'assumption_{m[2]}:'):
+                name, _, statement = entry.partition(':')
+                label = f'{namespace}.{name}' if namespace else name
+                yield i, m[2], statement.strip(), label
 
 
 def missing(
@@ -248,101 +279,6 @@ def missing(
                     if len(seen) >= 64:
                         return
                     queue.append(need)
-
-
-def supported(
-    facts: Mapping[Atom, str],
-) -> bool:
-    """
-    Determine whether the theory supports premise suggestions.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-
-    Returns
-    -------
-    bool
-        Whether the proposal engine supports this program.
-    """
-    schema = getattr(facts, 'schema', {})
-    return (
-        not schema.get('formulas')
-        and not schema.get('induction')
-        and len(schema.get('namespaces', [])) <= 1
-    )
-
-
-def _trial(
-    program: Program,
-    request: Command,
-) -> tuple[Atom, tuple[Atom, ...], Proof, Index]:
-    """
-    Derive consequences under the question's temporary premises.
-
-    Parameters
-    ----------
-    program : Program
-        Active theory.
-    request : Command
-        Ground question or theorem to investigate.
-
-    Returns
-    -------
-    tuple
-        Goal, temporary premises, closure, and predicate index.
-
-    Raises
-    ------
-    ValueError
-        If the request is a projection or the trial is inconsistent.
-    """
-    if request[0] == 'select':
-        raise ValueError('expected a proof request')
-    if request[0] == 'theorem':
-        goal, given = request[1].head, request[1].body
-    else:
-        goal, given = request[1], ()
-    _, facts, rules, _ = program
-    return goal, given, *close(facts | dict.fromkeys(given, 'assumption'), rules)
-
-
-def diagnose(
-    program: Program,
-    request: Command,
-) -> str:
-    """
-    Explain why the current premises do not establish the goal.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    request : object
-        Operation and arguments to process.
-
-    Returns
-    -------
-    str
-        Reason the goal remains unresolved.
-    """
-    goal, _, known, _ = _trial(program, request)
-    for rule in program[2]:
-        binding = matches((rule.head,), {goal[0]: [goal]})
-        if not binding:
-            continue
-        env = binding[0][0]
-        missing_terms = [
-            compact(term)
-            for atom in rule.body
-            if (term := substitute(atom, env)) not in known
-        ]
-        if missing_terms:
-            return f'Rule {rule.name} has unresolved conditions · ' + ' ∧ '.join(
-                missing_terms,
-            )
-    return 'No matching rule concludes ' + compact(goal) + '.'
 
 
 def propose(
@@ -490,6 +426,70 @@ def propose(
             body,
             head,
         )
+
+
+def support(
+    facts: Mapping[Atom, str],
+    payload: dict[str, Any],
+) -> Iterator[str]:
+    """
+    Identify only the assumptions used in the replayed proof.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    payload : dict
+        Structured request or proof data.
+
+    Yields
+    ------
+    str
+        Label of a premise used by the proof.
+    """
+    if len(payload['claims']) > 1:
+        yield from dict.fromkeys(
+            label
+            for claim in payload['claims']
+            for label in support(facts, dict(payload, claims=[claim]))
+        )
+        return
+    claim = payload['claims'][0]
+    steps = claim['steps']
+    used = {j for _, refs, _ in steps for j in refs}
+    if not steps and claim['goal'] in payload['facts']:
+        used.add(payload['facts'].index(claim['goal']))
+    labels = {facts[tuple(a)] for j, a in enumerate(payload['facts']) if j in used}
+    prefix = getattr(facts, 'schema', {}).get('namespace', '')
+    labels.update(name for name, _, _ in steps)
+    source = getattr(facts, 'original', '')
+    for _, n, entry, label in labeled_assumptions(source, prefix):
+        if label in labels:
+            yield f'ASSUMPTION {n} · {entry}'
+
+
+def supported(
+    facts: Mapping[Atom, str],
+) -> bool:
+    """
+    Determine whether the theory supports premise suggestions.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+
+    Returns
+    -------
+    bool
+        Whether the proposal engine supports this program.
+    """
+    schema = getattr(facts, 'schema', {})
+    return (
+        not schema.get('formulas')
+        and not schema.get('induction')
+        and len(schema.get('namespaces', [])) <= 1
+    )
 
 
 # !SECTION

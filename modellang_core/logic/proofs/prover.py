@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 class Prover:
     """Check consistency, entailment, and projected queries with Z3."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         facts: dict[Atom, str],
@@ -147,58 +149,33 @@ class Prover:
                         else strategies.build(self, tree, expr, plan)
                     )
 
-    def sort(
+    # !SECTION
+
+    # SECTION: Instance Methods
+
+    def add(
         self: Self,
-        target: str,
-    ) -> z3.SortRef:
+        label: str,
+        expr: z3.BoolRef,
+        origin: str | None = None,
+    ) -> None:
         """
-        Select the solver sort for a MODEL type.
+        Assert a premise with a label for proof explanations.
 
         Parameters
         ----------
-        target : str
-            Name of the declared type.
-
-        Returns
-        -------
-        z3.SortRef
-            Solver sort corresponding to the declared type.
+        label : str
+            Name used to identify the statement in reports.
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+        origin : str, optional
+            Source location for conflict diagnostics.
         """
-        if target == 'Boolean':
-            return self.z.BoolSort()
-        if target in ('Natural', 'PositiveInteger'):
-            return self.z.IntSort()
-        return self.obj
-
-    def term(
-        self: Self,
-        t: str,
-        env: dict[str, z3.ExprRef],
-    ) -> z3.ExprRef:
-        """
-        Resolve a bound term or a declared constant.
-
-        Parameters
-        ----------
-        t : str
-            Variable name, literal, or declared constant.
-        env : dict
-            Current bindings for variables.
-
-        Returns
-        -------
-        z3.ExprRef
-            Solver representation of the term.
-        """
-        if t.startswith('?'):
-            return env[t]
-        if t.isdecimal():
-            if hasattr(self, 'numerals'):
-                self.numerals.add(t)
-            return self.z.IntVal(t)
-        if t in ('true', 'false'):
-            return self.z.BoolVal(t == 'true')
-        return self.constants[t]
+        key = f'track_{len(self.names)}'
+        self.names[key] = label
+        self.origins[key] = f'{label} at {origin}' if origin else label
+        self.premises.append(expr)
+        self.solver.assert_and_track(expr, key)
 
     def atom(
         self: Self,
@@ -231,36 +208,49 @@ class Prover:
             return self.z.And(defined(subject), value(subject) == self.term(y, env))
         return self.roles[p](subject, self.term(y, env))
 
-    def rule(
-        self: Self,
-        r: Rule,
-    ) -> z3.BoolRef:
+    def class_conflicts(self: Self) -> list[str]:
         """
-        Quantify a Horn implication over its variables.
-
-        Parameters
-        ----------
-        r : Rule
-            Horn implication to encode.
+        Test whether a consistent theory permits each class to have a member.
 
         Returns
         -------
-        z3.ExprRef
-            Universally closed implication.
+        list of str
+            Forced emptiness with supporting premises, or an inconclusive
+            diagnostic if the solver cannot decide a membership probe.
         """
-        z = self.z
-        env = {v: z.Const(v, self.obj) for v in sorted(variables(r.body))}
-        for p, _x, y in r.body:
-            if p.removeprefix('¬') != 'isa' and y.startswith('?'):
-                env[y] = z.Const(
-                    y,
-                    self.sort(self.signatures[p.removeprefix('¬')].range),
-                )
-        result = z.Implies(
-            z.And(*(self.atom(a, env) for a in r.body)),
-            self.atom(r.head, env),
-        )
-        return z.ForAll(list(env.values()), result) if env else result
+        messages = []
+        for name, predicate in sorted(self.classes.items()):
+            with self.solver:
+                self.solver.add(predicate(self.z.FreshConst(self.obj)))
+                result = self.solver.check()
+                if result == self.z.unsat:
+                    support = ', '.join(core_labels(self.solver, self.origins))
+                    messages.append(f'EMPTY {name}: {support}')
+                elif result == self.z.unknown:
+                    messages.append(
+                        f'INCONCLUSIVE checking {name} for emptiness: '
+                        f'{self.solver.reason_unknown()}',
+                    )
+                    break
+        return messages
+
+    def consistent(self: Self) -> None:
+        """
+        Reject a theory with contradictory premises.
+
+        Raises
+        ------
+        ValueError
+            If the asserted premises are inconsistent.
+        """
+        result = self.solver.check()
+        if result == self.z.unsat:
+            support = core_labels(self.solver, self.origins)
+            raise ValueError('inconsistent premises: ' + ', '.join(support))
+        if result == self.z.unknown:
+            raise ValueError(
+                'premise consistency inconclusive: ' + self.solver.reason_unknown(),
+            )
 
     def formula(
         self: Self,
@@ -329,30 +319,6 @@ class Prover:
             '⇔': lambda x, y: x == y,
         }[op](a, b)
 
-    def add(
-        self: Self,
-        label: str,
-        expr: z3.BoolRef,
-        origin: str | None = None,
-    ) -> None:
-        """
-        Assert a premise with a label for proof explanations.
-
-        Parameters
-        ----------
-        label : str
-            Name used to identify the statement in reports.
-        expr : z3.ExprRef
-            Solver expression for the current obligation.
-        origin : str, optional
-            Source location for conflict diagnostics.
-        """
-        key = f'track_{len(self.names)}'
-        self.names[key] = label
-        self.origins[key] = f'{label} at {origin}' if origin else label
-        self.premises.append(expr)
-        self.solver.assert_and_track(expr, key)
-
     def instantiation(
         self: Self,
         goal: z3.BoolRef,
@@ -395,63 +361,6 @@ class Prover:
                 instance = instance.replace(prefix, '')
             return f'Universal instantiation of {name} ({substitutions}): {instance}.'
         return ''
-
-    def support(self: Self) -> str:
-        """
-        Format the labels in the most recent unsatisfiable core.
-
-        Returns
-        -------
-        str
-            Comma-separated labels of supporting premises.
-        """
-        return ', '.join(core_labels(self.solver, self.names)) or (
-            'logic and mathematical definitions' if self.has_math else 'logic alone'
-        )
-
-    def consistent(self: Self) -> None:
-        """
-        Reject a theory with contradictory premises.
-
-        Raises
-        ------
-        ValueError
-            If the asserted premises are inconsistent.
-        """
-        result = self.solver.check()
-        if result == self.z.unsat:
-            support = core_labels(self.solver, self.origins)
-            raise ValueError('inconsistent premises: ' + ', '.join(support))
-        if result == self.z.unknown:
-            raise ValueError(
-                'premise consistency inconclusive: ' + self.solver.reason_unknown(),
-            )
-
-    def class_conflicts(self: Self) -> list[str]:
-        """
-        Test whether a consistent theory permits each class to have a member.
-
-        Returns
-        -------
-        list of str
-            Forced emptiness with supporting premises, or an inconclusive
-            diagnostic if the solver cannot decide a membership probe.
-        """
-        messages = []
-        for name, predicate in sorted(self.classes.items()):
-            with self.solver:
-                self.solver.add(predicate(self.z.FreshConst(self.obj)))
-                result = self.solver.check()
-                if result == self.z.unsat:
-                    support = ', '.join(core_labels(self.solver, self.origins))
-                    messages.append(f'EMPTY {name}: {support}')
-                elif result == self.z.unknown:
-                    messages.append(
-                        f'INCONCLUSIVE checking {name} for emptiness: '
-                        f'{self.solver.reason_unknown()}',
-                    )
-                    break
-        return messages
 
     def query(
         self: Self,
@@ -543,6 +452,103 @@ class Prover:
                 rows.add(row)
         return rows
 
+    def rule(
+        self: Self,
+        r: Rule,
+    ) -> z3.BoolRef:
+        """
+        Quantify a Horn implication over its variables.
+
+        Parameters
+        ----------
+        r : Rule
+            Horn implication to encode.
+
+        Returns
+        -------
+        z3.ExprRef
+            Universally closed implication.
+        """
+        z = self.z
+        env = {v: z.Const(v, self.obj) for v in sorted(variables(r.body))}
+        for p, _x, y in r.body:
+            if p.removeprefix('¬') != 'isa' and y.startswith('?'):
+                env[y] = z.Const(
+                    y,
+                    self.sort(self.signatures[p.removeprefix('¬')].range),
+                )
+        result = z.Implies(
+            z.And(*(self.atom(a, env) for a in r.body)),
+            self.atom(r.head, env),
+        )
+        return z.ForAll(list(env.values()), result) if env else result
+
+    def sort(
+        self: Self,
+        target: str,
+    ) -> z3.SortRef:
+        """
+        Select the solver sort for a MODEL type.
+
+        Parameters
+        ----------
+        target : str
+            Name of the declared type.
+
+        Returns
+        -------
+        z3.SortRef
+            Solver sort corresponding to the declared type.
+        """
+        if target == 'Boolean':
+            return self.z.BoolSort()
+        if target in ('Natural', 'PositiveInteger'):
+            return self.z.IntSort()
+        return self.obj
+
+    def support(self: Self) -> str:
+        """
+        Format the labels in the most recent unsatisfiable core.
+
+        Returns
+        -------
+        str
+            Comma-separated labels of supporting premises.
+        """
+        return ', '.join(core_labels(self.solver, self.names)) or (
+            'logic and mathematical definitions' if self.has_math else 'logic alone'
+        )
+
+    def term(
+        self: Self,
+        t: str,
+        env: dict[str, z3.ExprRef],
+    ) -> z3.ExprRef:
+        """
+        Resolve a bound term or a declared constant.
+
+        Parameters
+        ----------
+        t : str
+            Variable name, literal, or declared constant.
+        env : dict
+            Current bindings for variables.
+
+        Returns
+        -------
+        z3.ExprRef
+            Solver representation of the term.
+        """
+        if t.startswith('?'):
+            return env[t]
+        if t.isdecimal():
+            if hasattr(self, 'numerals'):
+                self.numerals.add(t)
+            return self.z.IntVal(t)
+        if t in ('true', 'false'):
+            return self.z.BoolVal(t == 'true')
+        return self.constants[t]
+
     def try_unsat(
         self: Self,
         expr: z3.BoolRef,
@@ -608,6 +614,8 @@ class Prover:
         if refuted is None:
             return 'INCONCLUSIVE', other
         return 'UNKNOWN', why or 'Neither the claim nor its negation follows.'
+
+    # !SECTION
 
 
 # !SECTION

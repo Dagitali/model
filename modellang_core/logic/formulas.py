@@ -39,6 +39,8 @@ class Parser(TreeParser):
     operators = OPERATORS
     precedence = {**TreeParser.precedence, '⊕': 4, '∧': 5}
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         text: str,
@@ -68,6 +70,78 @@ class Parser(TreeParser):
         self.signatures = signatures
         self.bound: set[str] = set()
         super().__init__(text)
+
+    # !SECTION
+
+    # SECTION: Static Methods
+
+    @staticmethod
+    def check_arity(
+        name: str,
+        args: list[str],
+        expected: int,
+    ) -> None:
+        """
+        Compare the supplied argument count with the signature.
+
+        Parameters
+        ----------
+        name : str
+            Predicate spelling at the call site.
+        args : list of str
+            Supplied argument tokens.
+        expected : int
+            Declared arity.
+
+        Raises
+        ------
+        ValueError
+            If the call has too few or too many arguments.
+        """
+        if len(args) != expected:
+            noun = 'argument' if expected == 1 else 'arguments'
+            raise ValueError(f'{name} expects {expected} {noun}, got {len(args)}')
+
+    # !SECTION
+
+    # SECTION: Instance Methods
+
+    def checked_term(
+        self: Self,
+        token: str,
+        target: str,
+    ) -> str:
+        """
+        Resolve a term and check its sort and numeric bounds.
+
+        Parameters
+        ----------
+        token : str
+            Argument as written in the formula.
+        target : str
+            Scalar type or qualified class at this position.
+
+        Returns
+        -------
+        str
+            Qualified individual, bound variable, or literal.
+
+        Raises
+        ------
+        ValueError
+            If the term is undeclared, free, or incompatible with the type.
+        """
+        y, kind = self.term(token)
+        expected = (
+            'Boolean'
+            if target == 'Boolean'
+            else 'number'
+            if target in ('Natural', 'PositiveInteger')
+            else 'individual'
+        )
+        if kind != expected or (target == 'PositiveInteger' and not y.strip('0')):
+            raise ValueError(f'expected {target}, found {y}')
+        return y
 
     def predicate(
         self: Self,
@@ -120,43 +194,6 @@ class Parser(TreeParser):
             return ('atom', 'isa', x, self.module.resolve(name, 'class'))
         p = self.module.resolve(name, 'predicate')
         return ('atom', p, x, self.checked_term(args[1], self.signatures[p].range))
-
-    def checked_term(
-        self: Self,
-        token: str,
-        target: str,
-    ) -> str:
-        """
-        Resolve a term and check its sort and numeric bounds.
-
-        Parameters
-        ----------
-        token : str
-            Argument as written in the formula.
-        target : str
-            Scalar type or qualified class at this position.
-
-        Returns
-        -------
-        str
-            Qualified individual, bound variable, or literal.
-
-        Raises
-        ------
-        ValueError
-            If the term is undeclared, free, or incompatible with the type.
-        """
-        y, kind = self.term(token)
-        expected = (
-            'Boolean'
-            if target == 'Boolean'
-            else 'number'
-            if target in ('Natural', 'PositiveInteger')
-            else 'individual'
-        )
-        if kind != expected or (target == 'PositiveInteger' and not y.strip('0')):
-            raise ValueError(f'expected {target}, found {y}')
-        return y
 
     def primary(self: Self) -> tuple[Any, ...]:
         """
@@ -340,38 +377,57 @@ class Parser(TreeParser):
             return token, 'Boolean'
         return self.module.resolve(token, 'individual'), 'individual'
 
-    @staticmethod
-    def check_arity(
-        name: str,
-        args: list[str],
-        expected: int,
-    ) -> None:
-        """
-        Compare the supplied argument count with the signature.
-
-        Parameters
-        ----------
-        name : str
-            Predicate spelling at the call site.
-        args : list of str
-            Supplied argument tokens.
-        expected : int
-            Declared arity.
-
-        Raises
-        ------
-        ValueError
-            If the call has too few or too many arguments.
-        """
-        if len(args) != expected:
-            noun = 'argument' if expected == 1 else 'arguments'
-            raise ValueError(f'{name} expects {expected} {noun}, got {len(args)}')
+    # !SECTION
 
 
 # !SECTION
 
 
 # SECTION: FUNCTIONS
+
+
+def collect(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
+    """
+    Collect and type-check named formulas in a module.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a formula fails parsing or type checking.
+    """
+    prepare(module, blocks)
+    signatures = {
+        k: v for dep in module.imports.values() for k, v in dep.signatures.items()
+    }
+    signatures.update(module.signatures)
+    labels = {r.name for r in module.program[2]} | {
+        r.name for k, r in module.program[3] if k == 'theorem'
+    }
+    for section in ('axioms', 'lemmas', 'theorems'):
+        if section not in blocks:
+            continue
+        for key, value, node in blocks[section].mapping():
+            node.check(
+                re.fullmatch(ID, key) and key not in labels,
+                'invalid or duplicate formula label',
+            )
+            labels.add(key)
+            node.check(value, 'expected a single-line closed formula')
+            try:
+                expr = parse_statement(value, module, signatures)
+            except ValueError as error:
+                node.fail(str(error))
+            module.formulas.append((section[:-1], module.namespace + '.' + key, expr))
 
 
 def normalized(
@@ -522,50 +578,6 @@ def prepare(
                 ('∀', (var,), ('⇔', ('atom', 'isa', var, full), body)),
             ),
         )
-
-
-def collect(
-    module: Module,
-    blocks: dict[str, Node],
-) -> None:
-    """
-    Collect and type-check named formulas in a module.
-
-    Parameters
-    ----------
-    module : Module
-        Module whose declarations are in scope.
-    blocks : dict
-        Source sections indexed by header.
-
-    Raises
-    ------
-    ValueError
-        If a formula fails parsing or type checking.
-    """
-    prepare(module, blocks)
-    signatures = {
-        k: v for dep in module.imports.values() for k, v in dep.signatures.items()
-    }
-    signatures.update(module.signatures)
-    labels = {r.name for r in module.program[2]} | {
-        r.name for k, r in module.program[3] if k == 'theorem'
-    }
-    for section in ('axioms', 'lemmas', 'theorems'):
-        if section not in blocks:
-            continue
-        for key, value, node in blocks[section].mapping():
-            node.check(
-                re.fullmatch(ID, key) and key not in labels,
-                'invalid or duplicate formula label',
-            )
-            labels.add(key)
-            node.check(value, 'expected a single-line closed formula')
-            try:
-                expr = parse_statement(value, module, signatures)
-            except ValueError as error:
-                node.fail(str(error))
-            module.formulas.append((section[:-1], module.namespace + '.' + key, expr))
 
 
 # !SECTION

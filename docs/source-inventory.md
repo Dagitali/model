@@ -74,7 +74,8 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 ### Domain Implementations
 
 Expressions use integer operations.  [Discovery] and induction share sequence patterns.  Theory
-revision compares Horn snapshots.
+revision compares Horn snapshots.  [learning.py] proposes assumptions for review without changing
+the premises.  [temporal.py] evaluates dated claims and [spatial.py] checks spatial constraints.
 
 Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.  For
 math and logic together, run
@@ -89,7 +90,7 @@ math and logic together, run
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
 | [`modellang_core.language`][language package] | [declarations.py], [loading.py], [module_syntax.py], [resolution.py], [source.py], [syntax.py], [validation.py] |
-| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
+| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
@@ -221,6 +222,7 @@ built archives and test installed clients separately.
 [fuzzy.py]: ../modellang_core/logic/fuzzy.py
 [horn.py]: ../modellang_core/logic/horn.py
 [inference.py]: ../modellang_core/logic/inference.py
+[learning.py]: ../modellang_core/logic/learning.py
 [modal.py]: ../modellang_core/logic/modal.py
 [logic.proofs package]: ../modellang_core/logic/proofs/__init__.py
 [logic.proofs.prover.py]: ../modellang_core/logic/proofs/prover.py
@@ -228,6 +230,8 @@ built archives and test installed clients separately.
 [logic.proofs.solver.py]: ../modellang_core/logic/proofs/solver.py
 [logic.proofs.strategies.py]: ../modellang_core/logic/proofs/strategies.py
 [revision.py]: ../modellang_core/logic/revision.py
+[spatial.py]: ../modellang_core/logic/spatial.py
+[temporal.py]: ../modellang_core/logic/temporal.py
 [truth_tables.py]: ../modellang_core/logic/truth_tables.py
 [math package]: ../modellang_core/math/__init__.py
 [algebra.py]: ../modellang_core/math/algebra.py

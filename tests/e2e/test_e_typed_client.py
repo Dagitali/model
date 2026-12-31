@@ -42,8 +42,11 @@ from modellang_core.logic import (
     fuzzy,
     horn,
     inference,
+    learning,
     modal,
     revision,
+    spatial,
+    temporal,
     truth_tables,
 )
 from modellang_core.logic.proofs import (
@@ -163,6 +166,9 @@ for domain in (
     'integers',
     'probability',
     'revision',
+    'learning',
+    'spatial',
+    'temporal',
     'sequences',
     'symbolic',
     'category',
@@ -202,7 +208,9 @@ assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result ==
 assert callable(algebra.polynomial)
 assert callable(causal.evaluate)
 assert si.convert('1', 'km', 'm') == 1000
-assert callable(revision.Snapshot)
+assert callable(revision.Snapshot) and callable(learning.propose)
+assert callable(spatial.check)
+assert temporal.iso(temporal.day('2024-02-29')) == '2024-02-29'
 assert callable(information.entropy) and callable(probability.Engine)
 assert callable(induction.collect) and callable(integers.compute)
 assert callable(sequences.patterns) and callable(symbolic.formula)
