@@ -50,9 +50,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## [0.5.2] - 2026-12-30
 
-[MODEL v0.5.2] — Moved eleven guides under docs, retired five forwarding pages, and expanded the
-guide index and source archive checks.  Existing commands, language syntax, and public APIs are
-unchanged.
+[MODEL v0.5.2] — Moved eleven guides into topic folders and retired five forwarding pages.  The
+guide index and source archive checks now cover all 16 root Markdown files and 45 guides.
 
 ## [0.5.1] - 2026-12-30
 

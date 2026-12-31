@@ -342,6 +342,8 @@ def verify_payload(
             *ROOT_DOCUMENTS,
             'docs/README.md',
             *GUIDES,
+            '.editorconfig',
+            '.gitattributes',
             'pyproject.toml',
             'uv.lock',
             *CLIENTS,

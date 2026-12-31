@@ -59,7 +59,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.4.2 | Organized 28 guides by Python subpackage and added a single index for finding them.  Release checks now verify each guide’s location and contents in the source archive. | [MODEL v0.4.2] |
 | 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
 | 0.5.1 | Reorganized storage, interoperability, document processing, and analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only proof for every selected theorem. | [MODEL v0.5.1] |
-| 0.5.2 | Moved eleven guides under docs, retired five forwarding pages, and expanded the guide index and source archive checks.  Existing commands, language syntax, and public APIs are unchanged. | [MODEL v0.5.2] |
+| 0.5.2 | Moved eleven guides into topic folders and retired five forwarding pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45 guides. | [MODEL v0.5.2] |
 
 ### Capability Guide
 
