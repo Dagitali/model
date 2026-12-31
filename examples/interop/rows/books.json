@@ -1,0 +1,5 @@
+[
+  {"id": "Atlas", "pages": 42, "digital": false, "author": "Ada", "available": true},
+  {"id": "Handbook", "pages": 80, "digital": true, "author": "Sam", "available": false},
+  {"id": "Almanac", "pages": null, "author": "Ada"}
+]
