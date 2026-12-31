@@ -30,8 +30,8 @@ Use these paths to decide which contracts to test before moving code in `modella
 
 | Entry point | Calls and responsibilities | Regression tests under `tests/` |
 | --- | --- | --- |
-| `language.syntax.parse` | Read the header with `language.source` and dispatch to native, legacy, or linked parsing. `language.module_syntax.split` compiles a single source without following imports. | `unit/language/test_u_source.py`, `unit/language/test_u_syntax.py`, `unit/language/test_u_module_syntax.py` |
-| `language.resolution.link` | `language.loading.load` resolves dependencies before `language.declarations.bind` validates local declarations and `ontology.labels.read_labels` checks localized names. | `unit/language/test_u_loading.py`, `unit/language/test_u_declarations.py`, `unit/language/test_u_signatures.py`, `unit/language/test_u_domains.py`, `unit/ontology/test_u_labels.py`, `unit/language/test_u_resolution.py` |
+| `language.syntax.parse` | Read the header with `language.source` and dispatch to native, legacy, or linked parsing. `language.module_syntax.split` compiles a single source without following imports. | `unit/language/test_u_source.py`, `unit/language/test_u_syntax.py`, `unit/language/test_u_module_syntax.py`, `integration/language/test_i_syntax.py` |
+| `language.resolution.link` | `language.loading.load` resolves dependencies before `language.declarations.bind` validates local declarations and `ontology.labels.read_labels` checks localized names. | `unit/language/test_u_loading.py`, `unit/language/test_u_declarations.py`, `unit/language/test_u_signatures.py`, `unit/language/test_u_domains.py`, `unit/ontology/test_u_labels.py`, `unit/language/test_u_resolution.py`, `integration/language/test_i_resolution.py` |
 | `Repl.feed` | Replay help examples, preserve pending proposals across help, and check that `:infer` clears stale answers even after errors. | `unit/interactive/test_u_repl_help.py`, `integration/interactive/test_i_repl_help.py`, `integration/interactive/test_i_discourse.py`, `integration/interactive/test_i_repl.py`, `integration/natural_language/test_i_conversation.py`, `integration/reasoning/test_i_answers.py`, `unit/test_u_execution.py`, `integration/logic/test_i_learning.py`, `integration/reasoning/test_i_execution.py` |
 | `execution.run` | The CLI and editor share `execution.report`. SDK and REPL ground queries use `execution.bind`. Each request gets its own validated state. | `unit/test_u_execution.py`, `integration/editor`, `integration/interactive/test_i_repl.py` |
 | `client_requests.resolve_input` | Read a file or accept source text. Preserve SDK errors and translate model failures with `client_requests.sdk_errors`. | `unit/test_u_client_requests.py`, `integration/test_i_sdk.py` |
@@ -44,8 +44,13 @@ Use these paths to decide which contracts to test before moving code in `modella
 
 Keep `language.native` independent of the parser dispatcher and linker.  Retain source line numbers
 when separating sections so that CLI diagnostics and SDK error fields still identify the original
-input.  Exercise malformed imports with `test_import_diagnostic` and check the exit status of an
-undecided proof with `test_unknown`, both in `integration/test_i_release.py`.
+input.  Run these checks from the repository root to verify the reported source of a malformed
+import and the exit status of an undecided proof.
+
+```sh
+python -m pytest tests/integration/language/test_i_resolution.py::TestImportDiagnostics::test_import_diagnostic
+python -m pytest tests/integration/test_i_release.py::TestRelease::test_unknown
+```
 
 ## Changed Surfaces
 

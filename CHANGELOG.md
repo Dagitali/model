@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.6.2\] - 2026-12-31](#062---2026-12-31)
 - [\[0.6.1\] - 2026-12-31](#061---2026-12-31)
 - [\[0.6.0\] - 2026-12-31](#060---2026-12-31)
 - [\[0.5.2\] - 2026-12-30](#052---2026-12-30)
@@ -49,6 +50,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.6.2] - 2026-12-31
+
+[MODEL v0.6.2] — Separated parsing, reasoning, and command dispatch while preserving SDK v1
+responses, CLI exit codes, and proof evidence.
 
 ## [0.6.1] - 2026-12-31
 
@@ -450,4 +456,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
 [MODEL v0.6.0]: docs/releases/v0.6.0.md
 [MODEL v0.6.1]: docs/releases/v0.6.1.md
+[MODEL v0.6.2]: docs/releases/v0.6.2.md
 [tests overview]: tests/README.md
