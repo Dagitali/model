@@ -60,10 +60,11 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model document` | `document_cli.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
 | `model analogy` | `analogy_cli.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
-| `model lean` and `model export --format lean` | The Lean command dispatches to `interop.lean`. Certificate export calls the same translator without importing RDFLib. |
+| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `verification_cli.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model discover`, `model conjecture`, and `model refute` | `discovery_cli.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
-| `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. |
+| `model compile` | `verification_cli.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
+| `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
@@ -229,8 +230,10 @@ flowchart TD
     Certificate --> Deduction["verification.deduction.deduction_payload"]
     Certificate --> Pack["verification.certificates.pack"]
     Pack --> Replay["kernel.replay"]
-    ProofCLI -->|verify| Replay
-    ProofCLI -->|verify against source| Certificate
+    ProofCLI -->|verify proof| Replay
+    ProofCLI -->|verify proof against source| Certificate
+    ProofCLI -->|verify lock against source| Manifest["provenance.manifest"]
+    Certificate --> Manifest
 ```
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
