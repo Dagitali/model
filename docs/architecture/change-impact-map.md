@@ -30,19 +30,20 @@ Use these paths to decide which contracts to test before moving code in `modella
 
 | Entry point | Calls and responsibilities | Regression tests under `tests/` |
 | --- | --- | --- |
-| `syntax.parse` | Read the header with `source_syntax` and dispatch to native, legacy, or linked parsing. `module_syntax.split` compiles a single source without following imports. | `unit/test_u_source_syntax.py`, `unit/test_u_syntax.py`, `unit/test_u_module_syntax.py` |
-| `modules.link` | `module_loading.load` resolves dependencies before `declarations.bind` validates local declarations and `ontology.vocabulary.read_labels` checks localized names. | `unit/test_u_module_loading.py`, `unit/test_u_declarations.py`, `unit/ontology/test_u_vocabulary.py`, `unit/test_u_modules.py` |
-| `Repl.feed` | Replay help examples, preserve pending proposals across help, and check that `:infer` clears stale answers even after errors. | `unit/interactive/test_u_repl_help.py`, `integration/interactive/test_i_repl_help.py`, `integration/interactive/test_i_discourse.py`, `integration/interactive/test_i_repl.py`, `integration/test_i_conversation.py`, `integration/test_i_learning.py`, `integration/test_i_reasoning.py` |
+| `language.syntax.parse` | Read the header with `language.source` and dispatch to native, legacy, or linked parsing. `language.module_syntax.split` compiles a single source without following imports. | `unit/language/test_u_source.py`, `unit/language/test_u_syntax.py`, `unit/language/test_u_module_syntax.py` |
+| `language.resolution.link` | `language.loading.load` resolves dependencies before `language.declarations.bind` validates local declarations and `ontology.vocabulary.read_labels` checks localized names. | `unit/language/test_u_loading.py`, `unit/language/test_u_declarations.py`, `unit/ontology/test_u_vocabulary.py`, `unit/language/test_u_resolution.py` |
+| `Repl.feed` | Replay help examples, preserve pending proposals across help, and check that `:infer` clears stale answers even after errors. | `unit/interactive/test_u_repl_help.py`, `integration/interactive/test_i_repl_help.py`, `integration/interactive/test_i_discourse.py`, `integration/interactive/test_i_repl.py`, `integration/test_i_conversation.py`, `integration/logic/test_i_learning.py`, `integration/test_i_reasoning.py` |
 | `execution.run` | The CLI and editor share `execution.report`. SDK and REPL ground queries use `execution.bind`. Each request gets its own validated state. | `unit/test_u_execution.py`, `integration/editor`, `integration/interactive/test_i_repl.py` |
 | `client_requests.resolve_input` | Read a file or accept source text. Preserve SDK errors and translate model failures with `client_requests.sdk_errors`. | `unit/test_u_client_requests.py`, `integration/test_i_sdk.py` |
-| `validation.prepare` | Parse the program, derive facts with `logic.horn.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/logic/proofs/test_u_prover.py`, `integration/test_i_release.py` |
-| `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_certificates.py`, `unit/test_u_kernel.py` |
+| `language.validation.prepare` | Parse the program, derive facts with `logic.horn.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/language/test_u_validation.py`, `unit/logic/proofs/test_u_prover.py`, `integration/test_i_release.py` |
+| `discover` and `Database.load` | Share `discovery.analysis.discover`. Keep observed confidence separate from proof status and store the checked rows with the revision. | `integration/discovery/`, `integration/storage/test_i_limits.py` |
+| `verification.certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/verification/`, `unit/verification/`, `unit/test_u_verification_cli.py`, `unit/test_u_kernel.py` |
 | `ProofSession` | Compare file and buffer locks, replay saved steps, and verify that `quit` ends only the current proof session. | `unit/interactive/test_u_construct.py`, `integration/interactive/test_i_construct.py`, `integration/interactive/test_i_repl.py`, `integration/editor/test_i_workbench.py` |
 | `reasoning.execute` | `routing.Request.route` selects engines. After execution, `evidence` prepares the SDK result and terminal report. | `unit/test_u_routing.py`, `unit/test_u_evidence.py`, `integration/test_i_reasoning.py`, `integration/test_i_invariants.py` |
-| `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
+| `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `language.validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
 
-Keep the local linker import in `syntax.parse` because single-file compilation uses helpers from
-`syntax`.  Retain source line numbers when separating sections so that CLI
+Keep the local linker import in `language.syntax.parse` because single-file compilation uses helpers from
+`language.syntax`.  Retain source line numbers when separating sections so that CLI
 diagnostics and SDK error fields still identify the original input.  Exercise malformed imports with
 `test_import_diagnostic` and check the exit status of an undecided proof with `test_unknown`, both
 in `integration/test_i_release.py`.
@@ -53,23 +54,28 @@ in `integration/test_i_release.py`.
 | --- | --- | --- | --- |
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Shell and proof construction | `interactive/`, `cli.py`, and `editor/workbench.py` | `python -m pytest tests/unit/interactive tests/integration/interactive tests/integration/editor/test_i_workbench.py` | Replay help, pronoun clarification, undo, editor proof sessions, and saved certificates |
-| Offline graph views | `modellang_core/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` | [Explorer controls and snapshots] |
+| Offline graph views | `modellang_core/interactive/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/interactive/test_i_explorer.py tests/integration/editor/test_i_workbench.py` and `make check-release` | [Explorer controls and snapshots] |
 | RDF, TOON, graph comparison, and Lean interchange | `ontology/identity.py`, `interop/`, `examples/interop/`, and `examples/lean/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_i_identity.py tests/unit/interop tests/integration/interop` | [Graph exchange] and [Lean interchange] |
-| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
-| Mathematical domains | `modellang_core/math/`, `discovery.py`, `logic/proofs/prover.py`, and `natural_language/passages.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
-| Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
+| Parsing and diagnostics | `modellang_core/language/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/language/test_u_syntax.py` | [Specification] and grammar fixtures |
+| Domain imports and packaged resources | `tests/meta/repository/test_m_architecture.py`, `tests/e2e/test_e_typed_client.py` | `make test-meta` and `make check-release` | [Domain implementations], [Domain imports] |
+| Conjectures and discovery commands | `discovery/`, `discovery_cli.py`, `storage/query.py` | `python -m pytest tests/unit/discovery tests/integration/discovery tests/unit/test_u_discovery_cli.py tests/integration/test_i_discovery_cli.py` | [Discovery guide], [Database guide] |
+| Certificate assembly and replay | `verification/`, `verification_cli.py`, `kernel.py` | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py` | [Certificate verification], [Proofs] |
+| Mathematical domains | `modellang_core/math/`, `discovery/`, `logic/proofs/prover.py`, and `natural_language/passages.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
+| Natural sciences | `modellang_core/science/`, `tools/build_si.py`, and `modellang_core/elements.csv` | [Science suites][domain suites] and `python -m pytest tests/unit/science/test_u_si.py tests/integration/science/test_i_si.py` for conversions | [Domain implementations] |
 | Computer science | `modellang_core/tech/computer_science.py` and `cli.COMMAND_MODULES` | [Tech suites][domain suites] including command dispatch | [Domain imports] |
-| Propositional equivalence and argument explanations | `logic/truth_tables.py`, `logic/arguments.py`, and `certificates.py` | `python -m pytest tests/unit/logic tests/integration/logic -k 'truth_tables or arguments'` | Check normal forms, named steps, and counterexamples |
-| Predicate signatures, quantifiers, and countermodels | `declarations.py`, `logic/formulas.py`, and `logic/proofs/` | `python -m pytest tests/unit/logic tests/integration/logic -k 'formulas or prover or search or solver'` | Check argument locations, unique existence, verdicts, and solver timeouts |
+| Propositional equivalence and argument explanations | `logic/truth_tables.py`, `logic/arguments.py`, and `verification_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic -k 'truth_tables or arguments'` | Check normal forms, named steps, and counterexamples |
+| Predicate signatures, quantifiers, and countermodels | `language/declarations.py`, `logic/formulas.py`, and `logic/proofs/` | `python -m pytest tests/unit/logic tests/integration/logic -k 'formulas or prover or search or solver'` | Check argument locations, unique existence, verdicts, and solver timeouts |
+| Class definitions and exclusions | `ontology/concepts.py`, `natural_language/concepts.py`, and `language/` | `python -m pytest tests/unit/ontology tests/integration/ontology tests/unit/natural_language tests/integration/natural_language -k concepts` | Check classification, conflict locations, and controlled-language round trips |
 | Ontology dictionaries | `ontology/standard_library.py`, `stdlib/`, `ontology/vocabulary.py`, `ontology/identity.py`, and `editor/workspace.py` | `python -m pytest tests/unit/ontology tests/integration/ontology tests/integration/interactive/test_i_discourse.py tests/integration/editor` | [Dictionary lookup], [Editor], and [Specification] |
 | Analogy suggestions, verification, and theorem transfer | `analogy/`, `analogy_cli.py`, and `examples/analogy/` | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/test_u_analogy_cli.py` | [Analogy guide] |
 | Document extraction, review, and tracing | `documents/`, `document_cli.py`, and `examples/documents/` | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` | [Document guide] |
 | Controlled-language translation | `natural_language/`, `ontology/vocabulary.py`, and `vocabulary.model` | `python -m pytest tests/unit/natural_language tests/integration/natural_language` | Check English and Spanish round trips, ambiguous labels, semantic comparisons, and review decisions |
 | Modal English and frame inspection | `modellang_core/natural_language/modal.py`, `cli.py`, `interactive/repl.py`, `__init__.py` | `python -m pytest tests/unit/natural_language/test_u_modal.py tests/integration/natural_language/test_i_modal.py tests/integration/test_i_agents.py` | Preserve round trips, unsupported-language diagnostics, and agent queries |
+| Dated snapshots, spatial constraints, and proposed assumptions | `logic/temporal.py`, `logic/spatial.py`, `logic/learning.py`, and `logic/revision.py` | `python -m pytest tests/unit/logic tests/integration/logic -k "temporal or spatial or learning or revision"` | Check interval endpoints, spatial contradictions, and unchanged premises before approval |
 | Context inheritance, modal frames, fuzzy grades, theory revision, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/test_i_agents.py tests/integration/math/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |
 | Proofs and verdicts | `modellang_core/logic/horn.py`, `modellang_core/logic/proofs/`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
-| SQLite snapshots, migrations, and queries | `modellang_core/storage/`, `dbcli.py`, and `discovery.py` | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` | [Database guide], historical results, and proof steps |
-| Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/distribution/` | `python -m pytest tests/unit/distribution tests/integration/distribution` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
+| SQLite snapshots, migrations, and queries | `modellang_core/storage/`, `dbcli.py`, and `discovery/` | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/discovery tests/integration/discovery` | [Database guide], historical results, and proof steps |
+| Import and package resolution | `modellang_core/language/loading.py`, `modellang_core/language/resolution.py`, `modellang_core/distribution/` | `python -m pytest tests/unit/distribution tests/integration/distribution` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py`, `spec/sdk-v1.json` | [SDK interoperability checks] and `python tools/conformance.py` | [SDK] and `spec/sdk-v1-cases.json` |
 | Editor and language server | `modellang_core/editor/`, `editors/vscode/client.js` | `python -m pytest tests/integration/editor` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
@@ -100,6 +106,11 @@ names, selected version, and artifact hashes.  Use the [release playbook] to pla
 
 ## Boundary Rules
 
+Keep domain engines independent of client dispatch.  Discovery must work without storage, and
+stored queries must read the revision without invoking discovery.  Keep certificate builders
+independent of parsing, proof search, and artifact output.  Add a forbidden import fixture with
+the expected dependency path when changing a boundary.
+
 Keep the standalone proof kernel independent of the installed package.  Change editor sources before
 rebuilding the bundle.  Preserve existing ontology headers during migration tests.  Follow the
 [documentation synchronization guide] when updating public examples and release notes.
@@ -123,6 +134,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Analogy guide]: ../analogy/README.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
+[Discovery guide]: ../discovery/README.md
 [Packages]: ../distribution/README.md
 [Document guide]: ../documents/README.md
 [Editor]: ../editor/README.md
@@ -141,6 +153,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Release records]: ../releases/README.md
 [Domain implementations]: ../source-inventory.md#domain-implementations
 [Database guide]: ../storage/README.md
+[Certificate verification]: ../verification/README.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

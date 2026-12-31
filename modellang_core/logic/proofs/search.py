@@ -25,50 +25,9 @@ if TYPE_CHECKING:
 
 # SECTION: CONSTANTS
 
+
 DEFAULT_BUDGET = 64
 MAX_BUDGET = 512
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def symbols(
-    z: ModuleType,
-    expr: z3.ExprRef,
-) -> set[z3.FuncDeclRef]:
-    """
-    Collect the individual constants and predicates in a formula.
-
-    Parameters
-    ----------
-    z : module
-        Solver bindings for symbolic operations.
-    expr : z3.ExprRef
-        Solver expression being examined.
-
-    Returns
-    -------
-    set
-        Nonlogical symbols appearing in the goal.
-    """
-    result = set()
-    pending = [expr]
-    seen = set()
-    while pending:
-        t = pending.pop()
-        if t.get_id() in seen:
-            continue
-        seen.add(t.get_id())
-        if z.is_quantifier(t):
-            pending.append(t.body())
-        elif z.is_app(t):
-            if t.decl().kind() == z.Z3_OP_UNINTERPRETED:
-                result.add(t.decl())
-            pending.extend(t.children())
-    return result
 
 
 # !SECTION
@@ -86,7 +45,7 @@ class Limit(Exception):
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: PROTECTED CLASSES
 
 
 class _SearchStep(TypedDict):
@@ -99,8 +58,16 @@ class _SearchStep(TypedDict):
     assumptions: NotRequired[list[str]]
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Search:
     """Try candidate proof strategies within a shared resource budget."""
+
+    # SECTION:Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -141,85 +108,39 @@ class Search:
         self.unknown = False
         self.countermodel = ''
 
-    def check(
+    # !SECTION
+
+    # SECTION: Instance Methods
+
+    def attempt(
         self: Self,
-        items: Sequence[tuple[str, z3.BoolRef]],
-        claim: z3.BoolRef,
-        role: str,
-    ) -> _SearchStep | None:
+        method: str,
+        obligations: list[tuple[str, list[z3.BoolRef], z3.BoolRef]],
+    ) -> list[_SearchStep] | None:
         """
-        Extract a proof core and replay it in a fresh solver.
+        Verify all obligations for a candidate method.
 
         Parameters
         ----------
-        items : sequence
-            Assumptions available for this proof step.
-        claim : z3.ExprRef
-            Solver expression for the current obligation.
-        role : str
-            Purpose of the obligation in the candidate proof.
+        method : str
+            Operation selected by the caller.
+        obligations : sequence
+            Claims required by the candidate strategy.
 
         Returns
         -------
-        dict or None
-            Checked proof step, or None without a valid core.
+        list or None
+            Checked steps, or None if any obligation failed.
         """
-        z = self.z
-
-        def solver() -> z3.Solver:
-            """
-            Allocate a solver within the remaining search budget.
-
-            Returns
-            -------
-            z3.Solver
-                Solver charged against the active budget.
-
-            Raises
-            ------
-            Limit
-                If the search budget has been exhausted.
-            """
-            if self.calls >= self.budget:
-                raise Limit
-            self.calls += 1
-            s = z.Solver()
-            s.set(timeout=1500)
-            return s
-
-        s = solver()
-        tags = []
-        for _, expr in items:
-            tag = z.FreshBool('premise')
-            tags.append(tag)
-            s.assert_and_track(expr, tag)
-
-        # Only a check of the whole goal against all premises can supply
-        # a countermodel. Failed subgoals may omit relevant constraints.
-        complete = role == 'conclusion' and len(items) == len(self.all)
-        tested = open_universal(claim) if complete else claim
-        s.add(z.Not(tested))
-        status = s.check()
-        if status != z.unsat:
-            if complete and status == z.sat:
-                self.countermodel = countermodel(s.model(), tested)
-            if status == z.unknown:
-                self.unknown = True
-            return None
-        core = {t.get_id() for t in s.unsat_core()}
-        used = [
-            item for tag, item in zip(tags, items, strict=True) if tag.get_id() in core
-        ]
-        replay = solver()
-        replay.add(*(e for _, e in used), z.Not(claim))
-        if replay.check() != z.unsat:
-            self.unknown = True
-            return None
-        return _SearchStep(
-            role=role,
-            claim=str(claim),
-            using=[label for label, _ in used],
-        )
+        self.attempts.append(method)
+        steps: list[_SearchStep] = []
+        for role, assumptions, claim in obligations:
+            local = [(f'assumption {i + 1}', a) for i, a in enumerate(assumptions)]
+            step = self.check(local + self.relevant, claim, role)
+            if not step:
+                return None
+            steps.append({'assumptions': list(map(str, assumptions)), **step})
+        return steps
 
     def chain(
         self: Self,
@@ -305,35 +226,85 @@ class Search:
         steps[-1]['role'] = 'conclusion'
         return steps
 
-    def attempt(
+    def check(
         self: Self,
-        method: str,
-        obligations: list[tuple[str, list[z3.BoolRef], z3.BoolRef]],
-    ) -> list[_SearchStep] | None:
+        items: Sequence[tuple[str, z3.BoolRef]],
+        claim: z3.BoolRef,
+        role: str,
+    ) -> _SearchStep | None:
         """
-        Verify all obligations for a candidate method.
+        Extract a proof core and replay it in a fresh solver.
 
         Parameters
         ----------
-        method : str
-            Operation selected by the caller.
-        obligations : sequence
-            Claims required by the candidate strategy.
+        items : sequence
+            Assumptions available for this proof step.
+        claim : z3.ExprRef
+            Solver expression for the current obligation.
+        role : str
+            Purpose of the obligation in the candidate proof.
 
         Returns
         -------
-        list or None
-            Checked steps, or None if any obligation failed.
+        dict or None
+            Checked proof step, or None without a valid core.
         """
-        self.attempts.append(method)
-        steps: list[_SearchStep] = []
-        for role, assumptions, claim in obligations:
-            local = [(f'assumption {i + 1}', a) for i, a in enumerate(assumptions)]
-            step = self.check(local + self.relevant, claim, role)
-            if not step:
-                return None
-            steps.append({'assumptions': list(map(str, assumptions)), **step})
-        return steps
+        z = self.z
+
+        def solver() -> z3.Solver:
+            """
+            Allocate a solver within the remaining search budget.
+
+            Returns
+            -------
+            z3.Solver
+                Solver charged against the active budget.
+
+            Raises
+            ------
+            Limit
+                If the search budget has been exhausted.
+            """
+            if self.calls >= self.budget:
+                raise Limit
+            self.calls += 1
+            s = z.Solver()
+            s.set(timeout=1500)
+            return s
+
+        s = solver()
+        tags = []
+        for _, expr in items:
+            tag = z.FreshBool('premise')
+            tags.append(tag)
+            s.assert_and_track(expr, tag)
+
+        # Only a check of the whole goal against all premises can supply
+        # a countermodel. Failed subgoals may omit relevant constraints.
+        complete = role == 'conclusion' and len(items) == len(self.all)
+        tested = open_universal(claim) if complete else claim
+        s.add(z.Not(tested))
+        status = s.check()
+        if status != z.unsat:
+            if complete and status == z.sat:
+                self.countermodel = countermodel(s.model(), tested)
+            if status == z.unknown:
+                self.unknown = True
+            return None
+        core = {t.get_id() for t in s.unsat_core()}
+        used = [
+            item for tag, item in zip(tags, items, strict=True) if tag.get_id() in core
+        ]
+        replay = solver()
+        replay.add(*(e for _, e in used), z.Not(claim))
+        if replay.check() != z.unsat:
+            self.unknown = True
+            return None
+        return _SearchStep(
+            role=role,
+            claim=str(claim),
+            using=[label for label, _ in used],
+        )
 
     def plan(
         self: Self,
@@ -439,122 +410,13 @@ class Search:
                 return steps
         return self.attempt('direct', [('conclusion', [], goal)])
 
+    # !SECTION
+
 
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def solve(
-    prover: Prover,
-    kind: str,
-    label: str,
-    goal: z3.BoolRef,
-    budget: int = DEFAULT_BUDGET,
-) -> dict[str, Any]:
-    """
-    Search for a proof within budget and record the outcome.
-
-    Parameters
-    ----------
-    prover : Prover
-        Reasoning context with the current premises.
-    kind : str
-        Category of declaration or operation.
-    label : str
-        Name used to identify the statement in reports.
-    goal : z3.ExprRef
-        Solver expression for the current obligation.
-    budget : int, optional
-        Limit on the resources available to proof search.
-
-    Returns
-    -------
-    dict
-        Search status and replayed evidence.
-
-    Raises
-    ------
-    ValueError
-        If the budget is outside the supported range.
-    """
-    if type(budget) is not int or not 1 <= budget <= MAX_BUDGET:
-        raise ValueError(f'budget must be from 1 through {MAX_BUDGET} (integer)')
-    search = Search(prover, goal, budget)
-    z = prover.z
-    steps = []
-    status = 'UNKNOWN'
-    reason = ''
-    try:
-        steps = search.plan(prover, prover.trees.get(label), goal) or []
-        if not steps and len(search.relevant) < len(search.all):
-            search.attempts.append('full premises')
-            step = search.check(search.all, goal, 'conclusion')
-            if step:
-                steps = [step]
-        if steps:
-            status = 'PROVED'
-        elif search.unknown:
-            reason = 'inconclusive solver check'
-        else:
-            search.attempts.append('refutation')
-            step = search.check(search.all, z.Not(goal), 'refutation')
-            if step:
-                steps = [step]
-                status = 'REFUTED'
-            else:
-                reason = (
-                    'inconclusive solver check'
-                    if search.unknown
-                    else 'neither side entailed'
-                )
-    except Limit:
-        reason = 'solver budget exhausted'
-
-    def describe(
-        text: str,
-    ) -> str:
-        """
-        Normalize whitespace in a proof description.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Single-line description.
-        """
-        for key in sorted(search.aliases, key=len, reverse=True):
-            text = text.replace(key, search.aliases[key])
-        return ' '.join(text.split())
-
-    for step in steps:
-        step['claim'] = describe(step['claim'])
-        step['assumptions'] = [describe(a) for a in step.get('assumptions', [])]
-    used = {name for step in steps for name in step['using']}
-    selected = [name for name, _ in search.all if name in used]
-    explanation = ''
-    if reason == 'neither side entailed':
-        explanation = search.countermodel
-    elif status == 'PROVED':
-        explanation = prover.instantiation(goal, selected)
-    return dict(
-        **({'explanation': explanation} if explanation else {}),
-        kind=kind,
-        name=label,
-        status=status,
-        method=search.attempts[-1] if steps else 'unresolved',
-        attempts=search.attempts,
-        reason=reason,
-        checks=search.calls,
-        available=len(search.all),
-        selected=selected,
-        steps=steps,
-    )
+# SECTION: FUNCTIONS
 
 
 def run_search(
@@ -677,9 +539,156 @@ def search_proofs(
         If the budget is invalid or goals are missing, ambiguous, or
         unsupported.
     """
-    from ...validation import checked
+    from ...language.validation import checked
 
     return run_search(checked(source, path), goal, budget)
+
+
+def solve(
+    prover: Prover,
+    kind: str,
+    label: str,
+    goal: z3.BoolRef,
+    budget: int = DEFAULT_BUDGET,
+) -> dict[str, Any]:
+    """
+    Search for a proof within budget and record the outcome.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    kind : str
+        Category of declaration or operation.
+    label : str
+        Name used to identify the statement in reports.
+    goal : z3.ExprRef
+        Solver expression for the current obligation.
+    budget : int, optional
+        Limit on the resources available to proof search.
+
+    Returns
+    -------
+    dict
+        Search status and replayed evidence.
+
+    Raises
+    ------
+    ValueError
+        If the budget is outside the supported range.
+    """
+    if type(budget) is not int or not 1 <= budget <= MAX_BUDGET:
+        raise ValueError(f'budget must be from 1 through {MAX_BUDGET} (integer)')
+    search = Search(prover, goal, budget)
+    z = prover.z
+    steps = []
+    status = 'UNKNOWN'
+    reason = ''
+    try:
+        steps = search.plan(prover, prover.trees.get(label), goal) or []
+        if not steps and len(search.relevant) < len(search.all):
+            search.attempts.append('full premises')
+            step = search.check(search.all, goal, 'conclusion')
+            if step:
+                steps = [step]
+        if steps:
+            status = 'PROVED'
+        elif search.unknown:
+            reason = 'inconclusive solver check'
+        else:
+            search.attempts.append('refutation')
+            step = search.check(search.all, z.Not(goal), 'refutation')
+            if step:
+                steps = [step]
+                status = 'REFUTED'
+            else:
+                reason = (
+                    'inconclusive solver check'
+                    if search.unknown
+                    else 'neither side entailed'
+                )
+    except Limit:
+        reason = 'solver budget exhausted'
+
+    def describe(
+        text: str,
+    ) -> str:
+        """
+        Normalize whitespace in a proof description.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Single-line description.
+        """
+        for key in sorted(search.aliases, key=len, reverse=True):
+            text = text.replace(key, search.aliases[key])
+        return ' '.join(text.split())
+
+    for step in steps:
+        step['claim'] = describe(step['claim'])
+        step['assumptions'] = [describe(a) for a in step.get('assumptions', [])]
+    used = {name for step in steps for name in step['using']}
+    selected = [name for name, _ in search.all if name in used]
+    explanation = ''
+    if reason == 'neither side entailed':
+        explanation = search.countermodel
+    elif status == 'PROVED':
+        explanation = prover.instantiation(goal, selected)
+    return dict(
+        **({'explanation': explanation} if explanation else {}),
+        kind=kind,
+        name=label,
+        status=status,
+        method=search.attempts[-1] if steps else 'unresolved',
+        attempts=search.attempts,
+        reason=reason,
+        checks=search.calls,
+        available=len(search.all),
+        selected=selected,
+        steps=steps,
+    )
+
+
+def symbols(
+    z: ModuleType,
+    expr: z3.ExprRef,
+) -> set[z3.FuncDeclRef]:
+    """
+    Collect the individual constants and predicates in a formula.
+
+    Parameters
+    ----------
+    z : module
+        Solver bindings for symbolic operations.
+    expr : z3.ExprRef
+        Solver expression being examined.
+
+    Returns
+    -------
+    set
+        Nonlogical symbols appearing in the goal.
+    """
+    result = set()
+    pending = [expr]
+    seen = set()
+    while pending:
+        t = pending.pop()
+        if t.get_id() in seen:
+            continue
+        seen.add(t.get_id())
+        if z.is_quantifier(t):
+            pending.append(t.body())
+        elif z.is_app(t):
+            if t.decl().kind() == z.Z3_OP_UNINTERPRETED:
+                result.add(t.decl())
+            pending.extend(t.children())
+    return result
 
 
 # !SECTION

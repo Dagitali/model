@@ -16,9 +16,9 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core import ProofSession
-from modellang_core.certificates import checked
 from modellang_core.kernel import digest, replay
-from modellang_core.module_loading import BUFFERS
+from modellang_core.language.loading import BUFFERS
+from modellang_core.language.validation import checked
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.examples import certificate
@@ -103,7 +103,10 @@ class TestConstruction:
     def test_hint_replayed(self: Self) -> None:
         """Verify the steps offered as hints."""
         session = ProofSession(GEOMETRY)
-        with patch('modellang_core.certificates.replay', wraps=replay) as checker:
+        with patch(
+            'modellang_core.verification.certificates.replay',
+            wraps=replay,
+        ) as checker:
             assert session.hint() is not None
             checker.assert_called_once()
             assert len(checker.call_args.args[0]['payload']['claims'][0]['steps']) == 3

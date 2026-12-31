@@ -12,7 +12,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, decode_modal, encode_modal, syntax
+from modellang_core import Database, decode_modal, encode_modal
+from modellang_core.language import syntax
 from modellang_core.logic.modal import parse_formula, query
 from modellang_core.natural_language.modal import inspect_frame
 from tests import EXAMPLES

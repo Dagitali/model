@@ -60,18 +60,21 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model document` | `document_cli.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
 | `model analogy` | `analogy_cli.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
-| `model lean` and `model export --format lean` | The Lean command dispatches to `interop.lean`. Certificate export calls the same translator without importing RDFLib. |
+| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `verification_cli.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
+| `model discover`, `model conjecture`, and `model refute` | `discovery_cli.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
+| `model compile` | `verification_cli.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
+| `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
-| `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
+| `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
-| Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
-| Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
-| Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
-| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
-| Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof or formula deduction. The standalone kernel imports only the Python standard library. |
+| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
+| Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
+| Parsing | `language.syntax.parse` selects the legacy parser, `compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
+| Resolution | `language.resolution.link` calls `language.loading.load` to traverse imports. The loader parses each source with `language.module_syntax.split` and calls `language.declarations.bind` after visiting its dependencies. |
+| Reasoning | `language.validation.prepare` parses the source and calls `language.validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `language.resolution.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Certificate replay | `verification.certificates` uses `kernel.replay` to verify a serialized Horn proof or formula deduction. The standalone kernel imports only the Python standard library. |
 
 `lexical.py` defines noncapturing token patterns.  Import them directly when a parser needs only
 tokens.  The standalone kernel keeps its own validation rules.
@@ -86,8 +89,8 @@ tokens.  The standalone kernel keeps its own validation rules.
 | `HORN_TERM` | Identifiers, variables, and natural numbers | `M.Tile` |
 | `SOURCE_TERM` | References, variables, and natural numbers | `?M.item` |
 
-`advanced` translates controlled English into constraints, and `declarations` binds their names and
-checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
+`advanced` translates controlled English into constraints, and `language.declarations` binds their
+names and checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
 translates bound constraints into solver terms.  `logic.proofs.solver` checks both polarities of
 context and temporal claims and recovers sorted support labels for those checks, the first-order
 prover, and the modal checker.  The prover and proof search share `instantiate`, `open_universal`,
@@ -105,22 +108,22 @@ source row of each formula.  Frame validation can run without loading Z3.  Once 
 complete, `logic.modal.evaluate` checks formula references and sorts, then evaluates goals, laws,
 and counterfactuals.  Countermodels copy agent relations so inspection cannot change the frame.
 
-`source_syntax.bullets` reads indented lists for contexts, analogy, discovery, modal logic,
+`language.source.bullets` reads indented lists for contexts, analogy, discovery, modal logic,
 probability, temporal reasoning, and time-language translation.  List parsing preserves the
 offending item’s line number.  Only atom parsing needs the Horn reader.  Context evaluation uses a
 fresh solver and symbol table for each context.  Children inherit assumptions from their ancestors.
 Goals stay local, and siblings can assign different types to their own symbols.
 
-`source_syntax` reads headers, indentation, fields, and atoms without opening imports.  Each `Node`
-retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
-extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
+`language.source` reads headers, indentation, fields, and atoms without opening imports.  Each `Node`
+retains its physical line.  `language.module_syntax.split` keeps the original text for formatting and blanks
+extension lines before calling `language.syntax.compile_native`.  This preserves line numbers even when a
 native fact follows an import block.  Fuzzy and probability proof requests remain in source order
 for their respective evaluators.  Each request retains its original bullet line even when the
 expression continues on a second line.  Evaluator errors point to that bullet or to the named entry
 in an `evaluate` block.
 
-`module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
-keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
+`language.loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
+keeps the dependency's path and text as it travels back to the caller.  `language.declarations.bind`
 registers domain symbols, checks schema declarations against resolved imports, and validates labels
 through `vocabulary.read_labels`.  The controlled-language lexicon uses the same label
 normalization.
@@ -146,8 +149,8 @@ and diagnostics to standard error.  Physics and chemistry use status 1 for calcu
 status 2 for usage errors.
 
 `commands.file_operations` registers subcommands that take an ontology path first.  Each command
-declares its remaining operands in evaluation order and uses `validation.checked_file` to load the
-ontology.
+declares its remaining operands in evaluation order and uses `language.validation.checked_file` to
+load the ontology.
 
 The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
 `client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
@@ -166,7 +169,8 @@ For `v1.infer`, trace the request through three steps.
 
 1. `routing.Request.route` checks the operation, expression, engine constraint, and optional world
    before loading the ontology.  A combined expression lists each engine once in first-use order.
-   The parser uses the same numeric function names to recognize embedded expressions.
+   Parsers, engines, and the router recognize calls through `numeric_syntax`.  The router assigns
+   those names to engines and checks which profiles a request can combine.
 2. `reasoning.execute` obtains the required context and invokes the selected engine.  Ground
    questions and projections share `reasoning._logic` with the SDK's ask and select operations.
 3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
@@ -185,42 +189,51 @@ need it.  A client that already has a certificate can replay it without loading 
 
 ```mermaid
 flowchart TD
-    CLI["execution.run"] --> Prepare["validation.prepare"]
+    CLI["execution.run"] --> Prepare["language.validation.prepare"]
     Editor["Doc.diagnostics"] --> Prepare
     CLI --> Report["execution.report"]
     Editor --> Report
-    SDK["v1.check"] --> Check["validation.checked"]
+    SDK["v1.check"] --> Check["language.validation.checked"]
     Ask["v1.ask / v1.select"] --> Bind["execution.bind"]
     REPL["Repl.request"] --> Bind
     Bind --> Prepare
     Check --> Prepare
-    Prepare --> Parse["syntax.parse"]
-    Parse --> Link["modules.link"]
-    Link --> Load["module_loading.load"]
+    Prepare --> Parse["language.syntax.parse"]
+    Parse --> Link["language.resolution.link"]
+    Link --> Load["language.loading.load"]
     Load --> Packages["distribution.packages.installed"] --> Locks["distribution.storage.read_lock"]
     Packages --> Resolver["distribution.resolver.local"]
     Packages --> Trust["distribution.trust.verify_publishers"]
-    Load --> Split["module_syntax.split"]
-    Split --> Compile["syntax.compile_native"]
-    Load --> Declarations["declarations.bind"]
+    Load --> Split["language.module_syntax.split"]
+    Split --> Compile["language.syntax.compile_native"]
+    Load --> Declarations["language.declarations.bind"]
     Declarations --> Logic["logic.formulas.collect and logic.contexts.collect"]
     Declarations --> Math["math.expressions.validation.setup and math.algebra.setup"]
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
     Declarations --> Tech["tech.computer_science.read_block"]
+    Compile --> Definitions["ontology.concepts.definition"]
+    Declarations --> Concepts["ontology.concepts.signatures and exclusions"]
     Declarations --> Labels["ontology.vocabulary.read_labels"]
-    Prepare --> Theory["validation.validate_theory"]
-    Theory --> Closure["validation.validated_closure"]
+    Prepare --> Theory["language.validation.validate_theory"]
+    Theory --> Closure["language.validation.validated_closure"]
     Closure --> Close["1. logic.horn.close"]
     Closure --> Verify["2. logic.horn.verify"]
-    Closure --> Validate["3. modules.validate"]
+    Closure --> Validate["3. language.resolution.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
-    Certificate["certificates.certificate"] --> Horn["horn_payload and derive"]
-    Certificate --> Deduction["_deduction_payload and _deduce"]
-    Horn --> Pack["certificates.pack"]
-    Deduction --> Pack
+    Link --> Plan["discovery.conjectures.prepare"]
+    Link -->|scripted proof| Derive["verification.horn.derive"]
+    ProofCLI["verification_cli.dispatch"] -->|prove with certificate| Certificate
+    ProofCLI --> Write["verification.serialization.output"]
+    Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
+    Certificate --> Derive
+    Certificate --> Deduction["verification.deduction.deduction_payload"]
+    Certificate --> Pack["verification.certificates.pack"]
     Pack --> Replay["kernel.replay"]
-    VerifyFile["certificates.dispatch for verify"] --> Replay
+    ProofCLI -->|verify proof| Replay
+    ProofCLI -->|verify proof against source| Certificate
+    ProofCLI -->|verify lock against source| Manifest["provenance.manifest"]
+    Certificate --> Manifest
 ```
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
@@ -233,14 +246,15 @@ same fallback handles propositions and declared predicate calls.  Selections pro
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
-Keep parsing, name resolution, and proof search outside the standalone kernel.  The original
-`certificates.checked` import remains available for callers.
+Keep parsing, name resolution, and proof search outside the standalone kernel.  The CLI validates
+sources through `language.validation` and writes artifacts through
+`verification.serialization.output`.
 
 ### Source Metadata and Package Storage
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- `certificates.manifest` and `storage.database.sources` re-export functions from `provenance`.
+- Certificate assembly and database snapshots use `provenance.manifest` and `provenance.sources`.
   Both read the linked module graph in depth-first declaration order, recording each namespace once
   and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
   source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
@@ -251,13 +265,35 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
 - `storage.revision.RevisionStore` manages SQLite transactions and revision history.
   `storage.database.Database` extends it with inference, queries, and migration.  The migration
   service copies proof rows through the revision store without importing the database facade.  Both
-  `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
+  `SELECT` and `DISCOVER` use `storage.limits.row_limit` in `storage.query`.
+- `discovery_cli` and the root `discover` export use `discovery.analysis.analyze`.  Source linking
+  prepares candidates in `discovery.conjectures`.  Direct analysis and database loading both call
+  `discovery.analysis.discover` on the original closure.  `discovery.observations` measures support
+  and `discovery.verification` checks goals.  Stored queries filter the saved results without
+  rerunning inference.
+
+The graph below shows how each client obtains discovery results.  The database saves the checked
+rows when loading a revision.  A later query can filter those rows without running the solver.
+
+```mermaid
+flowchart TD
+    Command["discovery_cli.command"] --> Analyze["discovery.analysis.analyze"]
+    Python["modellang_core.discover"] --> Analyze
+    Analyze --> Assess["discovery.analysis.discover"]
+    Load["storage.database.Database.load"] --> Assess
+    Assess --> Observe["discovery.observations.summarize"]
+    Assess -->|verification requested| Goal["discovery.verification.check_goal"]
+    Assess --> Patterns["math.sequences.patterns"]
+    Load -->|save results| Snapshot["Revision bindings"]
+    Query["storage.query.execute"] -->|read DISCOVER rows| Snapshot
+    Query --> Limit["storage.limits.row_limit"]
+```
 
 Run the focused tests after changing these boundaries.
 
 ```sh
 python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
-    tests/integration/test_i_certificates.py tests/integration/storage \
+    tests/integration/verification tests/integration/storage tests/integration/discovery \
     tests/integration/distribution
 ```
 
@@ -269,25 +305,26 @@ and targets.  The module loader reads citations without invoking the command.
 ### Import Cycles
 
 Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
-The check rejects cycles among imports that run during module initialization.  It also follows
-function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL, and
-editor.  Inference reads session data through a protocol so it can run without importing the REPL.
-The standalone kernel may import only standard-library modules.  The checker reads import statements
-and literal `importlib.import_module` and `__import__` calls without executing them.  Computed
-module names are allowed for client command dispatch but rejected in the kernel, where the checker
-must be able to verify each dependency.  The certificate integration tests also run a copy of the
-kernel with `python -IS`.
+The check rejects initialization cycles and includes deferred and type-only imports in cycle checks
+within `logic.proofs`, `discovery`, and `verification`.  It also follows function-local and
+type-only imports when tracing paths from reasoning engines to the CLI, REPL, and editor.  Inference
+reads session data through a protocol so it can run without importing the REPL.  The standalone
+kernel may import only standard-library modules.  The checker reads import statements and literal
+`importlib.import_module` and `__import__` calls without executing them.  Computed module names are
+allowed for client command dispatch but rejected in the kernel, where the checker must be able to
+verify each dependency.  The certificate integration tests also run a copy of the kernel with
+`python -IS`.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.
 
-- `syntax.parse` imports `modules.link` locally.  The linker already imports syntax helpers.
-- `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
-  imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
-  Vocabulary validation has no dependency on the translation or proof machinery.
-- `modules.link` loads `documents.citation.citations` for citation blocks and
-  `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
-  back into validation.  Keep these imports local so linking can finish initialization.
+- `language.syntax.parse` imports `language.resolution.link` locally.  The linker already imports
+  syntax helpers.
+- `language.resolution.link` imports `verification.horn.derive` for explicit proofs.  The Horn
+  builder receives a manifest from the caller, so it never needs to load the parser or linker.
+- `language.resolution.link` loads `documents.citation.citations` for citation blocks and
+  `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call back
+  into validation.  Keep these imports local so linking can finish initialization.
 - The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
   editor and SDK can use it without dispatching a CLI command.
 
@@ -314,7 +351,7 @@ exercised by an SDK response alone.
 ```sh
 make conformance
 python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
-    tests/unit/test_u_certificates.py tests/unit/test_u_kernel.py
+    tests/unit/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py
 ```
 
 ## Project Names
@@ -341,8 +378,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] lists current imports and test locations for the domain engines,
-ontology dictionaries, package management, and interactive and editor services.
+The [core boundary baseline] records the v0.6.0 import graph, public bindings, test paths, and
+proposed moves.  The [domain subpackage map] lists current imports and test locations for domain
+engines, ontology dictionaries, package management, and interactive and editor services.
 
 ### Possible Future Package Structure
 
@@ -364,7 +402,7 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [architecture overview]: ../../README.md#architecture
 [document index]: ../../modellang_core/editor/document.py
 [server]: ../../modellang_core/editor/server.py
-[module resolver]: ../../modellang_core/module_loading.py
+[module resolver]: ../../modellang_core/language/loading.py
 [compatibility baseline]: ../../spec/compatibility-baseline.json
 [shared cases]: ../../spec/sdk-v1-cases.json
 [import buffer test]: ../../tests/integration/editor/test_i_workspace.py
@@ -375,5 +413,6 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [shared procedures]: ../engineering.md#shared-procedures
 [source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
+[core boundary baseline]: core-boundaries.md
 [domain subpackage map]: domain-subpackages.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

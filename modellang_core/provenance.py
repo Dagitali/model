@@ -14,11 +14,11 @@ import hashlib
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
+from .language.syntax import SOURCE_VERSION, Facts, source_header, typed_facts
 from .logic.horn import Atom, Program
-from .syntax import SOURCE_VERSION, Facts, source_header, typed_facts
 
 if TYPE_CHECKING:
-    from .declarations import Module
+    from .language.declarations import Module
 
 # SECTION: FUNCTIONS
 

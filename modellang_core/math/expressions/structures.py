@@ -98,6 +98,32 @@ class Table:
 # SECTION: FUNCTIONS
 
 
+def as_set(
+    x: object,
+) -> frozenset[Any]:
+    """
+    Require a finite set operand.
+
+    Parameters
+    ----------
+    x : object
+        Left operand or item under consideration.
+
+    Returns
+    -------
+    frozenset
+        Validated set operand.
+
+    Raises
+    ------
+    ValueError
+        If the operand is not a finite set.
+    """
+    if not isinstance(x, frozenset):
+        raise ValueError('expected a finite set')
+    return x
+
+
 def finite(
     value: object,
 ) -> bool:
@@ -117,31 +143,6 @@ def finite(
     return isinstance(value, Fraction) or (
         isinstance(value, (tuple, frozenset)) and all(map(finite, value))
     )
-
-
-def show(
-    x: object,
-) -> str:
-    """
-    Format a mathematical value deterministically.
-
-    Parameters
-    ----------
-    x : object
-        Left operand or item under consideration.
-
-    Returns
-    -------
-    str
-        Canonical text for a value.
-    """
-    if isinstance(x, frozenset):
-        return '{' + ', '.join(show(v) for v in sorted(x, key=order)) + '}'
-    if isinstance(x, tuple):
-        return '(' + ', '.join(map(show, x)) + ')'
-    if isinstance(x, Table):
-        return show(x.graph)
-    return str(x).lower() if isinstance(x, bool) else str(x)
 
 
 def order(
@@ -167,11 +168,11 @@ def order(
     return (2, show(v))
 
 
-def as_set(
+def show(
     x: object,
-) -> frozenset[Any]:
+) -> str:
     """
-    Require a finite set operand.
+    Format a mathematical value deterministically.
 
     Parameters
     ----------
@@ -180,17 +181,16 @@ def as_set(
 
     Returns
     -------
-    frozenset
-        Validated set operand.
-
-    Raises
-    ------
-    ValueError
-        If the operand is not a finite set.
+    str
+        Canonical text for a value.
     """
-    if not isinstance(x, frozenset):
-        raise ValueError('expected a finite set')
-    return x
+    if isinstance(x, frozenset):
+        return '{' + ', '.join(show(v) for v in sorted(x, key=order)) + '}'
+    if isinstance(x, tuple):
+        return '(' + ', '.join(map(show, x)) + ')'
+    if isinstance(x, Table):
+        return show(x.graph)
+    return str(x).lower() if isinstance(x, bool) else str(x)
 
 
 def table(

@@ -11,7 +11,7 @@ Check forces, unit products, and the limits of dimensional analysis.
 from typing import Self
 
 from modellang_core import Repl
-from modellang_core.certificates import checked
+from modellang_core.language.validation import checked
 from modellang_core.science.physics import SYMBOLS
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke

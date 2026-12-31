@@ -12,8 +12,8 @@ from collections import defaultdict
 from typing import Any, TypedDict
 
 from ..kernel import require
+from ..language.syntax import tree
 from ..lexical import ID
-from ..syntax import tree
 
 # SECTION: PROTECTED CLASSES
 

@@ -14,11 +14,11 @@ from ..conversation import answer
 from ..execution import bind, execute_commands
 from ..execution import merge as merge
 from ..kernel import require
-from ..learning import Proposal, assumptions, diagnose, propose, supported
+from ..language.syntax import compact
+from ..language.validation import checked
 from ..logic.horn import Command, Program
+from ..logic.learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.revision import Snapshot, conflict_report, without
-from ..syntax import compact
-from ..validation import checked
 from . import discourse
 from .construct import ProofSession, execute, show
 from .repl_help import HELP, lookup
@@ -44,6 +44,8 @@ class Repl:
     """Interactive ontology session with checked edits and undo history."""
 
     explanation: str | None
+
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -82,6 +84,10 @@ class Repl:
         if path:
             self.load(path)
 
+    # !SECTION
+
+    # SECTION: Static Methods
+
     @staticmethod
     def request(
         source: str,
@@ -116,24 +122,9 @@ class Repl:
         prepared, command = bind(source, kind, arg, path)
         return prepared.program, command
 
-    @property
-    def _question(self: Self) -> tuple[str, str]:
-        """
-        Return the unresolved question for a learning operation.
+    # !SECTION
 
-        Returns
-        -------
-        tuple
-            Question kind and expression.
-
-        Raises
-        ------
-        ValueError
-            If no question is pending.
-        """
-        if self.unresolved is None:
-            raise ValueError('Ask a question with an UNKNOWN answer first.')
-        return self.unresolved
+    # SECTION: Instance Methods
 
     def approve(
         self: Self,
@@ -393,7 +384,7 @@ class Repl:
         if op == ':si':
             import shlex
 
-            from ..si import evaluate
+            from ..science.si import evaluate
 
             args = shlex.split(arg)
             interval = '--interval' in args
@@ -520,7 +511,7 @@ class Repl:
         elif op in (':save', ':graph'):
             dest = Path(arg).expanduser().absolute()
             if op == ':graph':
-                from ..explorer import explore, explorer_html
+                from .explorer import explore, explorer_html
 
                 require(dest.suffix == '.html', 'expected .html output')
                 text = explorer_html(
@@ -816,6 +807,31 @@ class Repl:
         self.commit(merge(self.source, fragment), self.path)
         self.context.focus = focus
         print('Accepted', arg)
+
+    # !SECTION
+
+    # SECTION: Protected Properties
+
+    @property
+    def _question(self: Self) -> tuple[str, str]:
+        """
+        Return the unresolved question for a learning operation.
+
+        Returns
+        -------
+        tuple
+            Question kind and expression.
+
+        Raises
+        ------
+        ValueError
+            If no question is pending.
+        """
+        if self.unresolved is None:
+            raise ValueError('Ask a question with an UNKNOWN answer first.')
+        return self.unresolved
+
+    # !SECTION
 
 
 # !SECTION

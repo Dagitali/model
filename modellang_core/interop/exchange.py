@@ -32,10 +32,10 @@ from rdflib.namespace import DCTERMS as DC
 from rdflib.namespace import PROV
 from rdflib.term import Node as RDFNode
 
+from ..language.syntax import Facts, parse
+from ..language.validation import validate_theory
 from ..logic.horn import Atom
 from ..ontology.identity import edge, uri
-from ..syntax import Facts, parse
-from ..validation import validate_theory
 from .toon import from_toon, toon
 
 # SECTION: PROTECTED CONSTANTS

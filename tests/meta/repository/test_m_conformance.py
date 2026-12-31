@@ -20,8 +20,8 @@ from typing import Self
 import pytest
 
 from modellang_core import v1
-from modellang_core.module_loading import STANDARD_LEVELS
-from modellang_core.syntax import parse
+from modellang_core.language.loading import STANDARD_LEVELS
+from modellang_core.language.syntax import parse
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite

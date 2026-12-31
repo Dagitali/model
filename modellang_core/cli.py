@@ -24,10 +24,7 @@ from types import ModuleType
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
 from .execution import run as run
-from .lexical import HORN_TERM, ID
-from .logic.horn import Atom
-from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
-from .syntax import (
+from .language.syntax import (
     CURRENT_HEADERS,
     document_level,
     dump_ir,
@@ -35,6 +32,9 @@ from .syntax import (
     serialize,
     source_header,
 )
+from .lexical import HORN_TERM, ID
+from .logic.horn import Atom
+from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 from .version import runtime_version
 
 # SECTION: CONSTANTS
@@ -113,7 +113,7 @@ HELP_TOPICS.update(
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
     'repl': '.interactive.repl',
-    'si': '.si',
+    'si': '.science.si',
     'physics': '.science.physics',
     'chemistry': '.science.chemistry',
     'biology': '.science.biology',
@@ -122,7 +122,7 @@ COMMAND_MODULES = {
     'astronomy': '.science.astronomy',
     'computer-science': '.tech.computer_science',
     'category': '.math.category',
-    'causal': '.causal',
+    'causal': '.math.causal',
     'fuzzy': '.logic.fuzzy',
     'information': '.math.information',
     'infer': '.reasoning',
@@ -130,14 +130,14 @@ COMMAND_MODULES = {
     'sdk': '.protocol',
     'self-test': '.selftest',
     'construct': '.interactive.construct',
-    'explore': '.explorer',
+    'explore': '.interactive.explorer',
     'analogy': '.analogy_cli',
     'document': '.document_cli',
     'lean': '.interop.lean',
     'search': '.search_cli',
-    'discover': '.discovery',
-    'conjecture': '.discovery',
-    'refute': '.discovery',
+    'discover': '.discovery_cli',
+    'conjecture': '.discovery_cli',
+    'refute': '.discovery_cli',
     'probability': '.natural_language.probability',
     'modal': '.natural_language.modal',
     'understand': '.natural_language.passages',
@@ -656,7 +656,7 @@ Project commands
             or args.certificate
             or args.fmt == 'lean'
         ):
-            from .certificates import dispatch
+            from .verification_cli import dispatch
 
             dispatch(args, src, path)
             return 0

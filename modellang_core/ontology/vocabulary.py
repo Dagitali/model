@@ -13,16 +13,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
 from ..diagnostics import SourceError
+from ..language.source import Node, tree
+from ..language.syntax import parse, typed_facts
 from ..lexical import ID
-from ..source_syntax import Node, tree
-from ..syntax import parse, typed_facts
 from . import STD
 from .standard_library import standard_terms
 
 if TYPE_CHECKING:
-    from ..declarations import Module
+    from ..language.declarations import Module
 
-# SECTION: TYPES
+# SECTION: TYPE ALIASES
 
 
 type Labels = dict[str, dict[str, list[str]]]
@@ -31,7 +31,7 @@ type Labels = dict[str, dict[str, list[str]]]
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: TYPED DICTIONARIES
 
 
 class TermMetadata(TypedDict, total=False):

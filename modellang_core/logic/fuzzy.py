@@ -16,11 +16,11 @@ from typing import TYPE_CHECKING, Any
 from ..commands import file_operations, run_report
 from ..contracts import Evaluation
 from ..kernel import require
+from ..language.source import Node
 from ..lexical import ID
-from ..numeric_syntax import NUMBER, OPS, comparison, number
-from ..routing import is_fuzzy as relevant
-from ..routing import is_probabilistic as probabilistic
-from ..source_syntax import Node
+from ..numeric_syntax import FUZZY_FUNCTION, NUMBER, OPS, comparison, number
+from ..numeric_syntax import is_fuzzy as relevant
+from ..numeric_syntax import is_probabilistic as probabilistic
 
 if TYPE_CHECKING:
     from .horn import Program
@@ -39,30 +39,139 @@ METHOD = 'exact fuzzy membership'
 # SECTION: FUNCTIONS
 
 
-def grade(
-    text: str,
-) -> Fraction:
+def collect(
+    blocks: dict[str, Node],
+    proofs: Sequence[Node] = (),
+) -> dict[str, Any]:
     """
-    Parse a membership grade in the closed unit interval.
+    Collect fuzzy definitions and claims by name.
 
     Parameters
     ----------
-    text : str
-        Source text to interpret.
+    blocks : dict
+        Source sections indexed by header.
+    proofs : sequence of Node, optional
+        Membership comparisons in source order.
 
     Returns
     -------
-    Fraction
-        Exact grade between zero and one.
-
-    Raises
-    ------
-    ValueError
-        If the grade falls outside the closed unit interval.
+    dict
+        Definitions, evaluations, and proofs.
     """
-    value = number(text)
-    require(0 <= value <= 1, 'membership degree must be in [0, 1]')
-    return value
+    sets = definitions(blocks['fuzzy'])
+    evaluations: dict[str, Evaluation] = {}
+    if 'evaluate' in blocks:
+        for key, text, node in blocks['evaluate'].mapping():
+            if relevant(text):
+                node.check(re.fullmatch(ID, key), 'invalid fuzzy label')
+                with node.locate_errors():
+                    evaluations[key] = result(sets, text)
+    outcomes = []
+    for claim in proofs:
+        with claim.locate_errors():
+            outcomes.append(result(sets, claim.text, True))
+    return dict(
+        sets=sets,
+        evaluations=evaluations,
+        proofs=outcomes,
+    )
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the fuzzy command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    from ..language.validation import checked_file
+
+    parser = argparse.ArgumentParser(
+        prog='model fuzzy',
+        description='Inspect graded membership and inclusive alpha cuts.',
+    )
+    operations = file_operations(
+        parser,
+        report='show sets and calculated degrees',
+        degree='evaluate a set expression',
+        cut='find members with degree at least the level',
+    )
+    operations['degree'].add_argument(
+        'terms',
+        action='extend',
+        nargs='+',
+        metavar='expression',
+    )
+    operations['cut'].add_argument('terms', action='append', metavar='set')
+    for name in ('degree', 'cut'):
+        operations[name].add_argument(
+            'terms',
+            action='append',
+            choices=['at'],
+            metavar='at',
+        )
+        operations[name].add_argument('terms', action='append', metavar='value')
+    # A signed fraction such as -1/2 looks like an option to argparse.
+    if (
+        argv
+        and re.fullmatch(NUMBER, argv[-1])
+        and argv[-1].startswith('-')
+        and '--' not in argv
+    ):
+        argv = [*argv[:-1], '--', argv[-1]]
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
+    )
+
+
+def cut(
+    spec: dict[str, Any],
+    alpha: Fraction,
+) -> str:
+    """
+    Format the inclusive alpha cut of a fuzzy set.
+
+    Parameters
+    ----------
+    spec : dict
+        Shape parameters or explicit membership table.
+    alpha : Fraction
+        Inclusive membership threshold.
+
+    Returns
+    -------
+    str
+        Members or interval meeting the threshold.
+    """
+    if spec['shape'] == 'table':
+        return (
+            '['
+            + ', '.join(
+                sorted(k for k, v in spec['members'].items() if Fraction(v) >= alpha),
+            )
+            + ']'
+        )
+    if alpha == 0:
+        return '(-∞, ∞)'
+    p = list(map(Fraction, spec['points']))
+    left = p[0] + alpha * (p[1] - p[0])
+    right = p[-1] - alpha * (p[-1] - p[-2])
+    if spec['shape'] == 'rising':
+        return f'[{left}, ∞)'
+    if spec['shape'] == 'falling':
+        return f'(-∞, {right}]'
+    return f'[{left}, {right}]'
 
 
 def definitions(
@@ -113,100 +222,6 @@ def definitions(
         )
         sets[name] = {'shape': m[1], 'points': list(map(str, points))}
     return sets
-
-
-def membership(
-    spec: dict[str, Any],
-    item: str,
-) -> Fraction:
-    """
-    Evaluate the membership of a single item.
-
-    Parameters
-    ----------
-    spec : dict
-        Shape parameters or explicit membership table.
-    item : str
-        Member label or numeric input text.
-
-    Returns
-    -------
-    Fraction
-        Membership grade for the given item.
-    """
-    shape = spec['shape']
-    if shape == 'table':
-        require(item in spec['members'], 'unlisted fuzzy member ' + item)
-        return Fraction(spec['members'][item])
-    x = number(item)
-    p = list(map(Fraction, spec['points']))
-
-    def ramp(
-        a: Fraction,
-        b: Fraction,
-    ) -> Fraction:
-        """
-        Interpolate a linear ramp and clamp it to the unit interval.
-
-        Parameters
-        ----------
-        a : Fraction
-            Lower endpoint of the ramp.
-        b : Fraction
-            Upper endpoint of the ramp.
-
-        Returns
-        -------
-        Fraction
-            Interpolated grade within the unit interval.
-        """
-        return max(Fraction(0), min(Fraction(1), (x - a) / (b - a)))
-
-    if shape == 'falling':
-        return 1 - ramp(*p)
-    rise = ramp(p[0], p[1])
-    if shape == 'rising':
-        return rise
-    return min(rise, 1 - ramp(p[-2], p[-1]))
-
-
-def cut(
-    spec: dict[str, Any],
-    alpha: Fraction,
-) -> str:
-    """
-    Format the inclusive alpha cut of a fuzzy set.
-
-    Parameters
-    ----------
-    spec : dict
-        Shape parameters or explicit membership table.
-    alpha : Fraction
-        Inclusive membership threshold.
-
-    Returns
-    -------
-    str
-        Members or interval meeting the threshold.
-    """
-    if spec['shape'] == 'table':
-        return (
-            '['
-            + ', '.join(
-                sorted(k for k, v in spec['members'].items() if Fraction(v) >= alpha),
-            )
-            + ']'
-        )
-    if alpha == 0:
-        return '(-∞, ∞)'
-    p = list(map(Fraction, spec['points']))
-    left = p[0] + alpha * (p[1] - p[0])
-    right = p[-1] - alpha * (p[-1] - p[-2])
-    if spec['shape'] == 'rising':
-        return f'[{left}, ∞)'
-    if spec['shape'] == 'falling':
-        return f'(-∞, {right}]'
-    return f'[{left}, {right}]'
 
 
 def degree(
@@ -280,6 +295,135 @@ def degree(
     return value
 
 
+def describe(
+    program: Program,
+    args: list[str],
+) -> str:
+    """
+    Describe a fuzzy set or its threshold members.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    str
+        Formatted members, grades, or cuts.
+
+    Raises
+    ------
+    ValueError
+        If the operation or its arguments are unsupported.
+    """
+    schema = getattr(program[1], 'schema', {})
+    data = schema.get('fuzzy', {}).get(schema.get('namespace'))
+    require(data, 'load a file with a fuzzy block')
+    sets = data['sets']
+    if args == ['report']:
+        rows = []
+        for name, spec in sets.items():
+            if spec['shape'] == 'table':
+                desc = ', '.join(f'{k}={v}' for k, v in spec['members'].items())
+            else:
+                desc = spec['shape'] + '(' + ', '.join(spec['points']) + ')'
+            rows.append(name + ' — ' + desc)
+        rows.extend(
+            f'{k} = {v['value']} [{METHOD}]' for k, v in data['evaluations'].items()
+        )
+        return '\n'.join(rows)
+    if len(args) >= 4 and args[0] == 'degree' and args[-2] == 'at':
+        return str(degree(sets, ' '.join(args[1:-2]), args[-1], []))
+    if len(args) == 4 and args[0] == 'cut' and args[2] == 'at':
+        require(args[1] in sets, 'unknown fuzzy set ' + args[1])
+        return cut(sets[args[1]], grade(args[3]))
+    raise ValueError('expected report, degree EXPRESSION at INPUT or cut SET at LEVEL')
+
+
+def grade(
+    text: str,
+) -> Fraction:
+    """
+    Parse a membership grade in the closed unit interval.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    Fraction
+        Exact grade between zero and one.
+
+    Raises
+    ------
+    ValueError
+        If the grade falls outside the closed unit interval.
+    """
+    value = number(text)
+    require(0 <= value <= 1, 'membership degree must be in [0, 1]')
+    return value
+
+
+def membership(
+    spec: dict[str, Any],
+    item: str,
+) -> Fraction:
+    """
+    Evaluate the membership of a single item.
+
+    Parameters
+    ----------
+    spec : dict
+        Shape parameters or explicit membership table.
+    item : str
+        Member label or numeric input text.
+
+    Returns
+    -------
+    Fraction
+        Membership grade for the given item.
+    """
+    shape = spec['shape']
+    if shape == 'table':
+        require(item in spec['members'], 'unlisted fuzzy member ' + item)
+        return Fraction(spec['members'][item])
+    x = number(item)
+    p = list(map(Fraction, spec['points']))
+
+    def ramp(
+        a: Fraction,
+        b: Fraction,
+    ) -> Fraction:
+        """
+        Interpolate a linear ramp and clamp it to the unit interval.
+
+        Parameters
+        ----------
+        a : Fraction
+            Lower endpoint of the ramp.
+        b : Fraction
+            Upper endpoint of the ramp.
+
+        Returns
+        -------
+        Fraction
+            Interpolated grade within the unit interval.
+        """
+        return max(Fraction(0), min(Fraction(1), (x - a) / (b - a)))
+
+    if shape == 'falling':
+        return 1 - ramp(*p)
+    rise = ramp(p[0], p[1])
+    if shape == 'rising':
+        return rise
+    return min(rise, 1 - ramp(p[-2], p[-1]))
+
+
 def result(
     sets: dict[str, dict[str, Any]],
     text: str,
@@ -329,7 +473,7 @@ def result(
         Fraction
             Literal grade or evaluated membership.
         """
-        m = re.fullmatch(r'degree\(([^,]+),\s*([^,()]+)\)', s)
+        m = re.fullmatch(rf'{FUZZY_FUNCTION}\(([^,]+),\s*([^,()]+)\)', s)
         if m:
             return degree(sets, m[1], m[2].strip(), trace)
         return grade(s)
@@ -346,150 +490,6 @@ def result(
     else:
         record['value'] = str(term(text))
     return record
-
-
-def collect(
-    blocks: dict[str, Node],
-    proofs: Sequence[Node] = (),
-) -> dict[str, Any]:
-    """
-    Collect fuzzy definitions and claims by name.
-
-    Parameters
-    ----------
-    blocks : dict
-        Source sections indexed by header.
-    proofs : sequence of Node, optional
-        Membership comparisons in source order.
-
-    Returns
-    -------
-    dict
-        Definitions, evaluations, and proofs.
-    """
-    sets = definitions(blocks['fuzzy'])
-    evaluations: dict[str, Evaluation] = {}
-    if 'evaluate' in blocks:
-        for key, text, node in blocks['evaluate'].mapping():
-            if relevant(text):
-                node.check(re.fullmatch(ID, key), 'invalid fuzzy label')
-                with node.locate_errors():
-                    evaluations[key] = result(sets, text)
-    outcomes = []
-    for claim in proofs:
-        with claim.locate_errors():
-            outcomes.append(result(sets, claim.text, True))
-    return dict(
-        sets=sets,
-        evaluations=evaluations,
-        proofs=outcomes,
-    )
-
-
-def describe(
-    program: Program,
-    args: list[str],
-) -> str:
-    """
-    Describe a fuzzy set or its threshold members.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    args : sequence
-        Operands in the order supplied by the caller.
-
-    Returns
-    -------
-    str
-        Formatted members, grades, or cuts.
-
-    Raises
-    ------
-    ValueError
-        If the operation or its arguments are unsupported.
-    """
-    schema = getattr(program[1], 'schema', {})
-    data = schema.get('fuzzy', {}).get(schema.get('namespace'))
-    require(data, 'load a file with a fuzzy block')
-    sets = data['sets']
-    if args == ['report']:
-        rows = []
-        for name, spec in sets.items():
-            if spec['shape'] == 'table':
-                desc = ', '.join(f'{k}={v}' for k, v in spec['members'].items())
-            else:
-                desc = spec['shape'] + '(' + ', '.join(spec['points']) + ')'
-            rows.append(name + ' — ' + desc)
-        rows.extend(
-            f'{k} = {v['value']} [{METHOD}]' for k, v in data['evaluations'].items()
-        )
-        return '\n'.join(rows)
-    if len(args) >= 4 and args[0] == 'degree' and args[-2] == 'at':
-        return str(degree(sets, ' '.join(args[1:-2]), args[-1], []))
-    if len(args) == 4 and args[0] == 'cut' and args[2] == 'at':
-        require(args[1] in sets, 'unknown fuzzy set ' + args[1])
-        return cut(sets[args[1]], grade(args[3]))
-    raise ValueError('expected report, degree EXPRESSION at INPUT or cut SET at LEVEL')
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the fuzzy command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from ..validation import checked_file
-
-    parser = argparse.ArgumentParser(
-        prog='model fuzzy',
-        description='Inspect graded membership and inclusive alpha cuts.',
-    )
-    operations = file_operations(
-        parser,
-        report='show sets and calculated degrees',
-        degree='evaluate a set expression',
-        cut='find members with degree at least the level',
-    )
-    operations['degree'].add_argument(
-        'terms',
-        action='extend',
-        nargs='+',
-        metavar='expression',
-    )
-    operations['cut'].add_argument('terms', action='append', metavar='set')
-    for name in ('degree', 'cut'):
-        operations[name].add_argument(
-            'terms',
-            action='append',
-            choices=['at'],
-            metavar='at',
-        )
-        operations[name].add_argument('terms', action='append', metavar='value')
-    # A signed fraction such as -1/2 looks like an option to argparse.
-    if (
-        argv
-        and re.fullmatch(NUMBER, argv[-1])
-        and argv[-1].startswith('-')
-        and '--' not in argv
-    ):
-        argv = [*argv[:-1], '--', argv[-1]]
-    return run_report(
-        parser,
-        argv,
-        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
-    )
 
 
 # !SECTION

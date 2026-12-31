@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING, Any
 
 from ..commands import run_report
 from ..kernel import require
+from ..language.syntax import parse
 from ..lexical import ID
 from ..logic.frames import agent_snapshot
-from ..syntax import parse
 
 if TYPE_CHECKING:
     from ..logic.horn import Program

@@ -6,8 +6,8 @@ Check operator precedence, domain constraints, and invalid functions.
 
 from typing import Self
 
+from modellang_core.language.resolution import Module
 from modellang_core.math.expressions.parser import Expression
-from modellang_core.modules import Module
 from tests.support import InvalidInputSuite
 
 from . import BASE

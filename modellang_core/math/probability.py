@@ -14,60 +14,507 @@ from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
 from ..contracts import Evaluation
 from ..kernel import require
+from ..language.source import Node, bullets
 from ..lexical import ID, VARIABLE
 from ..logic.modal import Checker, parse_formula
-from ..numeric_syntax import NUMBER, OPS, comparison, number, split
-from ..routing import FUNCTIONS as FUNCTIONS
-from ..routing import is_probabilistic as relevant
-from ..source_syntax import Node, bullets
+from ..numeric_syntax import (
+    CAUSAL_FUNCTIONS,
+    EVENT_CALL,
+    MEASURES,
+    NUMBER,
+    OPS,
+    comparison,
+    number,
+    split,
+)
+from ..numeric_syntax import FUNCTIONS as FUNCTIONS
+from ..numeric_syntax import is_probabilistic as relevant
 from . import information
 
 if TYPE_CHECKING:
     import sympy as sp
     import z3
 
-    from ..modules import Module
+    from ..language.resolution import Module
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: PROTECTED CLASSES
 
 
-def distribution(
-    node: Node,
-) -> dict[str, str]:
-    """
-    Normalize a finite distribution by outcome.
+class _Explanation(Evaluation, total=False):
+    """Include a decimal approximation only when explicitly requested."""
 
-    Parameters
-    ----------
-    node : Node
-        Parsed declaration with its source location.
+    approximation: dict[str, str | int]
 
-    Returns
-    -------
-    dict
-        Exact weights indexed by outcome.
-    """
-    entries = list(node.mapping())
-    node.check(len(entries) == 1, 'expected one distribution')
-    header, _, table = entries[0]
-    m = re.fullmatch(r'distribution\[([0-9]+)\]\{value,probability\}', header)
-    table.check(
-        m and int(m[1]) == len(table.children) > 0,
-        'expected distribution[N]{value,probability} with N rows',
-    )
-    outcomes = {}
-    for row in table.children:
-        cols = row.leaf().split(',')
-        row.check(len(cols) == 2, 'expected value, probability')
-        with row.locate_errors():
-            value = number(cols[0].strip())
-        row.check(value not in outcomes, 'duplicate outcome')
-        with row.locate_errors():
-            outcomes[value] = number(cols[1].strip(), True)
-    total = sum(outcomes.values())
-    if total != 1:
-        table.fail(f'distribution probabilities must sum to 1, found {total}')
-    return {str(k): str(v) for k, v in outcomes.items()}
+
+class _Mass(NamedTuple):
+    """Cache an exact total alongside the worlds used to explain it."""
+
+    total: Fraction
+    worlds: dict[str, str]
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class Engine:
+    """Evaluate probability expressions over a finite model."""
+
+    # SECTION: Magic Methods (Object Lifecycle)
+
+    def __init__(
+        self: Self,
+        data: ProbabilityData,
+        frame: dict[str, Any] | None,
+    ) -> None:
+        """
+        Initialize event masses and caches for the selected frame.
+
+        Parameters
+        ----------
+        data : ProbabilityData
+            Linked probability models and distributions.
+        frame : dict[str, object] or None
+            Worlds, accessibility relations, and local assertions.
+
+        Raises
+        ------
+        ValueError
+            If weighted worlds lack a modal frame.
+        """
+        self.data = data
+        self.frame = frame
+        self.weights = {k: Fraction(v) for k, v in data['weights'].items()}
+        if self.weights and frame is None:
+            raise ValueError('weighted worlds require a frame')
+        self.checker = Checker(frame) if frame is not None and self.weights else None
+        self.cache: dict[tuple[Any, ...], _Mass] = {}
+        self.trace: list[dict[str, object]] = []
+        self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
+
+    # !SECTION
+
+    # SECTION: Instance Methods
+
+    def assertion(
+        self: Self,
+        s: str,
+    ) -> bool | z3.BoolRef | None:
+        """
+        Compare the two sides of a probabilistic assertion.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        bool, z3.BoolRef or None
+            Comparison result, symbolic constraint, or undecidable order.
+
+        Raises
+        ------
+        ValueError
+            If the proposition lacks two events or a comparison.
+        """
+        if s.startswith('independent(') and s.endswith(')'):
+            args = split(s[12:-1], (',',))
+            if not args:
+                raise ValueError('independent expects two events')
+            a, _, b = args
+            s = f'probability(({a}) and ({b})) = probability({a}) * probability({b})'
+        a, op, b = comparison(s, missing='expected a probability comparison')
+        start = len(self.trace)
+        x, y = self.value(a), self.value(b)
+        if not self._rows:
+            self.trace.append(dict(left=str(x), operator=op, right=str(y)))
+        if any('measure' in step for step in self.trace[start:]):
+            return information.compare(x, op, y)
+        return OPS[op](x, y)
+
+    def mass(
+        self: Self,
+        tree: tuple[Any, ...],
+    ) -> Fraction | z3.ArithRef:
+        """
+        Sum the masses of assignments satisfying an event.
+
+        Parameters
+        ----------
+        tree : tuple
+            Parsed expression with its operator and operands.
+
+        Returns
+        -------
+        object
+            Total probability of the event.
+
+        Raises
+        ------
+        ValueError
+            If weights are missing, a positive-weight world leaves the
+            event open, or the solver cannot decide it.
+        """
+        if self._rows:
+            import z3
+
+            matching = [v for row, v in self._rows if indicator(tree, row)]
+            return z3.Sum(matching) if matching else z3.RealVal(0)
+        if self.checker is None:
+            raise ValueError('probability evaluation requires weighted worlds')
+        if tree not in self.cache:
+            hits = {}
+            total = Fraction(0)
+            for w, p in self.weights.items():
+                if not p:
+                    continue
+                check = self.checker.check(self.checker.eval(w, tree))
+                if check['status'] == 'UNKNOWN':
+                    if reason := check.get('reason'):
+                        raise ValueError(f'event check inconclusive at {w}: {reason}')
+                    raise ValueError(
+                        f'event is undetermined at {w}. Supply a fact or use valuation: complete',
+                    )
+                if check['status'] == 'PROVED':
+                    hits[w] = str(p)
+                    total += p
+            self.cache[tree] = _Mass(total, hits)
+        return self.cache[tree].total
+
+    def result(
+        self: Self,
+        s: str,
+        proof: bool = False,
+        *,
+        digits: int | None = None,
+    ) -> _Explanation:
+        """
+        Record a calculation or proof with its supporting method.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+        proof : bool, optional
+            Whether to check a claim instead of computing a value.
+        digits : int, optional
+            Integer from 1 to 100 for a display approximation of a calculation.
+
+        Returns
+        -------
+        Evaluation
+            Evaluation or proof record.
+        """
+        self.trace = []
+        method = 'exact finite enumeration'
+        if proof and not self.weights and EVENT_CALL.search(s):
+            require(
+                not self.frame,
+                'probability proofs over worlds require explicit weights',
+            )
+            status = self.universal(s)
+            return dict(
+                method='symbolic event masses',
+                expression=s,
+                status=status,
+                trace=self.trace.copy(),
+            )
+        assertion = proof or s.startswith('independent(')
+        value = self.assertion(s) if assertion else self.value(s)
+        if assertion and value is not None:
+            value = bool(value)
+        if any('measure' in step for step in self.trace):
+            method = 'exact Shannon expressions in bits'
+        if any(step.get('method') == 'exact Bayes' for step in self.trace):
+            method = 'exact Bayes'
+        if any('operation' in step for step in self.trace):
+            method = 'exact causal inference'
+        result: _Explanation = dict(
+            method=method,
+            expression=s,
+            value=str(value),
+            trace=self.trace.copy(),
+        )
+        if proof:
+            result['status'] = (
+                'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
+            )
+        elif digits is not None:
+            require(
+                type(digits) is int and 1 <= digits <= 100,
+                'choose 1..100 significant digits',
+            )
+            require(not assertion, 'use independent as a standalone proposition')
+            from sympy import N
+
+            result['approximation'] = dict(
+                method='numerical approximation',
+                significant_digits=digits,
+                value=str(N(value, digits)),
+            )
+        return result
+
+    def universal(
+        self: Self,
+        s: str,
+    ) -> str:
+        """
+        Classify a claim across admissible probability distributions.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Verdict over all admissible assignments.
+
+        Raises
+        ------
+        ValueError
+            If the event syntax or number of atomic events is invalid.
+        """
+        import z3
+
+        names: set[str] = set()
+        for m in EVENT_CALL.finditer(s):
+            depth = 1
+            for i in range(m.end(), len(s)):
+                depth += (s[i] == '(') - (s[i] == ')')
+                if depth == 0:
+                    break
+            require(not depth, 'unclosed probability')
+            body = s[m.end() : i]
+            if m[1] == 'independent':
+                args = split(body, (',',))
+                if not args:
+                    raise ValueError('independent expects two events')
+                event(args[0], names)
+                event(args[2], names)
+            else:
+                event(body, names)
+        require(
+            0 < len(names) <= 10,
+            'symbolic identities require 1 to 10 Boolean events',
+        )
+        events = sorted(names)
+        rows = [
+            (dict(zip(events, bits, strict=True)), z3.Real(f'mass_{i}'))
+            for i, bits in enumerate(product((False, True), repeat=len(events)))
+        ]
+        self._rows = rows
+        try:
+            claim = self.assertion(s)
+        finally:
+            self._rows = []
+        masses = [v for _, v in rows]
+        solver = z3.Solver()
+        solver.set(timeout=5000)
+        solver.add(
+            *(v >= 0 for v in masses),
+            z3.Sum(masses) == 1,
+            z3.Not(claim),
+        )
+        status = solver.check()
+        self.trace.append(
+            dict(
+                events=events,
+                assignments=len(masses),
+                assumptions='nonnegative masses summing to one',
+            ),
+        )
+        if status == z3.sat:
+            model = solver.model()
+            self.trace.append(
+                dict(
+                    counterexample=[
+                        dict(events=row, weight=weight)
+                        for row, v in rows
+                        if (weight := str(model.eval(v))) != '0'
+                    ],
+                ),
+            )
+            return 'REFUTED'
+        if status == z3.unknown:
+            self.trace.append(dict(reason=solver.reason_unknown()))
+            return 'UNKNOWN'
+        return 'PROVED'
+
+    def value(
+        self: Self,
+        s: str,
+    ) -> Fraction | z3.ArithRef | sp.Expr:
+        """
+        Evaluate a probability expression or distribution statistic.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        object
+            Numeric or symbolic value.
+
+        Raises
+        ------
+        ValueError
+            If the expression or its required distribution is invalid.
+        """
+        s = s.strip()
+        for ops in (('+', '-'), ('*',)):
+            parts = split(s, ops)
+            if parts:
+                a, op, b = parts
+                x, y = self.value(a), self.value(b)
+                if op == '+':
+                    return x + y
+                if op == '-':
+                    return x - y
+                return x * y
+        if s.startswith('(') and s.endswith(')'):
+            return self.value(s[1:-1])
+        if re.fullmatch(NUMBER, s):
+            if self._rows:
+                import z3
+
+                return z3.RealVal(str(number(s)))
+            return number(s)
+        m = re.fullmatch(rf'({FUNCTIONS})\((.+)\)', s)
+        if not m:
+            raise ValueError('invalid probability expression: ' + s)
+        fn, arg = m.groups()
+        if fn == 'probability':
+            a, sep, b = arg.partition(' given ')
+            tree = event(a)
+            if not sep:
+                value = self.mass(tree)
+                if not self._rows:
+                    self.trace.append(
+                        dict(
+                            event=a,
+                            worlds=self.cache[tree].worlds.copy(),
+                            mass=str(value),
+                        ),
+                    )
+                return value
+            require(
+                not self._rows,
+                'conditional proofs require a distribution with positive evidence',
+            )
+            cond = event(b)
+            denominator = self._evidence_mass(cond)
+            joint = ('∧', tree, cond)
+            numerator = self.mass(joint)
+            self.trace.append(
+                dict(
+                    event=a,
+                    given=b,
+                    worlds=self.cache[joint].worlds.copy(),
+                    joint=str(numerator),
+                    evidence_worlds=self.cache[cond].worlds.copy(),
+                    denominator=str(denominator),
+                ),
+            )
+            return numerator / denominator
+        require(not self._rows, 'missing distribution')
+        if fn in CAUSAL_FUNCTIONS:
+            from . import causal
+
+            value, trace = causal.evaluate(self.data.get('causal', {}), fn, arg)
+            self.trace.append(trace)
+            return value
+        if fn in MEASURES:
+            return information.evaluate(self, fn, arg)
+        if fn == 'posterior':
+            model = self.data['bayesian'].get(arg)
+            if not model:
+                raise ValueError('unknown Bayesian model ' + arg)
+            self.trace.append(deepcopy(model))
+            return Fraction(model['value'])
+        require(fn != 'independent', 'use independent as a standalone proposition')
+        dist = self.data['variables'].get(arg)
+        if not dist:
+            raise ValueError('unknown random variable ' + arg)
+        pairs = [(Fraction(x), Fraction(p)) for x, p in dist.items()]
+        mean = sum(x * p for x, p in pairs)
+        var = sum(p * (x - mean) ** 2 for x, p in pairs)
+        self.trace.append(
+            dict(
+                variable=arg,
+                distribution=dist.copy(),
+                mean=str(mean),
+                variance=str(var),
+            ),
+        )
+        if fn == 'expectation':
+            return mean
+        if fn == 'variance':
+            return var
+        from sympy import Rational, sqrt
+
+        return sqrt(Rational(var.numerator, var.denominator))
+
+    # !SECTION
+
+    # SECTION: PROTECTED INSTANCE METHODS
+
+    def _evidence_mass(
+        self: Self,
+        condition: tuple[Any, ...],
+    ) -> Fraction:
+        """
+        Compute the denominator for a conditional probability.
+
+        Parameters
+        ----------
+        condition : tuple
+            Parsed Boolean evidence in a weighted frame.
+
+        Returns
+        -------
+        Fraction
+            Positive mass of the conditioning event.
+
+        Raises
+        ------
+        ValueError
+            If the evidence is undetermined or has zero probability.
+        """
+        total = self.mass(condition)
+        assert isinstance(total, Fraction)
+        require(
+            total > 0,
+            'conditional probability undefined for zero-probability evidence',
+        )
+        return total
+
+    # !SECTION
+
+
+class ProbabilityData(TypedDict):
+    """Store exact model inputs and optional linked probability results."""
+
+    weights: dict[str, str]
+    variables: dict[str, dict[str, str]]
+    bayesian: dict[str, dict[str, Any]]
+    evaluations: NotRequired[dict[str, Evaluation]]
+    proofs: NotRequired[list[Evaluation]]
+    causal: NotRequired[dict[str, dict[str, Any]]]
+    pairs: NotRequired[dict[str, dict[str, Any]]]
+    claims: NotRequired[dict[str, dict[str, Any]]]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def bayes(
@@ -166,6 +613,153 @@ def bayes(
     )
 
 
+def collect(
+    module: Module,
+    frame: dict[str, Any] | None,
+) -> ProbabilityData:
+    """
+    Compile probability declarations and their supporting frame.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    frame : dict
+        Worlds, accessibility relations, and local assertions.
+
+    Returns
+    -------
+    dict
+        Distributions, declarations, and probability results.
+    """
+    blocks = module.graph_blocks
+    data: ProbabilityData = dict(
+        weights={},
+        variables={},
+        bayesian={},
+        evaluations={},
+    )
+    if 'worlds' in blocks:
+        block = blocks['worlds']
+        worlds = {name: row for name, _, row in block.mapping()}
+        weights = data['weights']
+        for name, world in worlds.items():
+            for field, value, row in world.mapping():
+                if field == 'weight':
+                    with row.locate_errors():
+                        weights[name] = str(number(value, True))
+        if weights:
+            for name, world in worlds.items():
+                world.check(
+                    name in weights,
+                    f'every world requires a weight: missing at {name}',
+                )
+            block.check(
+                frame is not None and weights.keys() == frame['worlds'].keys(),
+                'every world requires a weight',
+            )
+            total = sum(map(Fraction, weights.values()))
+            if total != 1:
+                block.fail(f'world weights must sum to 1, found {total}')
+    for section in ('random_variables', 'bayesian'):
+        if section not in blocks:
+            continue
+        for key, _, node in blocks[section].mapping():
+            node.check(re.fullmatch(ID, key), 'invalid model name')
+            if section == 'random_variables':
+                data['variables'][key] = distribution(node)
+            else:
+                data['bayesian'][key] = bayes(key, node)
+    if 'joint_distributions' in blocks:
+        from .information import collect as collect_joint
+
+        collect_joint(blocks['joint_distributions'], data)
+    if 'causal' in blocks:
+        from .causal import collect as collect_causal
+
+        data['causal'] = collect_causal(blocks['causal'])
+    engine = Engine(data, frame)
+    if 'evaluate' in blocks:
+        for key, text, node in blocks['evaluate'].mapping():
+            if relevant(text):
+                with node.locate_errors():
+                    data['evaluations'][key] = engine.result(text)
+    data['proofs'] = []
+    for claim in module.probability_proofs:
+        with claim.locate_errors():
+            data['proofs'].append(engine.result(claim.text, True))
+    return data
+
+
+def distribution(
+    node: Node,
+) -> dict[str, str]:
+    """
+    Normalize a finite distribution by outcome.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Exact weights indexed by outcome.
+    """
+    entries = list(node.mapping())
+    node.check(len(entries) == 1, 'expected one distribution')
+    header, _, table = entries[0]
+    m = re.fullmatch(r'distribution\[([0-9]+)\]\{value,probability\}', header)
+    table.check(
+        m and int(m[1]) == len(table.children) > 0,
+        'expected distribution[N]{value,probability} with N rows',
+    )
+    outcomes = {}
+    for row in table.children:
+        cols = row.leaf().split(',')
+        row.check(len(cols) == 2, 'expected value, probability')
+        with row.locate_errors():
+            value = number(cols[0].strip())
+        row.check(value not in outcomes, 'duplicate outcome')
+        with row.locate_errors():
+            outcomes[value] = number(cols[1].strip(), True)
+    total = sum(outcomes.values())
+    if total != 1:
+        table.fail(f'distribution probabilities must sum to 1, found {total}')
+    return {str(k): str(v) for k, v in outcomes.items()}
+
+
+def engine(
+    schema: dict[str, Any],
+    scope: str,
+) -> Engine:
+    """
+    Select the probability engine for a schema scope.
+
+    Parameters
+    ----------
+    schema : dict
+        Linked declarations grouped by reasoning domain.
+    scope : str
+        Namespace or context that limits the operation.
+
+    Returns
+    -------
+    Engine
+        Calculator for the selected namespace.
+
+    Raises
+    ------
+    ValueError
+        If the namespace lacks a probability model.
+    """
+    data = schema.get('probability', {}).get(scope)
+    if data is None:
+        raise ValueError('no probability model in ' + scope)
+    return Engine(data, schema.get('modal', {}).get(scope))
+
+
 def event(
     text: str,
     names: set[str] | None = None,
@@ -237,583 +831,6 @@ def indicator(
         return not a
     b = indicator(tree[2], assignment)
     return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
-
-
-# !SECTION
-
-
-# SECTION: CLASSES
-
-
-class ProbabilityData(TypedDict):
-    """Store exact model inputs and optional linked probability results."""
-
-    weights: dict[str, str]
-    variables: dict[str, dict[str, str]]
-    bayesian: dict[str, dict[str, Any]]
-    evaluations: NotRequired[dict[str, Evaluation]]
-    proofs: NotRequired[list[Evaluation]]
-    causal: NotRequired[dict[str, dict[str, Any]]]
-    pairs: NotRequired[dict[str, dict[str, Any]]]
-    claims: NotRequired[dict[str, dict[str, Any]]]
-
-
-class _Explanation(Evaluation, total=False):
-    """Include a decimal approximation only when explicitly requested."""
-
-    approximation: dict[str, str | int]
-
-
-class _Mass(NamedTuple):
-    """Cache an exact total alongside the worlds used to explain it."""
-
-    total: Fraction
-    worlds: dict[str, str]
-
-
-class Engine:
-    """Evaluate probability expressions over a finite model."""
-
-    def __init__(
-        self: Self,
-        data: ProbabilityData,
-        frame: dict[str, Any] | None,
-    ) -> None:
-        """
-        Initialize event masses and caches for the selected frame.
-
-        Parameters
-        ----------
-        data : ProbabilityData
-            Linked probability models and distributions.
-        frame : dict[str, object] or None
-            Worlds, accessibility relations, and local assertions.
-
-        Raises
-        ------
-        ValueError
-            If weighted worlds lack a modal frame.
-        """
-        self.data = data
-        self.frame = frame
-        self.weights = {k: Fraction(v) for k, v in data['weights'].items()}
-        if self.weights and frame is None:
-            raise ValueError('weighted worlds require a frame')
-        self.checker = Checker(frame) if frame is not None and self.weights else None
-        self.cache: dict[tuple[Any, ...], _Mass] = {}
-        self.trace: list[dict[str, object]] = []
-        self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
-
-    def _evidence_mass(
-        self: Self,
-        condition: tuple[Any, ...],
-    ) -> Fraction:
-        """
-        Compute the denominator for a conditional probability.
-
-        Parameters
-        ----------
-        condition : tuple
-            Parsed Boolean evidence in a weighted frame.
-
-        Returns
-        -------
-        Fraction
-            Positive mass of the conditioning event.
-
-        Raises
-        ------
-        ValueError
-            If the evidence is undetermined or has zero probability.
-        """
-        total = self.mass(condition)
-        assert isinstance(total, Fraction)
-        require(
-            total > 0,
-            'conditional probability undefined for zero-probability evidence',
-        )
-        return total
-
-    def mass(
-        self: Self,
-        tree: tuple[Any, ...],
-    ) -> Fraction | z3.ArithRef:
-        """
-        Sum the masses of assignments satisfying an event.
-
-        Parameters
-        ----------
-        tree : tuple
-            Parsed expression with its operator and operands.
-
-        Returns
-        -------
-        object
-            Total probability of the event.
-
-        Raises
-        ------
-        ValueError
-            If weights are missing, a positive-weight world leaves the
-            event open, or the solver cannot decide it.
-        """
-        if self._rows:
-            import z3
-
-            matching = [v for row, v in self._rows if indicator(tree, row)]
-            return z3.Sum(matching) if matching else z3.RealVal(0)
-        if self.checker is None:
-            raise ValueError('probability evaluation requires weighted worlds')
-        if tree not in self.cache:
-            hits = {}
-            total = Fraction(0)
-            for w, p in self.weights.items():
-                if not p:
-                    continue
-                check = self.checker.check(self.checker.eval(w, tree))
-                if check['status'] == 'UNKNOWN':
-                    if reason := check.get('reason'):
-                        raise ValueError(f'event check inconclusive at {w}: {reason}')
-                    raise ValueError(
-                        f'event is undetermined at {w}. Supply a fact or use valuation: complete',
-                    )
-                if check['status'] == 'PROVED':
-                    hits[w] = str(p)
-                    total += p
-            self.cache[tree] = _Mass(total, hits)
-        return self.cache[tree].total
-
-    def value(
-        self: Self,
-        s: str,
-    ) -> Fraction | z3.ArithRef | sp.Expr:
-        """
-        Evaluate a probability expression or distribution statistic.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        object
-            Numeric or symbolic value.
-
-        Raises
-        ------
-        ValueError
-            If the expression or its required distribution is invalid.
-        """
-        s = s.strip()
-        for ops in (('+', '-'), ('*',)):
-            parts = split(s, ops)
-            if parts:
-                a, op, b = parts
-                x, y = self.value(a), self.value(b)
-                if op == '+':
-                    return x + y
-                if op == '-':
-                    return x - y
-                return x * y
-        if s.startswith('(') and s.endswith(')'):
-            return self.value(s[1:-1])
-        if re.fullmatch(NUMBER, s):
-            if self._rows:
-                import z3
-
-                return z3.RealVal(str(number(s)))
-            return number(s)
-        m = re.fullmatch(rf'({FUNCTIONS})\((.+)\)', s)
-        if not m:
-            raise ValueError('invalid probability expression: ' + s)
-        fn, arg = m.groups()
-        if fn == 'probability':
-            a, sep, b = arg.partition(' given ')
-            tree = event(a)
-            if not sep:
-                value = self.mass(tree)
-                if not self._rows:
-                    self.trace.append(
-                        dict(
-                            event=a,
-                            worlds=self.cache[tree].worlds.copy(),
-                            mass=str(value),
-                        ),
-                    )
-                return value
-            require(
-                not self._rows,
-                'conditional proofs require a distribution with positive evidence',
-            )
-            cond = event(b)
-            denominator = self._evidence_mass(cond)
-            joint = ('∧', tree, cond)
-            numerator = self.mass(joint)
-            self.trace.append(
-                dict(
-                    event=a,
-                    given=b,
-                    worlds=self.cache[joint].worlds.copy(),
-                    joint=str(numerator),
-                    evidence_worlds=self.cache[cond].worlds.copy(),
-                    denominator=str(denominator),
-                ),
-            )
-            return numerator / denominator
-        require(not self._rows, 'missing distribution')
-        if fn in ('causal', 'effect', 'adjusted'):
-            from .. import causal
-
-            value, trace = causal.evaluate(self.data.get('causal', {}), fn, arg)
-            self.trace.append(trace)
-            return value
-        if fn in information.MEASURES:
-            return information.evaluate(self, fn, arg)
-        if fn == 'posterior':
-            model = self.data['bayesian'].get(arg)
-            if not model:
-                raise ValueError('unknown Bayesian model ' + arg)
-            self.trace.append(deepcopy(model))
-            return Fraction(model['value'])
-        require(fn != 'independent', 'use independent as a standalone proposition')
-        dist = self.data['variables'].get(arg)
-        if not dist:
-            raise ValueError('unknown random variable ' + arg)
-        pairs = [(Fraction(x), Fraction(p)) for x, p in dist.items()]
-        mean = sum(x * p for x, p in pairs)
-        var = sum(p * (x - mean) ** 2 for x, p in pairs)
-        self.trace.append(
-            dict(
-                variable=arg,
-                distribution=dist.copy(),
-                mean=str(mean),
-                variance=str(var),
-            ),
-        )
-        if fn == 'expectation':
-            return mean
-        if fn == 'variance':
-            return var
-        from sympy import Rational, sqrt
-
-        return sqrt(Rational(var.numerator, var.denominator))
-
-    def assertion(
-        self: Self,
-        s: str,
-    ) -> bool | z3.BoolRef | None:
-        """
-        Compare the two sides of a probabilistic assertion.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        bool, z3.BoolRef or None
-            Comparison result, symbolic constraint, or undecidable order.
-
-        Raises
-        ------
-        ValueError
-            If the proposition lacks two events or a comparison.
-        """
-        if s.startswith('independent(') and s.endswith(')'):
-            args = split(s[12:-1], (',',))
-            if not args:
-                raise ValueError('independent expects two events')
-            a, _, b = args
-            s = f'probability(({a}) and ({b})) = probability({a}) * probability({b})'
-        a, op, b = comparison(s, missing='expected a probability comparison')
-        start = len(self.trace)
-        x, y = self.value(a), self.value(b)
-        if not self._rows:
-            self.trace.append(dict(left=str(x), operator=op, right=str(y)))
-        if any('measure' in step for step in self.trace[start:]):
-            return information.compare(x, op, y)
-        return OPS[op](x, y)
-
-    def universal(
-        self: Self,
-        s: str,
-    ) -> str:
-        """
-        Classify a claim across admissible probability distributions.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Verdict over all admissible assignments.
-
-        Raises
-        ------
-        ValueError
-            If the event syntax or number of atomic events is invalid.
-        """
-        import z3
-
-        names: set[str] = set()
-        for m in re.finditer(r'\b(probability|independent)\(', s):
-            depth = 1
-            for i in range(m.end(), len(s)):
-                depth += (s[i] == '(') - (s[i] == ')')
-                if depth == 0:
-                    break
-            require(not depth, 'unclosed probability')
-            body = s[m.end() : i]
-            if m[1] == 'independent':
-                args = split(body, (',',))
-                if not args:
-                    raise ValueError('independent expects two events')
-                event(args[0], names)
-                event(args[2], names)
-            else:
-                event(body, names)
-        require(
-            0 < len(names) <= 10,
-            'symbolic identities require 1 to 10 Boolean events',
-        )
-        events = sorted(names)
-        rows = [
-            (dict(zip(events, bits, strict=True)), z3.Real(f'mass_{i}'))
-            for i, bits in enumerate(product((False, True), repeat=len(events)))
-        ]
-        self._rows = rows
-        try:
-            claim = self.assertion(s)
-        finally:
-            self._rows = []
-        masses = [v for _, v in rows]
-        solver = z3.Solver()
-        solver.set(timeout=5000)
-        solver.add(
-            *(v >= 0 for v in masses),
-            z3.Sum(masses) == 1,
-            z3.Not(claim),
-        )
-        status = solver.check()
-        self.trace.append(
-            dict(
-                events=events,
-                assignments=len(masses),
-                assumptions='nonnegative masses summing to one',
-            ),
-        )
-        if status == z3.sat:
-            model = solver.model()
-            self.trace.append(
-                dict(
-                    counterexample=[
-                        dict(events=row, weight=weight)
-                        for row, v in rows
-                        if (weight := str(model.eval(v))) != '0'
-                    ],
-                ),
-            )
-            return 'REFUTED'
-        if status == z3.unknown:
-            self.trace.append(dict(reason=solver.reason_unknown()))
-            return 'UNKNOWN'
-        return 'PROVED'
-
-    def result(
-        self: Self,
-        s: str,
-        proof: bool = False,
-        *,
-        digits: int | None = None,
-    ) -> _Explanation:
-        """
-        Record a calculation or proof with its supporting method.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-        proof : bool, optional
-            Whether to check a claim instead of computing a value.
-        digits : int, optional
-            Integer from 1 to 100 for a display approximation of a calculation.
-
-        Returns
-        -------
-        Evaluation
-            Evaluation or proof record.
-        """
-        self.trace = []
-        method = 'exact finite enumeration'
-        if (
-            proof
-            and not self.weights
-            and re.search(r'\b(probability|independent)\(', s)
-        ):
-            require(
-                not self.frame,
-                'probability proofs over worlds require explicit weights',
-            )
-            status = self.universal(s)
-            return dict(
-                method='symbolic event masses',
-                expression=s,
-                status=status,
-                trace=self.trace.copy(),
-            )
-        assertion = proof or s.startswith('independent(')
-        value = self.assertion(s) if assertion else self.value(s)
-        if assertion and value is not None:
-            value = bool(value)
-        if any('measure' in step for step in self.trace):
-            method = 'exact Shannon expressions in bits'
-        if any(step.get('method') == 'exact Bayes' for step in self.trace):
-            method = 'exact Bayes'
-        if any('operation' in step for step in self.trace):
-            method = 'exact causal inference'
-        result: _Explanation = dict(
-            method=method,
-            expression=s,
-            value=str(value),
-            trace=self.trace.copy(),
-        )
-        if proof:
-            result['status'] = (
-                'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
-            )
-        elif digits is not None:
-            require(
-                type(digits) is int and 1 <= digits <= 100,
-                'choose 1..100 significant digits',
-            )
-            require(not assertion, 'use independent as a standalone proposition')
-            from sympy import N
-
-            result['approximation'] = dict(
-                method='numerical approximation',
-                significant_digits=digits,
-                value=str(N(value, digits)),
-            )
-        return result
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def collect(
-    module: Module,
-    frame: dict[str, Any] | None,
-) -> ProbabilityData:
-    """
-    Compile probability declarations and their supporting frame.
-
-    Parameters
-    ----------
-    module : Module
-        Module whose declarations are in scope.
-    frame : dict
-        Worlds, accessibility relations, and local assertions.
-
-    Returns
-    -------
-    dict
-        Distributions, declarations, and probability results.
-    """
-    blocks = module.graph_blocks
-    data: ProbabilityData = dict(
-        weights={},
-        variables={},
-        bayesian={},
-        evaluations={},
-    )
-    if 'worlds' in blocks:
-        block = blocks['worlds']
-        worlds = {name: row for name, _, row in block.mapping()}
-        weights = data['weights']
-        for name, world in worlds.items():
-            for field, value, row in world.mapping():
-                if field == 'weight':
-                    with row.locate_errors():
-                        weights[name] = str(number(value, True))
-        if weights:
-            for name, world in worlds.items():
-                world.check(
-                    name in weights,
-                    f'every world requires a weight: missing at {name}',
-                )
-            block.check(
-                frame is not None and weights.keys() == frame['worlds'].keys(),
-                'every world requires a weight',
-            )
-            total = sum(map(Fraction, weights.values()))
-            if total != 1:
-                block.fail(f'world weights must sum to 1, found {total}')
-    for section in ('random_variables', 'bayesian'):
-        if section not in blocks:
-            continue
-        for key, _, node in blocks[section].mapping():
-            node.check(re.fullmatch(ID, key), 'invalid model name')
-            if section == 'random_variables':
-                data['variables'][key] = distribution(node)
-            else:
-                data['bayesian'][key] = bayes(key, node)
-    if 'joint_distributions' in blocks:
-        from .information import collect as collect_joint
-
-        collect_joint(blocks['joint_distributions'], data)
-    if 'causal' in blocks:
-        from ..causal import collect as collect_causal
-
-        data['causal'] = collect_causal(blocks['causal'])
-    engine = Engine(data, frame)
-    if 'evaluate' in blocks:
-        for key, text, node in blocks['evaluate'].mapping():
-            if relevant(text):
-                with node.locate_errors():
-                    data['evaluations'][key] = engine.result(text)
-    data['proofs'] = []
-    for claim in module.probability_proofs:
-        with claim.locate_errors():
-            data['proofs'].append(engine.result(claim.text, True))
-    return data
-
-
-def engine(
-    schema: dict[str, Any],
-    scope: str,
-) -> Engine:
-    """
-    Select the probability engine for a schema scope.
-
-    Parameters
-    ----------
-    schema : dict
-        Linked declarations grouped by reasoning domain.
-    scope : str
-        Namespace or context that limits the operation.
-
-    Returns
-    -------
-    Engine
-        Calculator for the selected namespace.
-
-    Raises
-    ------
-    ValueError
-        If the namespace lacks a probability model.
-    """
-    data = schema.get('probability', {}).get(scope)
-    if data is None:
-        raise ValueError('no probability model in ' + scope)
-    return Engine(data, schema.get('modal', {}).get(scope))
 
 
 def select(

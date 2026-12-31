@@ -11,8 +11,8 @@ from unittest.mock import Mock, patch
 import pytest
 import z3  # type: ignore[import-untyped]
 
+from modellang_core.language.syntax import parse
 from modellang_core.logic.proofs.prover import Prover
-from modellang_core.syntax import parse
 
 # SECTION: TESTS
 

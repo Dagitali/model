@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.module_syntax import SECTION_LEVELS
+from modellang_core.language.module_syntax import SECTION_LEVELS
 from modellang_core.ontology import STD
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output

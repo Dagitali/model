@@ -7,7 +7,7 @@ Explain propositional consequences of checked axioms and exhibit countermodels.
 from collections.abc import Iterator
 from typing import Any
 
-from ..syntax import Facts
+from ..language.syntax import Facts
 from .truth_tables import DEFAULT_MAX_ROWS, assignments, compile_predicate
 
 # SECTION: TYPE ALIASES

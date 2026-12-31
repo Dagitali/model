@@ -75,27 +75,31 @@ above matches the generated implication with `?x` in place of `?shape`.  The sin
 the name `rectangle_is_square` and the observed support.  In the second revision, one of the two
 observed rectangles is a square.  Naming the same formula twice is an error.
 
-Each plan allows up to 500 distinct logical goals.  For example, 22 classes generate 462 ordered implications.  Naming one of those
-implications still leaves room for 38 additional goals.  Narrow the scope or select fewer kinds for
-larger ontologies.
+Each plan allows up to 500 distinct logical goals.  With implication alone, 22 classes generate 462
+ordered implications.  Naming one of those implications still leaves room for 38 additional goals.
+Narrow the scope or select fewer kinds for larger ontologies.
 
 ```sh
 uv run model discover examples/discovery/geometry.model --ask 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
 uv run model discover examples/discovery/relations.model --prove --json
 ```
 
-The English template accepts “between” or “among” and a list of local class names with optional
-regular plural endings.  It filters generated class candidates and invokes the prover.  Unknown and
-ambiguous names produce errors.  Use `--json` for structured output.  The Python equivalent is
+The English template accepts “between” or “among” and requires at least two distinct classes in the
+plan’s scope.  Names match without regard to case and may have an added `s` or `es`.  It checks only
+candidates whose class list is contained in the selection.  Unknown and ambiguous names produce
+errors.  Use `--json` for structured output.  The Python equivalent is
 `modellang_core.discover(source, question=question)`.  Without a question, proof checking defaults
 to off.  Pass `prove=True` to check all candidates in the plan.
 
 ## Read the Evidence
 
+The table describes logical goals.  For a polynomial linked to a recurrence, see
+[Sequence Discovery](#sequence-discovery).
+
 | Status | Meaning |
 | --- | --- |
 | PROPOSED | An unchecked candidate lacks full observational support or has no observations. |
-| SUPPORTED | All applicable observed cases match, or a sequence pattern fits every term. |
+| SUPPORTED | At least one case was observed and every observed case matches. |
 | REDUNDANT | A direct single-premise class implication is already present. |
 | PROVED | Adding the negated statement to consistent premises is unsatisfiable. |
 | REFUTED | Adding the statement itself to consistent premises is unsatisfiable. |
@@ -126,6 +130,14 @@ predict 36.  All three patterns remain SUPPORTED even with `--prove`.  Infinitel
 fit a finite prefix.  The [induction example] supplies a base case and recurrence for the same
 sequence.  Run `uv run model discover examples/induction/triangular.model --prove --explain` to see
 the polynomial proved by induction while the other two patterns remain SUPPORTED.
+
+The following recurrence fits the same seven terms but gives 756 at index 8, where the polynomial
+predicts 36.  MODEL reports REFUTED with this counterexample.  An open induction step alone leaves
+the result UNKNOWN.
+
+```sh
+uv run model refute examples/induction/divergent.model --explain
+```
 
 Provide at least two integers under each named sequence's `values`.  The optional
 `discover.sequences` mapping selects sequences and methods.  By default all three methods run.

@@ -95,6 +95,7 @@ GUIDES = (
     'docs/science/si.md',
     'docs/storage/README.md',
     'docs/tech/computer-science.md',
+    'docs/verification/README.md',
 )
 
 # Each fragment identifies a result, beyond a successful parse or exit.
@@ -103,11 +104,14 @@ EXAMPLES = {
     'algebra/divisibility': 'greatest_common_factor = 12',
     'algebra/induction': 'PROVED theorem ConsecutiveIntegers.even_product',
     'algebra/polynomials': 'zeros = {2, 3}',
+    'discovery/relations': 'Connections | 5 facts, 2 rules, 7 inferred',
     'induction/trees': 'PROVED leaf_count [structural induction]',
     'induction/triangular': 'PROVED triangular_formula [mathematical induction]',
     'logic/modus-tollens': 'PROVED theorem ModusTollens.conclusion',
     'logic/propositions': 'PROVED theorem ModusPonens.conclusion',
     'math/category': 'PROVED goal Diagrams.Chain is a StdCategory.VerifiedCategory',
+    'proofs/deductions': 'PROVED theorem Deductions.both',
+    'proofs/squares': 'PROVED theorem Shapes.square_is_quadrilateral',
     'sciences/astronomy': 'PROVED goal SolarSystem.Sun is a StdAstronomy.Star',
     'sciences/biology': 'PROVED goal CatAnatomy.Luna is a StdBiology.Vertebrate',
     'sciences/chemistry': 'ChemistryLesson.Water is a StdChemistry.ChemicalSubstance',

@@ -75,7 +75,9 @@ def check_domain_inventory(
             # Qualify nested labels so sibling packages can reuse filenames.
             key = (
                 f'{domain}.{name}'
-                if len(relative.parts) > 1 or domain in {'natural_language', 'storage'}
+                if len(relative.parts) > 1
+                or domain
+                in {'discovery', 'natural_language', 'storage', 'verification'}
                 else name
             )
             links.append(f'[{name}][{key}]' if key != name else f'[{name}]')

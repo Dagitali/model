@@ -245,7 +245,7 @@ for source in sys.argv[1:]:
         assert 'modellang_core.discovery' not in sys.modules
 
 from modellang_core.storage.database import Database
-from modellang_core.discovery import analyze
+from modellang_core.discovery.analysis import analyze
 
 assert model.Database is Database
 assert model.discover is analyze

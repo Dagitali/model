@@ -116,7 +116,7 @@ for module in (modellang_core, v1):
             run('uv', 'pip', 'install', '--python', python, package.resolve())
             run('uv', 'pip', 'check', '--python', python)
             try:
-                run(python, '-I', client, version, public)
+                run(python, '-I', client, version, public, cli.resolve())
             except subprocess.CalledProcessError as error:
                 raise ValueError(f'{package.name}: installed client failed') from error
             installed = subprocess.check_output(
@@ -141,6 +141,9 @@ for module in (modellang_core, v1):
             run(cli, 'dictionary', '--define', 'StdGeometry.Square', '--json')
             # Exercise the installed resolver and bundled ontology paths.
             project = root / 'lesson'
+            for stem in ('squares', 'deductions'):
+                proof = root / 'examples' / 'proofs' / f'{stem}.modelproof'
+                run(cli, 'verify', proof, '--against', proof.with_suffix('.model'))
             run(cli, 'init', project)
             (project / 'src/main.model').write_bytes(
                 (root / 'examples/sciences/chemistry.model').read_bytes(),

@@ -25,8 +25,10 @@ CLIENTS = {
     '__main__',
     'dbcli',
     'analogy_cli',
+    'discovery_cli',
     'document_cli',
     'search_cli',
+    'verification_cli',
     'editor',
     'interactive',
     'v1',
@@ -40,7 +42,17 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'documents', 'editor', 'interop', 'ontology', 'storage')
+SERVICES = (
+    'discovery',
+    'distribution',
+    'documents',
+    'editor',
+    'interop',
+    'language',
+    'ontology',
+    'storage',
+    'verification',
+)
 DOMAINS = {
     'analogy': {
         'mapping': 'bind',
@@ -48,6 +60,12 @@ DOMAINS = {
         'theory': 'Theory',
         'transfer': 'transfer_analogy',
         'verification': 'verify_analogy',
+    },
+    'discovery': {
+        'analysis': 'analyze',
+        'conjectures': 'prepare',
+        'observations': 'summarize',
+        'verification': 'check_goal',
     },
     'distribution': {
         'packages': 'Project',
@@ -71,6 +89,7 @@ DOMAINS = {
     'interactive': {
         'construct': 'ProofSession',
         'discourse': 'Context',
+        'explorer': 'explore',
         'repl': 'Repl',
         'repl_help': 'lookup',
     },
@@ -80,6 +99,15 @@ DOMAINS = {
         'lean': 'export_lean',
         'toon': 'from_toon',
     },
+    'language': {
+        'declarations': 'Module',
+        'loading': 'load',
+        'module_syntax': 'split',
+        'resolution': 'link',
+        'source': 'tree',
+        'syntax': 'parse',
+        'validation': 'prepare',
+    },
     'logic': {
         'arguments': 'explain_arguments',
         'contexts': 'evaluate',
@@ -88,9 +116,12 @@ DOMAINS = {
         'fuzzy': 'grade',
         'horn': 'close',
         'inference': 'extend',
+        'learning': 'propose',
         'modal': 'Checker',
         'proofs': None,
         'revision': 'Snapshot',
+        'spatial': 'check',
+        'temporal': 'day',
         'truth_tables': 'truth_table',
     },
     'logic.proofs': {
@@ -102,6 +133,7 @@ DOMAINS = {
     'math': {
         'algebra': 'polynomial',
         'category': 'check_table',
+        'causal': 'evaluate',
         'expressions': 'Expression',
         'induction': 'collect',
         'information': 'entropy',
@@ -127,6 +159,7 @@ DOMAINS = {
         'translation': 'compile_text',
     },
     'ontology': {
+        'concepts': 'definition',
         'identity': 'align',
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
@@ -138,6 +171,7 @@ DOMAINS = {
         'geology': 'KINDS',
         'meteorology': 'Reading',
         'physics': 'Quantity',
+        'si': 'convert',
     },
     'storage': {
         'benchmark': 'measure',
@@ -148,6 +182,12 @@ DOMAINS = {
         'revision': 'RevisionStore',
     },
     'tech': {'computer_science': 'search'},
+    'verification': {
+        'certificates': 'certificate',
+        'deduction': 'deduction_payload',
+        'horn': 'derive',
+        'serialization': 'output',
+    },
 }
 type ImportSite = ast.Import | ast.ImportFrom | ast.Call
 type Graph = dict[str, set[str]]
@@ -228,10 +268,39 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
+    discovery = {
+        name
+        for name in modules
+        if name == f'{root.name}.discovery'
+        or name.startswith(f'{root.name}.discovery.')
+    }
+    lower_layers = {
+        'discovery',
+        'language',
+        'logic',
+        'math',
+        'numeric_syntax',
+        'ontology',
+        'science',
+        'tech',
+        'verification',
+    }
+    parsers_and_engines = (
+        name
+        for name in sorted(modules)
+        if name.removeprefix(root.name + '.').partition('.')[0] in lower_layers
+    )
+    orchestration = {f'{root.name}.{name}' for name in ('routing', 'reasoning')}
+    for route in dependency_paths(graph, parsers_and_engines):
+        if route[-1] in orchestration:
+            raise AssertionError(
+                'Parser or engine imports orchestration: ' + ' -> '.join(route),
+            )
+
     # The syntax reader can reach package commands through the shared linker.
     # Stop there when following back edges from lower-level package services.
     package_services = graph.copy()
-    package_services.pop(f'{root.name}.module_syntax', None)
+    package_services.pop(f'{root.name}.language.module_syntax', None)
     for source, forbidden in (
         (
             'documents.citation',
@@ -243,13 +312,18 @@ def check_boundaries(root: Path) -> None:
         ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
+        ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
+        (
+            'science.si',
+            {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
+        ),
+        ('verification.certificates', {'verification.serialization'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
             'storage.revision',
             {'storage.database', 'storage.migration', 'storage.query'},
         ),
         ('storage.migration', {'storage.database'}),
-        ('discovery', {'storage.query', 'storage.database'}),
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
         ('distribution.trust', {'distribution.packages'}),
@@ -273,6 +347,34 @@ def check_boundaries(root: Path) -> None:
                 raise AssertionError(
                     'Reversed service dependency: ' + ' -> '.join(route),
                 )
+
+    # Proof builders consume parsed inputs. Only assembly needs provenance,
+    # and only the command adapter writes artifacts.
+    for leaf in ('horn', 'deduction', 'serialization'):
+        origin = f'{root.name}.verification.{leaf}'
+        for route in dependency_paths(graph, [origin]):
+            target = route[-1].removeprefix(root.name + '.')
+            if target == 'provenance' or (
+                route[-1] != origin
+                and target.startswith(
+                    (
+                        'verification.',
+                        'language.',
+                        'logic.proofs.',
+                        'discovery.',
+                        'storage.',
+                    ),
+                )
+            ):
+                raise AssertionError(
+                    'Reversed service dependency: ' + ' -> '.join(route),
+                )
+
+    for route in dependency_paths(graph, sorted(discovery)):
+        if route[-1].startswith(f'{root.name}.storage.'):
+            raise AssertionError(
+                'Reversed service dependency: ' + ' -> '.join(route),
+            )
 
     engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
     reasoning_packages = DOMAINS.keys() - CLIENTS
@@ -298,15 +400,15 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{root.name}.science.biology':
             raise AssertionError('Horn imports biology: ' + ' -> '.join(route))
 
-    syntax = f'{root.name}.source_syntax'
+    syntax = f'{root.name}.language.source'
     readers = (
         f'{root.name}.{module}'
         for module in (
             'analogy.verification',
-            'discovery',
+            'discovery.conjectures',
             'logic.modal',
             'math.probability',
-            'temporal',
+            'logic.temporal',
             'natural_language.time',
         )
     )
@@ -325,9 +427,9 @@ def check_boundaries(root: Path) -> None:
             )
 
     recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
-    consumers = {
-        f'{root.name}.{name}'
-        for name in ('storage.database', 'discovery', 'storage.query')
+    consumers = discovery | {
+        f'{root.name}.storage.database',
+        f'{root.name}.storage.query',
     }
     for route in dependency_paths(graph, recurrence):
         if route[-1] in consumers:
@@ -362,8 +464,49 @@ def check_boundaries(root: Path) -> None:
     # Linking coordinates claims and calculations. Follow deferred imports
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
-    engine_graph.pop(f'{root.name}.modules', None)
-    for engine in ('concepts', 'logic.modal', 'math.probability', 'temporal'):
+    engine_graph.pop(f'{root.name}.language.resolution', None)
+
+    # Planning, observation, and goal checks meet only in analysis.
+    # A candidate verdict does not require a portable certificate.
+    for route in dependency_paths(engine_graph, sorted(discovery)):
+        if route[-1].startswith(f'{root.name}.verification.'):
+            raise AssertionError(
+                'Discovery imports certificates: ' + ' -> '.join(route),
+            )
+
+    for leaf in ('conjectures', 'observations', 'verification'):
+        origin = f'{root.name}.discovery.{leaf}'
+        for route in dependency_paths(engine_graph, [origin]):
+            if route[-1] in discovery and route[-1] not in {
+                origin,
+                f'{root.name}.discovery',
+            }:
+                raise AssertionError(
+                    'Reversed service dependency: ' + ' -> '.join(route),
+                )
+
+    for route in dependency_paths(engine_graph, [f'{root.name}.storage.query']):
+        if route[-1] in discovery:
+            raise AssertionError('Query imports discovery: ' + ' -> '.join(route))
+
+    learning = {f'{root.name}.logic.learning'}
+    for origins, forbidden_modules in ((learning, discovery), (discovery, learning)):
+        for route in dependency_paths(engine_graph, sorted(origins)):
+            if route[-1] in forbidden_modules:
+                raise AssertionError(
+                    'Learning and discovery coupled: ' + ' -> '.join(route),
+                )
+
+    for engine in (
+        'ontology.concepts',
+        'logic.learning',
+        'logic.spatial',
+        'math.causal',
+        'science.si',
+        'logic.modal',
+        'math.probability',
+        'logic.temporal',
+    ):
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
                 raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
@@ -406,13 +549,16 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{proofs}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
-    # Also reject deferred and type-only cycles among proof implementations.
-    proof_modules = {
-        name for name in internal if name == proofs or name.startswith(proofs + '.')
-    }
+    # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
-    for name in proof_modules:
-        eager[name].update(graph[name] & proof_modules)
+    for package in (proofs, f'{root.name}.discovery', f'{root.name}.verification'):
+        members = {
+            name
+            for name in modules
+            if name == package or name.startswith(package + '.')
+        }
+        for name in members:
+            eager[name].update(graph[name] & members)
     try:
         TopologicalSorter(
             {name: sorted(deps) for name, deps in eager.items()},
@@ -595,10 +741,10 @@ class TestArchitecture:
             encoding='utf-8',
         )
         (package / 'physics.py').write_text(
-            'from ..si import Quantity',
+            'from .si import Quantity',
             encoding='utf-8',
         )
-        (root / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
+        (package / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
         check_boundaries(root)
 
     @pytest.mark.parametrize('service', SERVICES)
@@ -697,13 +843,24 @@ class TestArchitecture:
             'natural_language.probability': [Path('probability_language')],
             'natural_language.time': [Path('time_language')],
             'natural_language.semantics': [Path('semantics')],
-            'natural_language.translation': [Path('language')],
+            'language.source': [Path('source_syntax')],
+            'language.loading': [Path('module_loading')],
+            'language.resolution': [Path('modules')],
             'math.expressions': [Path('mathematics')],
         }.get(qualified, [])
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified not in {'distribution.storage', 'logic.proofs'}
+            and qualified
+            not in {
+                'analogy.verification',
+                'discovery.verification',
+                'distribution.storage',
+                'logic.proofs',
+                'language.source',
+                'language.loading',
+                'language.resolution',
+            }
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -713,8 +870,8 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified == 'editor':
-                assert not (root / f'test_{prefix}_editor.py').exists()
+            if qualified in ('discovery', 'editor', 'language'):
+                assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
                 assert not suite.exists(), suite
@@ -723,7 +880,7 @@ class TestArchitecture:
             if layer == 'integration' and (
                 (package and qualified != 'math.expressions')
                 or qualified == 'math.algebra'
-                or domain == 'math.expressions'
+                or domain in ('math.expressions', 'language')
             ):
                 continue
             suite = root / relative.with_name(f'test_{prefix}_{module}.py')
@@ -736,6 +893,58 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'math/causal': 'from ..helper import compute',
+                    'helper': 'def compute():\n    from .routing import Request',
+                    'routing': '',
+                },
+                'Parser or engine imports orchestration: modellang_core.math.causal -> '
+                'modellang_core.helper -> modellang_core.routing',
+            ),
+            (
+                {
+                    'discovery/verification': 'from ..verification.certificates import pack',
+                    'verification/certificates': '',
+                },
+                'Discovery imports certificates: modellang_core.discovery.verification -> '
+                'modellang_core.verification.certificates',
+            ),
+            (
+                {
+                    'science/si': 'from .helper import unit',
+                    'science/helper': 'def unit():\n    from .physics import Quantity',
+                    'science/physics': '',
+                },
+                'Reversed service dependency: modellang_core.science.si -> '
+                'modellang_core.science.helper -> modellang_core.science.physics',
+            ),
+            (
+                {
+                    'discovery/conjectures': 'from ..helper import plan',
+                    'helper': 'def plan():\n    from .discovery.analysis import analyze',
+                    'discovery/analysis': '',
+                },
+                'Reversed service dependency: modellang_core.discovery.conjectures -> '
+                'modellang_core.helper -> modellang_core.discovery.analysis',
+            ),
+            (
+                {
+                    'verification/deduction': 'from ..helper import proof',
+                    'helper': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from .language.syntax import Facts',
+                    'language/syntax': '',
+                },
+                'Reversed service dependency: modellang_core.verification.deduction -> '
+                'modellang_core.helper -> modellang_core.language.syntax',
+            ),
+            (
+                {
+                    'verification/serialization': 'from .certificates import pack',
+                    'verification/certificates': '',
+                },
+                'Reversed service dependency: modellang_core.verification.serialization -> '
+                'modellang_core.verification.certificates',
+            ),
             (
                 {
                     'analogy/__init__': '',
@@ -774,11 +983,20 @@ class TestArchitecture:
             ),
             (
                 {
+                    'storage/query': 'from ..discovery.analysis import discover',
+                    'discovery/analysis': '',
+                },
+                'Query imports discovery: modellang_core.storage.query -> '
+                'modellang_core.discovery.analysis',
+            ),
+            (
+                {
                     'storage/__init__': '',
-                    'discovery': 'def select():\n    from .storage.query import row_limit',
+                    'discovery/__init__': '',
+                    'discovery/analysis': 'def select():\n    from ..storage.query import row_limit',
                     'storage/query': '',
                 },
-                'Reversed service dependency: modellang_core.discovery -> '
+                'Reversed service dependency: modellang_core.discovery.analysis -> '
                 'modellang_core.storage.query',
             ),
             (
@@ -862,6 +1080,14 @@ class TestArchitecture:
             ),
             (
                 {
+                    'ontology/concepts': 'def check():\n    from ..natural_language.concepts import encode',
+                    'natural_language/concepts': '',
+                },
+                'Engine imports adapter: modellang_core.ontology.concepts -> '
+                'modellang_core.natural_language.concepts',
+            ),
+            (
+                {
                     'math/probability': 'def collect():\n    from ..natural_language.probability import encode',
                     'natural_language/probability': '',
                 },
@@ -932,13 +1158,31 @@ class TestArchitecture:
             ),
             (
                 {
+                    'logic/learning': 'from .helper import suggest',
+                    'logic/helper': 'def suggest():\n    from ..discovery.analysis import analyze',
+                    'discovery/analysis': '',
+                },
+                'Learning and discovery coupled: modellang_core.logic.learning -> '
+                'modellang_core.logic.helper -> modellang_core.discovery.analysis',
+            ),
+            (
+                {
+                    'discovery/__init__': '',
+                    'discovery/analysis': 'from ..logic.learning import propose',
+                    'logic/learning': '',
+                },
+                'Learning and discovery coupled: modellang_core.discovery.analysis -> '
+                'modellang_core.logic.learning',
+            ),
+            (
+                {
                     'math/__init__': '',
                     'math/induction': 'from .helper import fit',
-                    'math/helper': 'def fit():\n    from ..discovery import prepare',
-                    'discovery': '',
+                    'math/helper': 'def fit():\n    from ..discovery.conjectures import prepare',
+                    'discovery/conjectures': '',
                 },
                 'Recurrence imports consumer: modellang_core.math.induction -> '
-                'modellang_core.math.helper -> modellang_core.discovery',
+                'modellang_core.math.helper -> modellang_core.discovery.conjectures',
             ),
             (
                 {
@@ -968,11 +1212,21 @@ class TestArchitecture:
             ),
             (
                 {
-                    'source_syntax': 'from .logic.horn import parse_atom',
+                    'math/probability': 'from ..helper import calls',
+                    'helper': 'def calls():\n    from .routing import Request',
+                    'routing': '',
+                },
+                'Parser or engine imports orchestration: modellang_core.math.probability -> '
+                'modellang_core.helper -> modellang_core.routing',
+            ),
+            (
+                {
+                    'language/__init__': '',
+                    'language/source': 'from ..logic.horn import parse_atom',
                     'logic/__init__': '',
                     'logic/horn': '',
                 },
-                'Source parsing loads proof engine: modellang_core.source_syntax -> '
+                'Source parsing loads proof engine: modellang_core.language.source -> '
                 'modellang_core.logic.horn',
             ),
             (
@@ -1101,10 +1355,17 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'causal-routing',
+            'discovery-certificate',
+            'si-physics',
+            'conjectures-analysis',
+            'deduction-parser',
+            'serialization-assembly',
             'analogy-verification-transfer',
             'document-terminal',
             'lean-rdf',
             'migration-database',
+            'query-discovery',
             'discovery-query',
             'resolver-command',
             'standard-vocabulary',
@@ -1115,6 +1376,7 @@ class TestArchitecture:
             'cycle',
             'indirect-editor',
             'indirect-frame-evaluator',
+            'deferred-concepts-adapter',
             'deferred-probability-adapter',
             'indirect-modal-adapter',
             'indirect-proof-search',
@@ -1122,10 +1384,13 @@ class TestArchitecture:
             'proof-sdk-client',
             'indirect-symbolic-prover',
             'indirect-solver-prover',
+            'indirect-learning-discovery',
+            'discovery-learning',
             'indirect-induction-discovery',
             'sequence-database',
             'induction-query',
             'list-reader-contexts',
+            'engine-routing',
             'source-syntax-horn',
             'indirect-horn-biology',
             'indirect-search-output',

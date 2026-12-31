@@ -84,7 +84,7 @@ def build_document(
     ValueError
         If the decisions do not match the document or policy.
     """
-    from ..validation import checked
+    from ..language.validation import checked
 
     report = _analyze(path)
     rows, held = select_rows(report, review, strict)
@@ -114,7 +114,7 @@ def review_document(
     ValueError
         If the document format is unsupported.
     """
-    from ..validation import checked
+    from ..language.validation import checked
 
     report = _analyze(path)
     report['summary'] = dict(Counter(row['decision'] for row in report['sentences']))

@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.module_loading import load
+from modellang_core.language.loading import load
 from modellang_core.ontology import STD
 from modellang_core.ontology.standard_library import (
     STANDARD_LEVELS,

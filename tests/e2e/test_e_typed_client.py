@@ -17,19 +17,31 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from modellang_core import (
+    Database,
     ProofSession,
     Repl,
     close,
     compile_passage,
+    decode_concepts,
     decode_modal,
+    discover,
+    dump_ir,
+    encode_concepts,
     encode_modal,
+    explore,
+    explorer_html,
+    parse,
     search_proofs,
+    serialize,
     v1,
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.discovery.analysis import analyze
 from modellang_core.editor.server import Server
-from modellang_core.interactive import construct, repl
+from modellang_core.interactive import construct, explorer, repl
+from modellang_core.language import syntax
+from modellang_core.language.validation import checked_file
 from modellang_core.logic import (
     arguments,
     contexts,
@@ -38,8 +50,11 @@ from modellang_core.logic import (
     fuzzy,
     horn,
     inference,
+    learning,
     modal,
     revision,
+    spatial,
+    temporal,
     truth_tables,
 )
 from modellang_core.logic.proofs import (
@@ -54,6 +69,7 @@ from modellang_core.logic.truth_tables import truth_table
 from modellang_core.math import (
     algebra,
     category,
+    causal,
     expressions,
     induction,
     information,
@@ -71,7 +87,7 @@ from modellang_core.math.expressions import (
 )
 from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
-from modellang_core.ontology import standard_library
+from modellang_core.ontology import DEFAULT_VOCABULARY, STD, concepts, standard_library
 from modellang_core.science import (
     astronomy,
     biology,
@@ -79,36 +95,57 @@ from modellang_core.science import (
     geology,
     meteorology,
     physics,
+    si,
 )
 from modellang_core.science.physics import Quantity
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
+from modellang_core.verification.certificates import certificate as assemble
 
 # SECTION: TESTS
 
 
 assert version('modellang-core') == sys.argv[1]
-response = Server(lambda _: None).handle('initialize', {})
+server = Server(lambda _: None)
+response = server.handle('initialize', {})
 assert isinstance(response, dict)
 assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
-assert (package / 'py.typed').is_file()
+for resource in ('py.typed', 'elements.csv', 'explorer.html', 'vocabulary.model'):
+    assert (package / resource).is_file(), resource
+assert STD == package / 'stdlib'
+assert DEFAULT_VOCABULARY == package / 'vocabulary.model'
+assert parse is v1.parse is syntax.parse
+assert serialize is v1.serialize is syntax.serialize
+assert dump_ir is v1.dump_ir is syntax.dump_ir
+assert explore is explorer.explore and explorer_html is explorer.explorer_html
 assert Repl is repl.Repl
 assert ProofSession is construct.ProofSession
+assert discover is analyze
+relations = Path('examples/discovery/relations.model').read_text(encoding='utf8')
+candidates = discover(relations, prove=True)
+assert [row['status'] for row in candidates] == ['PROVED', 'PROVED']
+with Database(':memory:') as db:
+    db.load(relations)
+    assert db.query('DISCOVER ALL FROM Connections')['rows'] == json.loads(
+        json.dumps(candidates),
+    )
 assert compile_passage is passages.compile_passage
 passage = compile_passage('All mice are small. Jerry is a mouse. Is Jerry small?')
 assert isinstance(passage['model'], str)
 assert 'Jerry instance_of Small' in passage['model']
-assert lexicon.DEFAULT == package / 'vocabulary.model'
+assert lexicon.DEFAULT == DEFAULT_VOCABULARY
 assert translation.compare('S is a square.', 'S es un cuadrado.', to='es')['equivalent']
-(square,) = standard_library.search('StdGeometry.Square', define=True)
-geometry = package / 'stdlib' / 'geometry.model'
-assert Path(square.path) == geometry
-assert (
-    geometry.read_text(encoding='utf8').splitlines()[square.line - 1]
-    == square.declaration
-)
+for term, filename in (
+    ('StdGeometry.Square', 'geometry.model'),
+    ('StdSI.Meter', 'si.model'),
+):
+    (definition,) = standard_library.search(term, define=True)
+    declaration_file = STD / filename
+    assert Path(definition.path) == declaration_file
+    lines = declaration_file.read_text(encoding='utf8').splitlines()
+    assert lines[definition.line - 1] == definition.declaration
 ambiguous = subprocess.run(
     [sys.executable, '-I', '-m', 'modellang_core', 'dictionary', '--define', 'square'],
     capture_output=True,
@@ -141,8 +178,13 @@ assert search is computer_science.search
 for domain in (
     'astronomy',
     'biology',
+    'causal',
+    'certificates',
+    'si',
     'chemistry',
     'computer_science',
+    'concepts',
+    'explorer',
     'geology',
     'meteorology',
     'physics',
@@ -152,6 +194,9 @@ for domain in (
     'integers',
     'probability',
     'revision',
+    'learning',
+    'spatial',
+    'temporal',
     'sequences',
     'symbolic',
     'category',
@@ -189,7 +234,16 @@ for standard in (
 
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
-assert callable(revision.Snapshot)
+assert callable(concepts.definition) and callable(concepts.exclusions)
+assert callable(concepts.signatures)
+assert 'Every Square is a Rectangle.' in decode_concepts(
+    encode_concepts('Every Square is a Rectangle.'),
+)
+assert callable(causal.evaluate)
+assert si.convert('1', 'km', 'm') == 1000
+assert callable(revision.Snapshot) and callable(learning.propose)
+assert callable(spatial.check)
+assert temporal.iso(temporal.day('2024-02-29')) == '2024-02-29'
 assert callable(information.entropy) and callable(probability.Engine)
 assert callable(induction.collect) and callable(integers.compute)
 assert callable(sequences.patterns) and callable(symbolic.formula)
@@ -201,6 +255,33 @@ assert v1.API_VERSION == 1
 propositions = Path('examples/logic/propositions.model')
 assert v1.ask('P and Q', file=propositions)['status'] == 'PROVED'
 assert v1.ask('P xor Q', file=propositions)['status'] == 'DISPROVED'
+
+# Render the same graph through all installed clients outside the checkout.
+cli = Path(sys.argv[3])
+report = subprocess.check_output(
+    [cli, 'discover', 'examples/discovery/relations.model', '--prove', '--json'],
+    encoding='utf8',
+)
+assert json.loads(report) == json.loads(json.dumps(candidates))
+html = explorer_html(explore(propositions))
+assert 'ModusPonens' in html and '/*DATA*/' not in html
+output = subprocess.check_output([cli, 'explore', propositions], encoding='utf-8')
+assert output == html + '\n'
+subprocess.run(
+    [cli, 'repl', propositions],
+    input=':graph shell.html\n:quit\n',
+    encoding='utf-8',
+    check=True,
+)
+assert Path('shell.html').read_text(encoding='utf-8') == html
+
+# The editor preview must reflect unsaved changes.
+document = {'uri': propositions.resolve().as_uri(), 'version': 1}
+buffer = propositions.read_text(encoding='utf-8').replace('ModusPonens', 'PreviewOnly')
+server.handle('textDocument/didOpen', {'textDocument': {**document, 'text': buffer}})
+preview = server.handle('model/graph', {'textDocument': document})
+assert preview == explorer_html(explore(propositions, source=buffer))
+assert isinstance(preview, str) and 'PreviewOnly' in preview and preview != html
 
 lesson = v1.check(file=Path('examples/sciences/chemistry.model'))
 assert lesson['valid'] and lesson['ontology'] == 'ChemistryLesson'
@@ -214,10 +295,20 @@ assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
 
 # Replay the installed file without site packages or checkout imports.
+proofs = Path('examples/proofs')
+required = {
+    proofs / 'squares.modelproof': 'MODEL-Horn/1',
+    proofs / 'deductions.modelproof': 'MODEL-Deduction/1',
+}
 certificates = sorted(Path('examples').rglob('*.modelproof'))
-assert certificates
+assert required.keys() <= set(certificates), required.keys() - set(certificates)
 for certificate in certificates:
-    claims = json.loads(certificate.read_text(encoding='utf-8'))['payload']['claims']
+    document = json.loads(certificate.read_bytes())
+    if certificate in required:
+        assert document['format'] == required[certificate], certificate
+        program = checked_file(certificate.with_suffix('.model'))
+        assert assemble(program) == document, certificate
+    claims = document['payload']['claims']
     replay = subprocess.check_output(
         [sys.executable, '-IS', package / 'kernel.py', certificate],
         text=True,

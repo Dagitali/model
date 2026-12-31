@@ -22,10 +22,10 @@ from pathlib import Path
 from typing import Any, Self
 
 from ..kernel import require
+from ..language.syntax import Facts, tree
+from ..language.validation import checked
 from ..lexical import ID
 from ..parsing import ExpressionParser
-from ..syntax import Facts, tree
-from ..validation import checked
 
 # SECTION: CONSTANTS
 

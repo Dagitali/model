@@ -12,106 +12,9 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
-from ..learning import assumptions, labeled_assumptions
-from ..syntax import compact, tree
+from ..language.syntax import compact, tree
 from .horn import Atom, Program, Proof, close, counterexample, verdict
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def without(
-    source: str,
-    number: str,
-) -> str:
-    """
-    Remove a marked premise while reserving its assumption number.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-    number : str
-        Identifier of the assumption to inspect.
-
-    Returns
-    -------
-    str
-        Source with the selected premise removed.
-
-    Raises
-    ------
-    ValueError
-        If the number does not identify a marked premise.
-    """
-    rows = source.splitlines(keepends=True)
-    hits = [i for i, n, _ in assumptions(source) if n == number]
-    require(
-        len(hits) == 1,
-        'Expected one approved premise. Use :assumptions for the current numbers.',
-    )
-    line = hits[0]
-    for section in tree(source).children:
-        if section.text not in ('rules:', 'facts:'):
-            continue
-        for node in section.children:
-            if node.line != line:
-                continue
-            require(
-                not node.children,
-                'Only single-line approved premises can be retracted.',
-            )
-            if len(section.children) == 1:
-                rows[section.line - 1] = ''
-            rows[line - 1] = f'# MODEL retracted {number}\n'
-            return ''.join(rows)
-    raise ValueError('Expected a marked premise in facts or rules.')
-
-
-def affected(
-    program: Program,
-    number: str,
-) -> set[Atom]:
-    """
-    Trace ground consequences reachable from the selected assumption.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    number : str
-        Identifier of the assumption to inspect.
-
-    Returns
-    -------
-    set
-        Atoms affected by the assumption.
-    """
-    _, facts, rules, _ = program
-    prefix = getattr(facts, 'schema', {}).get('namespace', '')
-    source = getattr(facts, 'original', '')
-    label = next(
-        key for _, n, _, key in labeled_assumptions(source, prefix) if n == number
-    )
-    touched = {atom for atom, origin in facts.items() if origin == label}
-    _, index = close(facts, rules)
-    edges: defaultdict[Atom, set[Atom]] = defaultdict(set)
-    for rule in rules:
-        for result, parents in rule.conclusions(index):
-            if rule.name == label:
-                touched.add(result)
-            for parent in parents:
-                edges[parent].add(result)
-    pending = list(touched)
-    while pending:
-        for child in edges.get(pending.pop(), ()):
-            if child not in touched:
-                touched.add(child)
-                pending.append(child)
-    return touched
-
-
-# !SECTION
-
+from .learning import assumptions, labeled_assumptions
 
 # SECTION: DATA CLASSES
 
@@ -223,7 +126,50 @@ class Snapshot:
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: FUNCTIONS
+
+
+def affected(
+    program: Program,
+    number: str,
+) -> set[Atom]:
+    """
+    Trace ground consequences reachable from the selected assumption.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    number : str
+        Identifier of the assumption to inspect.
+
+    Returns
+    -------
+    set
+        Atoms affected by the assumption.
+    """
+    _, facts, rules, _ = program
+    prefix = getattr(facts, 'schema', {}).get('namespace', '')
+    source = getattr(facts, 'original', '')
+    label = next(
+        key for _, n, _, key in labeled_assumptions(source, prefix) if n == number
+    )
+    touched = {atom for atom, origin in facts.items() if origin == label}
+    _, index = close(facts, rules)
+    edges: defaultdict[Atom, set[Atom]] = defaultdict(set)
+    for rule in rules:
+        for result, parents in rule.conclusions(index):
+            if rule.name == label:
+                touched.add(result)
+            for parent in parents:
+                edges[parent].add(result)
+    pending = list(touched)
+    while pending:
+        for child in edges.get(pending.pop(), ()):
+            if child not in touched:
+                touched.add(child)
+                pending.append(child)
+    return touched
 
 
 def conflict_report(
@@ -251,7 +197,7 @@ def conflict_report(
     str
         Explanation of candidate retractions.
     """
-    from ..validation import checked
+    from ..language.validation import checked
 
     lines = ['Rejected edit · ' + str(error)]
     current = {(n, body) for _, n, body in assumptions(active)}
@@ -267,6 +213,54 @@ def conflict_report(
             f'Removing assumption {number} would allow this edit. Preview with :impact {number}.',
         )
     return '\n'.join(lines)
+
+
+def without(
+    source: str,
+    number: str,
+) -> str:
+    """
+    Remove a marked premise while reserving its assumption number.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    number : str
+        Identifier of the assumption to inspect.
+
+    Returns
+    -------
+    str
+        Source with the selected premise removed.
+
+    Raises
+    ------
+    ValueError
+        If the number does not identify a marked premise.
+    """
+    rows = source.splitlines(keepends=True)
+    hits = [i for i, n, _ in assumptions(source) if n == number]
+    require(
+        len(hits) == 1,
+        'Expected one approved premise. Use :assumptions for the current numbers.',
+    )
+    line = hits[0]
+    for section in tree(source).children:
+        if section.text not in ('rules:', 'facts:'):
+            continue
+        for node in section.children:
+            if node.line != line:
+                continue
+            require(
+                not node.children,
+                'Only single-line approved premises can be retracted.',
+            )
+            if len(section.children) == 1:
+                rows[section.line - 1] = ''
+            rows[line - 1] = f'# MODEL retracted {number}\n'
+            return ''.join(rows)
+    raise ValueError('Expected a marked premise in facts or rules.')
 
 
 # !SECTION

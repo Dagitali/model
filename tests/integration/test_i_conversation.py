@@ -101,7 +101,10 @@ axioms:
         """Explain a replayed derivation."""
         self.send(*SQUARES)
         before = self.shell.source
-        with patch('modellang_core.certificates.replay', wraps=replay) as checker:
+        with patch(
+            'modellang_core.verification.certificates.replay',
+            wraps=replay,
+        ) as checker:
             result = self.send('Is Tile a quadrilateral?')
             checker.assert_called_once()
         assert 'PROVED' in result

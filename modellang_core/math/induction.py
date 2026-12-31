@@ -20,7 +20,7 @@ from .sequences import SequenceConfig, fit_polynomial
 if TYPE_CHECKING:
     import sympy as sp  # type: ignore[import-untyped]
 
-# SECTION: TYPES
+# SECTION: TYPE ALIASES
 
 
 type _Fields = dict[str, str | _Node]
@@ -29,7 +29,7 @@ type _Fields = dict[str, str | _Node]
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: PROTECTED CLASSES
 
 
 class _Node(Protocol):
@@ -60,32 +60,6 @@ class _Structure(NamedTuple):
 # SECTION: FUNCTIONS
 
 
-def scalar(
-    value: str | _Node,
-) -> str:
-    """
-    Require an inline value.
-
-    Parameters
-    ----------
-    value : str or Node
-        Inline text or a nested declaration.
-
-    Returns
-    -------
-    str
-        Value without a nested declaration.
-
-    Raises
-    ------
-    ValueError
-        If the value is a nested block.
-    """
-    if not isinstance(value, str):
-        raise ValueError('expected an inline expression')
-    return value
-
-
 def block(
     value: str | _Node,
 ) -> _Fields:
@@ -110,6 +84,183 @@ def block(
     if isinstance(value, str):
         raise ValueError('expected an indented block')
     return {key: text or node for key, text, node in value.mapping()}
+
+
+def case(
+    label: str,
+    zero: bool,
+    detail: str,
+) -> dict[str, Any]:
+    """
+    Record the outcome and evidence for one induction case.
+
+    Parameters
+    ----------
+    label : str
+        Name used to identify the statement in reports.
+    zero : object
+        Residual tested for equality to zero.
+    detail : str
+        Additional text for the selected node.
+
+    Returns
+    -------
+    dict
+        Case label, outcome, and supporting detail.
+    """
+    return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
+
+
+def collect(
+    blocks: Mapping[str, _Node],
+    plan: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Compile inductive structures and proof reports.
+
+    Parameters
+    ----------
+    blocks : mapping
+        Source sections indexed by header.
+    plan : dict
+        Only the selected sequence configurations are used.
+
+    Returns
+    -------
+    dict
+        Structures and associated proof results.
+    """
+    types = {}
+    proofs = []
+    if 'structures' in blocks:
+        for name, value, node in blocks['structures'].mapping():
+            with node.locate_errors():
+                require(re.fullmatch(ID, name), 'invalid structure name')
+                types[name] = structure(value or node)
+    linked = set()
+    if 'induction' in blocks:
+        for name, value, node in blocks['induction'].mapping():
+            with node.locate_errors():
+                require(re.fullmatch(ID, name), 'invalid induction name')
+                cfg = block(value or node)
+                proof = (
+                    structural(name, cfg, types)
+                    if 'structure' in cfg
+                    else natural(name, cfg, plan.get('sequences', {}))
+                )
+                if sequence := proof.get('sequence'):
+                    require(sequence not in linked, 'ambiguous recurrence for sequence')
+                    linked.add(sequence)
+                proofs.append(proof)
+    structures = {
+        k: dict(constructors=v.constructors, measures=v.measures)
+        for k, v in types.items()
+    }
+    return dict(structures=structures, proofs=proofs)
+
+
+def natural(
+    name: str,
+    cfg: _Fields,
+    sequences: Mapping[str, SequenceConfig],
+) -> dict[str, Any]:
+    """
+    Check the base and successor cases for a sequence.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    cfg : dict
+        Options governing the declaration.
+    sequences : mapping
+        Selected observations and enabled methods by sequence name.
+
+    Returns
+    -------
+    dict
+        Proof report for the sequence.
+
+    Raises
+    ------
+    ValueError
+        If the recurrence or selected polynomial is invalid.
+    """
+    import sympy as sp
+
+    required = {'start', 'base', 'step'}
+    require(
+        cfg.keys() in (required | {'formula'}, required | {'sequence'}),
+        'expected start, base, step and either formula or sequence',
+    )
+    initial = scalar(cfg['start'])
+    require(re.fullmatch(r'[0-9]+', initial), 'start must be a natural number')
+    start = int(initial)
+    base = polynomial(cfg['base'], {})
+    n, previous = sp.symbols('n previous')
+    step = polynomial(cfg['step'], dict(n=n, previous=previous))
+    require(sp.degree(step, previous) <= 1, 'step must be affine in previous')
+    if 'sequence' in cfg:
+        seq = scalar(cfg['sequence'])
+        data = sequences.get(seq)
+        if not data or start != 1:
+            raise ValueError(
+                'discovered sequences require a selected sequence starting at 1',
+            )
+        fit = (
+            fit_polynomial(data['values']) if 'polynomial' in data['methods'] else None
+        )
+        if fit is None:
+            raise ValueError('no supported polynomial for ' + seq)
+        formula = str(fit.expression)
+        value = base
+        for i, v in enumerate(data['values'], 1):
+            require(value == v, f'recurrence conflicts with {seq} at index {i}')
+            value = step.xreplace({n: sp.Integer(i), previous: value})
+    else:
+        formula = scalar(cfg['formula'])
+    f = polynomial(formula, {'n': n})
+    first = f.subs(n, start)
+    actual = step.xreplace({previous: f})
+    target = f.subs(n, n + 1)
+    residual = sp.expand(actual - target)
+    cases = [
+        case(
+            f'Base n = {start}',
+            base == first,
+            f'Initial value {base}, formula value {first}',
+        ),
+        case(
+            'Successor',
+            residual == 0,
+            f'Assume a(n) = {formula} for arbitrary n >= {start}. After substitution, a(n+1) - f(n+1) = {residual}',
+        ),
+    ]
+    report: dict[str, Any] = dict(
+        name=name,
+        method='mathematical induction',
+        statement=f'a(n) = {formula} for n >= {start}',
+        definition=cfg,
+        cases=cases,
+        status='PROVED',
+    )
+    if 'sequence' in cfg:
+        report['sequence'] = cfg['sequence']
+    if first == base and residual == 0:
+        return report
+    index, value = start, base
+    if first == base:
+        # A nonzero degree-d residual cannot vanish at d+1 consecutive integers.
+        degree = int(sp.degree(residual, n))
+        failed = next(
+            i for i in range(start, start + degree + 1) if residual.subs(n, i) != 0
+        )
+        index, value = failed + 1, actual.subs(n, failed)
+    report.update(
+        status='REFUTED',
+        counterexample=dict(n=index, actual=str(value), claimed=str(f.subs(n, index))),
+    )
+    return report
 
 
 def polynomial(
@@ -226,196 +377,30 @@ def polynomial(
     return visit(root)
 
 
-def case(
-    label: str,
-    zero: bool,
-    detail: str,
-) -> dict[str, Any]:
+def scalar(
+    value: str | _Node,
+) -> str:
     """
-    Record the outcome and evidence for one induction case.
+    Require an inline value.
 
     Parameters
     ----------
-    label : str
-        Name used to identify the statement in reports.
-    zero : object
-        Residual tested for equality to zero.
-    detail : str
-        Additional text for the selected node.
+    value : str or Node
+        Inline text or a nested declaration.
 
     Returns
     -------
-    dict
-        Case label, outcome, and supporting detail.
-    """
-    return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
-
-
-def natural(
-    name: str,
-    cfg: _Fields,
-    sequences: Mapping[str, SequenceConfig],
-) -> dict[str, Any]:
-    """
-    Check the base and successor cases for a sequence.
-
-    Parameters
-    ----------
-    name : str
-        Identifier to look up or declare.
-    cfg : dict
-        Options governing the declaration.
-    sequences : mapping
-        Selected observations and enabled methods by sequence name.
-
-    Returns
-    -------
-    dict
-        Proof report for the sequence.
+    str
+        Value without a nested declaration.
 
     Raises
     ------
     ValueError
-        If the recurrence or selected polynomial is invalid.
+        If the value is a nested block.
     """
-    import sympy as sp
-
-    required = {'start', 'base', 'step'}
-    require(
-        cfg.keys() in (required | {'formula'}, required | {'sequence'}),
-        'expected start, base, step and either formula or sequence',
-    )
-    initial = scalar(cfg['start'])
-    require(re.fullmatch(r'[0-9]+', initial), 'start must be a natural number')
-    start = int(initial)
-    base = polynomial(cfg['base'], {})
-    n, previous = sp.symbols('n previous')
-    step = polynomial(cfg['step'], dict(n=n, previous=previous))
-    require(sp.degree(step, previous) <= 1, 'step must be affine in previous')
-    if 'sequence' in cfg:
-        seq = scalar(cfg['sequence'])
-        data = sequences.get(seq)
-        if not data or start != 1:
-            raise ValueError(
-                'discovered sequences require a selected sequence starting at 1',
-            )
-        fit = (
-            fit_polynomial(data['values']) if 'polynomial' in data['methods'] else None
-        )
-        if fit is None:
-            raise ValueError('no supported polynomial for ' + seq)
-        formula = str(fit.expression)
-        value = base
-        for i, v in enumerate(data['values'], 1):
-            require(value == v, f'recurrence conflicts with {seq} at index {i}')
-            value = step.xreplace({n: sp.Integer(i), previous: value})
-    else:
-        formula = scalar(cfg['formula'])
-    f = polynomial(formula, {'n': n})
-    first = f.subs(n, start)
-    actual = step.xreplace({previous: f})
-    target = f.subs(n, n + 1)
-    residual = sp.expand(actual - target)
-    cases = [
-        case(
-            f'Base n = {start}',
-            base == first,
-            f'Initial value {base}, formula value {first}',
-        ),
-        case(
-            'Successor',
-            residual == 0,
-            f'Assume a(n) = {formula} for arbitrary n >= {start}. After substitution, a(n+1) - f(n+1) = {residual}',
-        ),
-    ]
-    report: dict[str, Any] = dict(
-        name=name,
-        method='mathematical induction',
-        statement=f'a(n) = {formula} for n >= {start}',
-        definition=cfg,
-        cases=cases,
-        status='PROVED',
-    )
-    if 'sequence' in cfg:
-        report['sequence'] = cfg['sequence']
-    if first == base and residual == 0:
-        return report
-    index, value = start, base
-    if first == base:
-        # A nonzero degree-d residual cannot vanish at d+1 consecutive integers.
-        degree = int(sp.degree(residual, n))
-        failed = next(
-            i for i in range(start, start + degree + 1) if residual.subs(n, i) != 0
-        )
-        index, value = failed + 1, actual.subs(n, failed)
-    report.update(
-        status='REFUTED',
-        counterexample=dict(n=index, actual=str(value), claimed=str(f.subs(n, index))),
-    )
-    return report
-
-
-def structure(
-    node: str | _Node,
-) -> _Structure:
-    """
-    Read constructors and measures for a finite signature.
-
-    Parameters
-    ----------
-    node : str or Node
-        Structure declaration, which must be a nested block.
-
-    Returns
-    -------
-    _Structure
-        Original declarations and compiled measure equations.
-    """
-    import sympy as sp
-
-    cfg = block(node)
-    require(
-        cfg.keys()
-        == {
-            'constructors',
-            'measures',
-        },
-        'expected constructors and measures',
-    )
-    ctors = {}
-    for k, raw in block(cfg['constructors']).items():
-        error = 'expected Constructor: [child, ...]'
-        require(re.fullmatch(ID, k), error)
-        text = scalar(raw)
-        require(re.fullmatch(r'\[.*\]', text), error)
-        args = text[1:-1].strip()
-        children = [x.strip() for x in args.split(',')] if args else []
-        require(
-            len(set(children)) == len(children)
-            and all(re.fullmatch(ID, x) for x in children),
-            'invalid or repeated child',
-        )
-        ctors[k] = children
-    require([] in ctors.values(), 'structure needs a base constructor')
-    measures = {k: block(v) for k, v in block(cfg['measures']).items()}
-    for k, rows in measures.items():
-        require(
-            re.fullmatch(ID, k) and rows.keys() == ctors.keys(),
-            'every measure requires exactly one equation per constructor',
-        )
-    symbols = {m: sp.Symbol(m) for m in measures}
-    equations = {}
-    bindings = {}
-    for ctor, children in ctors.items():
-        bindings[ctor] = [
-            {symbol: sp.Symbol(f'{child}.{m}') for m, symbol in symbols.items()}
-            for child in children
-        ]
-        env = {v.name: v for binding in bindings[ctor] for v in binding.values()}
-        equations[ctor] = {
-            symbols[m]: polynomial(rows[ctor], env) for m, rows in measures.items()
-        }
-    return _Structure(ctors, measures, symbols, equations, bindings)
+    if not isinstance(value, str):
+        raise ValueError('expected an inline expression')
+    return value
 
 
 def structural(
@@ -517,52 +502,67 @@ def structural(
     return result
 
 
-def collect(
-    blocks: Mapping[str, _Node],
-    plan: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
+def structure(
+    node: str | _Node,
+) -> _Structure:
     """
-    Compile inductive structures and proof reports.
+    Read constructors and measures for a finite signature.
 
     Parameters
     ----------
-    blocks : mapping
-        Source sections indexed by header.
-    plan : dict
-        Only the selected sequence configurations are used.
+    node : str or Node
+        Structure declaration, which must be a nested block.
 
     Returns
     -------
-    dict
-        Structures and associated proof results.
+    _Structure
+        Original declarations and compiled measure equations.
     """
-    types = {}
-    proofs = []
-    if 'structures' in blocks:
-        for name, value, node in blocks['structures'].mapping():
-            with node.locate_errors():
-                require(re.fullmatch(ID, name), 'invalid structure name')
-                types[name] = structure(value or node)
-    linked = set()
-    if 'induction' in blocks:
-        for name, value, node in blocks['induction'].mapping():
-            with node.locate_errors():
-                require(re.fullmatch(ID, name), 'invalid induction name')
-                cfg = block(value or node)
-                proof = (
-                    structural(name, cfg, types)
-                    if 'structure' in cfg
-                    else natural(name, cfg, plan.get('sequences', {}))
-                )
-                if sequence := proof.get('sequence'):
-                    require(sequence not in linked, 'ambiguous recurrence for sequence')
-                    linked.add(sequence)
-                proofs.append(proof)
-    structures = {
-        k: dict(constructors=v.constructors, measures=v.measures)
-        for k, v in types.items()
-    }
-    return dict(structures=structures, proofs=proofs)
+    import sympy as sp
+
+    cfg = block(node)
+    require(
+        cfg.keys()
+        == {
+            'constructors',
+            'measures',
+        },
+        'expected constructors and measures',
+    )
+    ctors = {}
+    for k, raw in block(cfg['constructors']).items():
+        error = 'expected Constructor: [child, ...]'
+        require(re.fullmatch(ID, k), error)
+        text = scalar(raw)
+        require(re.fullmatch(r'\[.*\]', text), error)
+        args = text[1:-1].strip()
+        children = [x.strip() for x in args.split(',')] if args else []
+        require(
+            len(set(children)) == len(children)
+            and all(re.fullmatch(ID, x) for x in children),
+            'invalid or repeated child',
+        )
+        ctors[k] = children
+    require([] in ctors.values(), 'structure needs a base constructor')
+    measures = {k: block(v) for k, v in block(cfg['measures']).items()}
+    for k, rows in measures.items():
+        require(
+            re.fullmatch(ID, k) and rows.keys() == ctors.keys(),
+            'every measure requires exactly one equation per constructor',
+        )
+    symbols = {m: sp.Symbol(m) for m in measures}
+    equations = {}
+    bindings = {}
+    for ctor, children in ctors.items():
+        bindings[ctor] = [
+            {symbol: sp.Symbol(f'{child}.{m}') for m, symbol in symbols.items()}
+            for child in children
+        ]
+        env = {v.name: v for binding in bindings[ctor] for v in binding.values()}
+        equations[ctor] = {
+            symbols[m]: polynomial(rows[ctor], env) for m, rows in measures.items()
+        }
+    return _Structure(ctors, measures, symbols, equations, bindings)
 
 
 # !SECTION

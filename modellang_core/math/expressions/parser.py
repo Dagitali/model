@@ -16,7 +16,7 @@ from ...parsing import LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from .. import integers
 
 if TYPE_CHECKING:
-    from ...modules import Module
+    from ...language.resolution import Module
 
 # SECTION: CONSTANTS
 
@@ -150,6 +150,25 @@ class Expression(TreeParser):
         self.take(end)
         return args
 
+    def parse(self: Self) -> tuple[Any, ...]:
+        """
+        Parse the complete expression and reject unused tokens.
+
+        Returns
+        -------
+        tuple
+            Complete mathematical expression tree.
+
+        Raises
+        ------
+        ValueError
+            If the expression leaves unconsumed tokens.
+        """
+        result = super().parse()
+        if getattr(self.module, 'nat_functions', None):
+            validate_calls(result, self.module.nat_functions, set())
+        return result
+
     def primary(self: Self) -> tuple[Any, ...]:
         """
         Parse a literal, reference, call, or binding expression.
@@ -226,25 +245,6 @@ class Expression(TreeParser):
         if self.module.symbols.get(t) == 'symbol':
             return ('symbol', t)
         return ('name', self.module.resolve(t, 'math'))
-
-    def parse(self: Self) -> tuple[Any, ...]:
-        """
-        Parse the complete expression and reject unused tokens.
-
-        Returns
-        -------
-        tuple
-            Complete mathematical expression tree.
-
-        Raises
-        ------
-        ValueError
-            If the expression leaves unconsumed tokens.
-        """
-        result = super().parse()
-        if getattr(self.module, 'nat_functions', None):
-            validate_calls(result, self.module.nat_functions, set())
-        return result
 
 
 # !SECTION

@@ -7,12 +7,12 @@ One controlled-English sentence per turn, compiled into native MODEL.
 import re
 from functools import partial
 
-from .certificates import certificate
 from .lexical import ID, NATURAL
 from .logic.horn import Command, Program
 from .natural_language.passages import ADJECTIVE, concept, question, statement
 from .presentation import explain
 from .rendering import render
+from .verification.certificates import certificate
 
 # SECTION: CONSTANTS
 
@@ -167,7 +167,7 @@ def answer(
                 evidence = [('prove', literal) for literal in witness]
         if evidence:
             doc = certificate((name, facts, rules, evidence))
-            from .learning import support
+            from .logic.learning import support
 
             details = explain(doc['payload'], 'beginner', False)
             status = 'PROVED' if evidence == [request] else 'DISPROVED'

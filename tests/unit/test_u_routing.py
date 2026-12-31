@@ -71,19 +71,38 @@ class TestRouting:
         }
 
     @pytest.mark.parametrize(
-        'query',
+        ('query', 'message'),
         [
-            Request('select', '?x where probability(A) = 1'),
-            Request('prove', 'necessarily probability(A) = 1'),
-            Request('prove', 'degree(Warm, 20) = 1 and A'),
-            Request('prove', 'probability(A) = degree(Warm, 20)'),
-            Request('evaluate', 'probability(probability(A))'),
-            Request('evaluate', 'probability(A)', world='Here'),
+            (
+                Request('select', '?x where probability(A) = 1'),
+                'select requires a classical query',
+            ),
+            (
+                Request('prove', 'necessarily probability(A) = 1'),
+                'use separate requests for numeric comparisons and logical claims',
+            ),
+            (
+                Request('prove', 'degree(Warm, 20) = 1 and A'),
+                'use separate requests for numeric comparisons and logical claims',
+            ),
+            (
+                Request('prove', 'probability(A) = degree(Warm, 20)'),
+                'membership and probability require separate expressions',
+            ),
+            (
+                Request('evaluate', 'probability(probability(A))'),
+                'numeric calls cannot be nested',
+            ),
+            (
+                Request('evaluate', 'probability(A)', world='Here'),
+                'world applies only to a modal proof',
+            ),
         ],
     )
     def test_profile_mismatch(
         self: Self,
         query: Request,
+        message: str,
     ) -> None:
         """
         Reject unsupported combinations before loading premises.
@@ -92,10 +111,15 @@ class TestRouting:
         ----------
         query : Request
             Request spanning incompatible reasoning profiles.
+        message : str
+            Diagnostic for the incompatible combination.
         """
         with pytest.raises(SDKError) as failure:
             query.route()
-        assert failure.value.as_dict()['code'] == 'ENGINE_MISMATCH'
+        assert failure.value.as_dict() == {
+            'code': 'ENGINE_MISMATCH',
+            'message': message,
+        }
 
 
 # !SECTION

@@ -100,6 +100,10 @@ checks [domain imports], validates the chemistry example, and asks SDK v1 about 
 exclusive disjunction.  It also checks the language server version, English and Spanish vocabulary,
 the declaration and line for `StdGeometry.Square`, and both alternatives for ambiguous `square`.
 
+The typed client compares `model explore` and `:graph` output with Python rendering through
+`explore` and `explorer_html`.  It also sends an unsaved document to the language server and checks
+that `model/graph` renders the open buffer.  All four paths use the installed template.
+
 The [installation tests] resolve every name in `modellang_core.__all__` and
 `modellang_core.v1.__all__` and compare the exported names with the checkout.  The installed CLI
 runs logic, math, science, and tech examples from the source archive, including modus ponens and

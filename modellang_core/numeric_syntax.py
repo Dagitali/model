@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.numeric_syntax` module.
 
-Parse exact rational values and split arithmetic and comparison expressions.
+Recognize numeric calls, parse exact values, and split comparisons.
 """
 
 import re
@@ -14,6 +14,30 @@ from .parsing import COMPARISONS
 
 # SECTION: CONSTANTS
 
+
+CAUSAL_FUNCTIONS = ('causal', 'adjusted', 'effect')
+EVENT_FUNCTIONS = ('probability', 'independent')
+EVENT_CALL = re.compile(rf'\b({'|'.join(EVENT_FUNCTIONS)})\(')
+FUZZY_FUNCTION = 'degree'
+MEASURES = (
+    'entropy',
+    'joint_entropy',
+    'conditional_entropy',
+    'mutual_information',
+    'information_gain',
+)
+PROBABILITY_FUNCTIONS = (
+    *EVENT_FUNCTIONS,
+    'expectation',
+    'variance',
+    'standard_deviation',
+    'posterior',
+)
+# Probability expressions can also contain causal and information calls.
+PROBABILISTIC_NAMES = (*PROBABILITY_FUNCTIONS, *CAUSAL_FUNCTIONS, *MEASURES)
+FUNCTIONS = '|'.join(PROBABILISTIC_NAMES)
+PROBABILISTIC_CALL = re.compile(rf'\b({FUNCTIONS})\(')
+NUMERIC_NAMES = frozenset((*PROBABILISTIC_NAMES, FUZZY_FUNCTION))
 
 NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
 OPS = {**COMPARISONS, '!=': ne, '<=': le, '>=': ge}
@@ -56,6 +80,44 @@ def comparison(
     if parts is None:
         raise ValueError(missing)
     return parts
+
+
+def is_fuzzy(
+    text: str,
+) -> bool:
+    """
+    Detect a fuzzy membership query.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    bool
+        Whether the expression refers to membership degrees.
+    """
+    return bool(re.search(rf'\b{FUZZY_FUNCTION}\(', text))
+
+
+def is_probabilistic(
+    text: str,
+) -> bool:
+    """
+    Recognize probability, causal, or information calls.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    bool
+        Whether the probability evaluator handles a call in the text.
+    """
+    return bool(PROBABILISTIC_CALL.search(text))
 
 
 def number(

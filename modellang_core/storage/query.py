@@ -9,12 +9,13 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from ..kernel import require
+from ..language.source import source_level
 from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
 from ..logic.horn import trace
-from ..source_syntax import source_level
 from .limits import row_limit
 
 if TYPE_CHECKING:
@@ -23,6 +24,13 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
+DISCOVER = re.compile(
+    r'DISCOVER (IMPLICATIONS|EQUIVALENCES|INHERITANCE|SYMMETRY|'
+    rf'TRANSITIVITY|CONJECTURES|ALL) FROM ({ID})(?: AS OF (\d+))?'
+    r'(?: WHERE confidence >= (\d+(?:\.\d+)?))?'
+    r'(?: ORDER BY (support|confidence)(?: (ASC|DESC))?)?(?: LIMIT (\d+))?',
+    re.I,
+)
 PATTERN = re.compile(rf'({SOURCE_TERM}) (?:has_a )?({REF})([+]?) ({SOURCE_TERM})')
 JOINED = re.compile(rf'{PATTERN.pattern}(?P<join> (?i:AND) | *∧ *)')
 SELECT = re.compile(
@@ -178,9 +186,7 @@ def execute(
     """
     normalized = ' '.join(text.strip().removesuffix(';').split())
     if normalized.upper().startswith('DISCOVER '):
-        from ..discovery import select as discover
-
-        return discover(db, normalized, at, plan)
+        return _discover(db, normalized, at, plan)
     m = SELECT.fullmatch(normalized)
     if not m:
         raise ValueError('expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
@@ -326,7 +332,7 @@ def execute(
         sql += ' LIMIT :cap'
     result = {'scope': scope, 'version': rev['version']}
     if span:
-        from ..temporal import iso
+        from ..logic.temporal import iso
 
         result.update(
             recorded=rev['created'],
@@ -410,7 +416,7 @@ def why(
     )
     metadata = json.loads(rev['ir'])
     if span:
-        from ..temporal import iso
+        from ..logic.temporal import iso
 
         slices = snapshots(metadata, span)
         if slices:
@@ -510,7 +516,7 @@ def window(
     tuple
         Query body and optional date bounds.
     """
-    from ..temporal import day
+    from ..logic.temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
 
@@ -522,6 +528,86 @@ def window(
     end = start + 1 if match[2] else day(match[4])
     require(start < end, 'empty or reversed query window')
     return match[1], (start, end)
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _discover(
+    db: RevisionStore,
+    text: str,
+    at: int | str | None,
+    plan: bool,
+) -> dict[str, Any]:
+    """
+    Execute a discovery query against a database snapshot.
+
+    Parameters
+    ----------
+    db : RevisionStore
+        Open database containing the requested revision.
+    text : str
+        Source text to interpret.
+    at : object
+        Revision or time at which to evaluate the query.
+    plan : bool
+        Whether to describe the query plan.
+
+    Returns
+    -------
+    dict
+        Query results or planning information.
+
+    Raises
+    ------
+    ValueError
+        If the query is outside the discovery grammar.
+    """
+    m = DISCOVER.fullmatch(text)
+    if not m:
+        raise ValueError('invalid DISCOVER query')
+    kind, scope, v, threshold, order, direction, limit = m.groups()
+    if at is not None and v:
+        raise ValueError('choose --at or AS OF')
+    limit = row_limit(limit)
+    result, bindings = db._report(scope, v or at, 'bindings')
+    kind = kind.lower().removesuffix('s')
+    rows = bindings.get('discoveries')
+    if not isinstance(rows, list):
+        raise ValueError('no discoveries stored for this revision')
+    if kind != 'all':
+        rows = [
+            r
+            for r in rows
+            if r['kind'] == kind
+            or (kind == 'inheritance' and r.get('inheritance'))
+            or (kind == 'conjecture' and r.get('named'))
+        ]
+    if threshold:
+        t = Fraction(threshold)
+        if t > 1:
+            raise ValueError('confidence must be in [0,1]')
+        rows = [
+            r
+            for r in rows
+            if r.get('confidence') is not None and Fraction(r['confidence']) >= t
+        ]
+    if order:
+        key = order.lower()
+        known = [r for r in rows if r.get(key) is not None]
+        rows = sorted(
+            known,
+            key=lambda r: Fraction(r[key]),
+            reverse=(direction or '').upper() == 'DESC',
+        ) + [r for r in rows if r.get(key) is None]
+    if plan:
+        result['plan'] = 'read revision discoveries and filter exact fractions'
+    else:
+        result['rows'] = rows[:limit]
+    return result
 
 
 # !SECTION

@@ -11,9 +11,9 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
+from ..language.source import Node, bullets
 from ..lexical import ID
 from ..parsing import COMPARISONS
-from ..source_syntax import Node, bullets
 from .proofs.solver import check_claim, core_labels
 
 if TYPE_CHECKING:
@@ -118,40 +118,6 @@ def evaluate(
             current = parent
         types: dict[str, Callable[[str], z3.ExprRef]] = {}
 
-        def symbol(
-            s: str,
-            kind: Callable[[str], z3.ExprRef],
-            types: dict[str, Callable[[str], z3.ExprRef]] = types,
-            name: str = name,
-        ) -> z3.ExprRef:
-            """
-            Create a solver symbol with a consistent local type.
-
-            Parameters
-            ----------
-            s : str
-                Name of the context-local symbol.
-            kind : callable
-                Solver constructor for this symbol.
-            types : dict, optional
-                Type declarations in the current scope.
-            name : str, optional
-                Context name for diagnostics.
-
-            Returns
-            -------
-            z3.ExprRef
-                Typed symbol in the context namespace.
-
-            Raises
-            ------
-            ValueError
-                If the name already has an incompatible type.
-            """
-            if types.setdefault(s, kind) != kind:
-                raise ValueError(f'{name}: incompatible type for {s}')
-            return kind('ctx:' + s)
-
         def atom(
             text: str,
             name: str = name,
@@ -207,6 +173,40 @@ def evaluate(
                 z.And(*(atom(a.strip()) for a in left.split('∧'))),
                 atom(right.strip()),
             )
+
+        def symbol(
+            s: str,
+            kind: Callable[[str], z3.ExprRef],
+            types: dict[str, Callable[[str], z3.ExprRef]] = types,
+            name: str = name,
+        ) -> z3.ExprRef:
+            """
+            Create a solver symbol with a consistent local type.
+
+            Parameters
+            ----------
+            s : str
+                Name of the context-local symbol.
+            kind : callable
+                Solver constructor for this symbol.
+            types : dict, optional
+                Type declarations in the current scope.
+            name : str, optional
+                Context name for diagnostics.
+
+            Returns
+            -------
+            z3.ExprRef
+                Typed symbol in the context namespace.
+
+            Raises
+            ------
+            ValueError
+                If the name already has an incompatible type.
+            """
+            if types.setdefault(s, kind) != kind:
+                raise ValueError(f'{name}: incompatible type for {s}')
+            return kind('ctx:' + s)
 
         solver = z.Solver()
         solver.set(timeout=3000)

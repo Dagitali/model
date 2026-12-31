@@ -16,10 +16,10 @@ from functools import partial
 from pathlib import Path
 
 from ..kernel import require
+from ..language.source import Node
+from ..language.syntax import parse
 from ..lexical import ID
 from ..numeric_syntax import NUMBER, number
-from ..source_syntax import Node
-from ..syntax import parse
 
 # SECTION: CONSTANTS
 

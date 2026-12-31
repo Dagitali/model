@@ -9,10 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ..concepts import describe, names
-from ..lexical import ID, NATURAL
-from ..logic.horn import trace
-from ..syntax import (
+from ..language.syntax import (
     CURRENT_HEADERS,
     compact,
     dump_ir,
@@ -21,7 +18,10 @@ from ..syntax import (
     tree,
     typed_facts,
 )
-from ..validation import validate_theory
+from ..language.validation import validate_theory
+from ..lexical import ID, NATURAL
+from ..logic.horn import trace
+from ..ontology.concepts import describe, names
 from .translation import validate_program
 
 # SECTION: CONSTANTS

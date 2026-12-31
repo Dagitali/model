@@ -30,7 +30,7 @@ def check() -> list[str]:
     from importlib import import_module
 
     from . import v1
-    from .si import parse_unit
+    from .science.si import parse_unit
 
     for dep in ('sympy', 'rdflib', 'z3'):
         import_module(dep)

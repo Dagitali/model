@@ -13,46 +13,8 @@ from dataclasses import dataclass
 from typing import Self
 
 from ..commands import run_report
-from ..si import BASE, ZERO, parse_unit
-from ..syntax import Node
-
-# SECTION: CONSTANTS (1 of 2)
-
-
-# Symbol, physical quantity, SI unit expression, shape.
-SYMBOLS = {
-    'm': ('Mass', 'kg', 'scalar'),
-    't': ('Time', 's', 'scalar'),
-    'd': ('Distance', 'm', 'scalar'),
-    'r': ('Displacement', 'm', 'vector'),
-    'v': ('Velocity', 'm/s', 'vector'),
-    'v0': ('InitialVelocity', 'm/s', 'vector'),
-    'speed': ('Speed', 'm/s', 'scalar'),
-    'a': ('Acceleration', 'm/s^2', 'vector'),
-    'F': ('NetForce', 'N', 'vector'),
-    'p': ('Momentum', 'kg*m/s', 'vector'),
-    'E': ('Energy', 'J', 'scalar'),
-    'K': ('KineticEnergy', 'J', 'scalar'),
-    'W': ('Work', 'J', 'scalar'),
-    'P': ('Power', 'W', 'scalar'),
-    'tau': ('Torque', 'N*m', 'vector'),
-}
-LAWS = {
-    'newton': ('F = m*a', 'net external force, constant mass, inertial frame'),
-    'momentum': ('p = m*v', 'nonrelativistic particle'),
-    'velocity': ('v = v0 + a*t', 'constant acceleration over elapsed time t'),
-    'kinetic': ('K = m*dot(v,v)/2', 'nonrelativistic translational motion'),
-    'work': ('W = dot(F,r)', 'constant net force over displacement r'),
-    'power': ('P = dot(F,v)', 'instantaneous mechanical power of the net force'),
-    'torque': (
-        'tau = cross(r,F)',
-        'resultant force applied at position r relative to the origin',
-    ),
-}
-
-
-# !SECTION
-
+from ..language.syntax import Node
+from .si import BASE, ZERO, parse_unit
 
 # SECTION: DATA CLASSES
 
@@ -153,8 +115,39 @@ class Quantity:
 # !SECTION
 
 
-# SECTION: CONSTANTS (2 of 2)
+# SECTION: CONSTANTS
 
+
+# Symbol, physical quantity, SI unit expression, shape.
+SYMBOLS = {
+    'm': ('Mass', 'kg', 'scalar'),
+    't': ('Time', 's', 'scalar'),
+    'd': ('Distance', 'm', 'scalar'),
+    'r': ('Displacement', 'm', 'vector'),
+    'v': ('Velocity', 'm/s', 'vector'),
+    'v0': ('InitialVelocity', 'm/s', 'vector'),
+    'speed': ('Speed', 'm/s', 'scalar'),
+    'a': ('Acceleration', 'm/s^2', 'vector'),
+    'F': ('NetForce', 'N', 'vector'),
+    'p': ('Momentum', 'kg*m/s', 'vector'),
+    'E': ('Energy', 'J', 'scalar'),
+    'K': ('KineticEnergy', 'J', 'scalar'),
+    'W': ('Work', 'J', 'scalar'),
+    'P': ('Power', 'W', 'scalar'),
+    'tau': ('Torque', 'N*m', 'vector'),
+}
+LAWS = {
+    'newton': ('F = m*a', 'net external force, constant mass, inertial frame'),
+    'momentum': ('p = m*v', 'nonrelativistic particle'),
+    'velocity': ('v = v0 + a*t', 'constant acceleration over elapsed time t'),
+    'kinetic': ('K = m*dot(v,v)/2', 'nonrelativistic translational motion'),
+    'work': ('W = dot(F,r)', 'constant net force over displacement r'),
+    'power': ('P = dot(F,v)', 'instantaneous mechanical power of the net force'),
+    'torque': (
+        'tau = cross(r,F)',
+        'resultant force applied at position r relative to the origin',
+    ),
+}
 
 DEFAULTS = {
     s: Quantity(parse_unit(unit).dimensions, shape == 'vector')
@@ -314,6 +307,86 @@ def check(
     return a.match(b)
 
 
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the physics command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model physics',
+        description='Check dimensions and scalar/vector consistency.',
+    )
+    commands = parser.add_subparsers(dest='operation', required=True)
+    p = commands.add_parser(
+        'check',
+        help='check a quoted equation',
+        description="Example: model physics check 'F = m*a'",
+    )
+    p.add_argument('equation')
+    commands.add_parser('symbols', help='list mechanics quantities')
+    commands.add_parser('laws', help='show equations and their physical assumptions')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(args.operation, getattr(args, 'equation', '')),
+        error_status=1,
+    )
+
+
+def evaluate(
+    op: str,
+    expression: str = '',
+    variables: dict[str, Quantity] | None = None,
+) -> str:
+    """
+    Format a mechanics calculation or dimensional check.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    expression : str, optional
+        Expression in MODEL syntax.
+    variables : dict, optional
+        Quantity types indexed by variable name.
+
+    Returns
+    -------
+    str
+        Requested law, symbol, or equation report.
+
+    Raises
+    ------
+    ValueError
+        If the operation is unsupported.
+    """
+    if op == 'check':
+        return 'MATCH ' + str(check(expression, variables))
+    if op == 'symbols' and not expression:
+        if variables and variables != DEFAULTS:
+            return '\n'.join(f'{s}  {q}' for s, q in variables.items())
+        return '\n'.join(
+            f'{s}  {name}  {kind} {unit}' for s, (name, unit, kind) in SYMBOLS.items()
+        )
+    if op == 'laws' and not expression:
+        return '\n'.join(
+            f'{name}  {eq}  {check(eq)} · {assumptions}'
+            for name, (eq, assumptions) in LAWS.items()
+        )
+    raise ValueError('use check EQUATION, symbols or laws')
+
+
 def read_block(
     node: Node,
 ) -> tuple[dict[str, Quantity], dict[str, str]]:
@@ -368,86 +441,6 @@ def read_block(
         except ValueError as exc:
             row.fail(f'{label}: {exc}')
     return variables or DEFAULTS, results
-
-
-def evaluate(
-    op: str,
-    expression: str = '',
-    variables: dict[str, Quantity] | None = None,
-) -> str:
-    """
-    Format a mechanics calculation or dimensional check.
-
-    Parameters
-    ----------
-    op : str
-        Operation or operator to apply.
-    expression : str, optional
-        Expression in MODEL syntax.
-    variables : dict, optional
-        Quantity types indexed by variable name.
-
-    Returns
-    -------
-    str
-        Requested law, symbol, or equation report.
-
-    Raises
-    ------
-    ValueError
-        If the operation is unsupported.
-    """
-    if op == 'check':
-        return 'MATCH ' + str(check(expression, variables))
-    if op == 'symbols' and not expression:
-        if variables and variables != DEFAULTS:
-            return '\n'.join(f'{s}  {q}' for s, q in variables.items())
-        return '\n'.join(
-            f'{s}  {name}  {kind} {unit}' for s, (name, unit, kind) in SYMBOLS.items()
-        )
-    if op == 'laws' and not expression:
-        return '\n'.join(
-            f'{name}  {eq}  {check(eq)} · {assumptions}'
-            for name, (eq, assumptions) in LAWS.items()
-        )
-    raise ValueError('use check EQUATION, symbols or laws')
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the physics command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model physics',
-        description='Check dimensions and scalar/vector consistency.',
-    )
-    commands = parser.add_subparsers(dest='operation', required=True)
-    p = commands.add_parser(
-        'check',
-        help='check a quoted equation',
-        description="Example: model physics check 'F = m*a'",
-    )
-    p.add_argument('equation')
-    commands.add_parser('symbols', help='list mechanics quantities')
-    commands.add_parser('laws', help='show equations and their physical assumptions')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate(args.operation, getattr(args, 'equation', '')),
-        error_status=1,
-    )
 
 
 # !SECTION

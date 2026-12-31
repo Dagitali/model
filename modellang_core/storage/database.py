@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
+from ..language.resolution import validate
+from ..language.syntax import Facts, dump_ir, parse
 from ..logic.horn import Atom as Atom
 from ..logic.inference import _extend
-from ..modules import validate
 from ..provenance import sources as sources
-from ..syntax import Facts, dump_ir, parse
 from .revision import SUMMARY, Revision, RevisionStore, inserted_id
 
 # SECTION: CLASSES
@@ -253,7 +253,7 @@ class Database(RevisionStore):
             'discovery',
             {},
         ):
-            from ..discovery import discover
+            from ..discovery.analysis import discover
 
             bindings['discoveries'] = discover(facts, rules, proof, prove=True)
         if any(

@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core import selftest
-from modellang_core.si import Unit
+from modellang_core.science.si import Unit
 
 # SECTION: TESTS
 
@@ -35,7 +35,7 @@ class TestInstallationChecks:
                 'geometry import did not prove class inclusion',
             ),
             (
-                'si.parse_unit',
+                'science.si.parse_unit',
                 [Unit((1,)), Unit((0,))],
                 'inconsistent installed SI definitions',
             ),

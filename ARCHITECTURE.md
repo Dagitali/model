@@ -53,6 +53,7 @@ flowchart LR
 | Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
 | Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
+| Discovery | Generate candidates, measure support, and check each goal against the original premises | [discovery services] |
 | Database storage | Preserve revision history, migrate SQLite snapshots, and query stored evidence | [database services] |
 | Graph and Lean interchange | Import and export RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
 | Document processing | Extract and review statements and trace citations to original passages | [document services] |
@@ -84,10 +85,15 @@ flowchart TD
     B --> K["Bind declarations with logic, math, science, and tech as needed"]
     K --> C["Resolve names and check types"]
     C --> D["Linked program"]
-    D -->|compile| E["Inspection IR and module manifest"]
     D --> F["Derive facts and validate constraints"]
+    F -->|compile| E["Inspection IR and module manifest"]
     F --> G["Check proof obligations"]
     F --> H["Evaluate queries"]
+    F -->|discover or import a revision with a discovery plan| Discover["discovery.analysis"]
+    Discover --> Support["discovery.observations"]
+    Discover -->|check goals| Goals["discovery.verification"]
+    F -->|prove with certificate| Certificate["verification.certificates"]
+    Certificate --> Replay["kernel.replay"]
     G --> I["Verdicts and evidence"]
     H --> J["Matching bindings"]
 ```
@@ -159,11 +165,10 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core
 [analogy services]: modellang_core/analogy
-[certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
 [client requests]: modellang_core/client_requests.py
-[declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
+[discovery services]: modellang_core/discovery
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
 [document services]: modellang_core/documents
@@ -178,6 +183,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [shell help]: modellang_core/interactive/repl_help.py
 [interoperability services]: modellang_core/interop
 [kernel]: modellang_core/kernel.py
+[declarations]: modellang_core/language/declarations.py
+[module loading]: modellang_core/language/loading.py
+[module syntax]: modellang_core/language/module_syntax.py
+[modules]: modellang_core/language/resolution.py
+[source syntax]: modellang_core/language/source.py
+[syntax]: modellang_core/language/syntax.py
+[validation]: modellang_core/language/validation.py
 [token patterns]: modellang_core/lexical.py
 [arguments]: modellang_core/logic/arguments.py
 [logic]: modellang_core/logic/horn.py
@@ -186,9 +198,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [solver helpers]: modellang_core/logic/proofs/solver.py
 [strategies]: modellang_core/logic/proofs/strategies.py
 [truth tables]: modellang_core/logic/truth_tables.py
-[module loading]: modellang_core/module_loading.py
-[module syntax]: modellang_core/module_syntax.py
-[modules]: modellang_core/modules.py
 [lexicon]: modellang_core/natural_language/lexicon.py
 [passages]: modellang_core/natural_language/passages.py
 [translation]: modellang_core/natural_language/translation.py
@@ -199,11 +208,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [reasoning]: modellang_core/reasoning.py
 [atom rendering]: modellang_core/rendering.py
 [routing]: modellang_core/routing.py
-[source syntax]: modellang_core/source_syntax.py
 [database services]: modellang_core/storage
-[syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
-[validation]: modellang_core/validation.py
+[certificates]: modellang_core/verification/certificates.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md
