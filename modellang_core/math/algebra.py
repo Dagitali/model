@@ -103,64 +103,6 @@ def polynomial(
     return a * b
 
 
-def solve(
-    tree: tuple[Any, ...],
-    variable: tuple[Any, ...],
-    module: Module,
-    sp: ModuleType,
-) -> sp.Set:
-    """
-    Intersect the solution set with the variable's declared domain.
-
-    Parameters
-    ----------
-    tree : tuple
-        Parsed expression with its operator and operands.
-    variable : str
-        Unknown to solve for.
-    module : Module
-        Module whose declarations are in scope.
-    sp : module
-        Symbolic mathematics library.
-
-    Returns
-    -------
-    sympy.Expr
-        Solutions restricted to the declared domain.
-
-    Raises
-    ------
-    ValueError
-        If the solver leaves a condition unresolved.
-    """
-    require(
-        tree[0] in COMPARISONS and variable[0] == 'symbol',
-        'use solve(comparison, symbol)',
-    )
-    op, left, right = tree
-    x = module.symbolic[variable[1]]
-    expr = polynomial(left, module, sp) - polynomial(right, module, sp)
-    require(expr.free_symbols <= {x}, 'solve requires a univariate problem')
-    domain = {
-        'Natural': sp.S.Naturals0,
-        'Integer': sp.S.Integers,
-        'Real': sp.S.Reals,
-        'Rational': sp.S.Rationals,
-    }[module.symbol_types[variable[1]]]
-    if op in ('=', '≠'):
-        roots = sp.solveset(expr, x, domain=sp.S.Reals)
-        result = roots if op == '=' else sp.Complement(sp.S.Reals, roots)
-    else:
-        condition = {'<': sp.Lt, '≤': sp.Le, '>': sp.Gt, '≥': sp.Ge}[op](expr, 0)
-        if condition == sp.true or condition == sp.false:
-            result = sp.S.Reals if condition == sp.true else sp.S.EmptySet
-        else:
-            result = sp.solve_univariate_inequality(condition, x, relational=False)
-    if result.has(sp.ConditionSet):
-        raise ValueError('solver returned an unresolved condition')
-    return sp.Intersection(result, domain)
-
-
 def setup(
     module: Module,
     blocks: dict[str, Node],
@@ -238,6 +180,64 @@ def setup(
             }
         except (ValueError, NotImplementedError, ArithmeticError) as e:
             raise ValueError(f'line {node.line} ({label}): {e}') from None
+
+
+def solve(
+    tree: tuple[Any, ...],
+    variable: tuple[Any, ...],
+    module: Module,
+    sp: ModuleType,
+) -> sp.Set:
+    """
+    Intersect the solution set with the variable's declared domain.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    variable : str
+        Unknown to solve for.
+    module : Module
+        Module whose declarations are in scope.
+    sp : module
+        Symbolic mathematics library.
+
+    Returns
+    -------
+    sympy.Expr
+        Solutions restricted to the declared domain.
+
+    Raises
+    ------
+    ValueError
+        If the solver leaves a condition unresolved.
+    """
+    require(
+        tree[0] in COMPARISONS and variable[0] == 'symbol',
+        'use solve(comparison, symbol)',
+    )
+    op, left, right = tree
+    x = module.symbolic[variable[1]]
+    expr = polynomial(left, module, sp) - polynomial(right, module, sp)
+    require(expr.free_symbols <= {x}, 'solve requires a univariate problem')
+    domain = {
+        'Natural': sp.S.Naturals0,
+        'Integer': sp.S.Integers,
+        'Real': sp.S.Reals,
+        'Rational': sp.S.Rationals,
+    }[module.symbol_types[variable[1]]]
+    if op in ('=', '≠'):
+        roots = sp.solveset(expr, x, domain=sp.S.Reals)
+        result = roots if op == '=' else sp.Complement(sp.S.Reals, roots)
+    else:
+        condition = {'<': sp.Lt, '≤': sp.Le, '>': sp.Gt, '≥': sp.Ge}[op](expr, 0)
+        if condition == sp.true or condition == sp.false:
+            result = sp.S.Reals if condition == sp.true else sp.S.EmptySet
+        else:
+            result = sp.solve_univariate_inequality(condition, x, relational=False)
+    if result.has(sp.ConditionSet):
+        raise ValueError('solver returned an unresolved condition')
+    return sp.Intersection(result, domain)
 
 
 # !SECTION

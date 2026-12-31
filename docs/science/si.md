@@ -90,9 +90,10 @@ relocking also resolves the project dependencies.
 - Successful operations exit with 0.  Invalid quantities or incompatible dimensions exit with 1.
   CLI usage errors exit with 2.
 
-Python callers can import convert, add, dimension, and parse_unit from modellang_core.si.  Pass
-decimal strings to convert and add.  Both return fractions.Fraction.  Regenerate the ontology with
-`python tools/build_si.py` after editing the catalogue.
+Python callers can import `convert`, `add`, `dimension`, and `parse_unit` from
+`modellang_core.science.si`.  Pass decimal strings to `convert` and `add`.  Both return
+`fractions.Fraction`.  Regenerate the ontology with `python tools/build_si.py` after editing the
+catalogue.
 
 ## References
 

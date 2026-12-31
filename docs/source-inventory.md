@@ -91,11 +91,11 @@ math and logic together, run
 | [`modellang_core.language`][language package] | [declarations.py], [loading.py], [module_syntax.py], [resolution.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
-| [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
+| [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [identity.py], [standard_library.py], [vocabulary.py] |
-| [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
+| [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 
@@ -104,7 +104,7 @@ by filename.  For nested packages and language adapters, use a qualified label s
 `[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a
 package with only an initializer.
 
-Shared [SI conversions] and [element data] remain at the package root.  The [standard ontologies]
+The [element data] remain at the package root.  The [standard ontologies]
 live in `modellang_core/stdlib/`.  The [standard vocabulary] lists their import names and
 namespaces.  [standard_library.py] derives searchable terms and definition locations from those
 files.  Run `model dictionary --module std.geometry` to inspect one module.
@@ -232,6 +232,7 @@ built archives and test installed clients separately.
 [math package]: ../modellang_core/math/__init__.py
 [algebra.py]: ../modellang_core/math/algebra.py
 [category.py]: ../modellang_core/math/category.py
+[causal.py]: ../modellang_core/math/causal.py
 [math.expressions package]: ../modellang_core/math/expressions/__init__.py
 [math.expressions.evaluation.py]: ../modellang_core/math/expressions/evaluation.py
 [math.expressions.parser.py]: ../modellang_core/math/expressions/parser.py
@@ -271,8 +272,8 @@ built archives and test installed clients separately.
 [geology.py]: ../modellang_core/science/geology.py
 [meteorology.py]: ../modellang_core/science/meteorology.py
 [physics.py]: ../modellang_core/science/physics.py
+[si.py]: ../modellang_core/science/si.py
 [search_cli.py]: ../modellang_core/search_cli.py
-[SI conversions]: ../modellang_core/si.py
 [standard ontologies]: ../modellang_core/stdlib
 [storage package]: ../modellang_core/storage/__init__.py
 [storage.benchmark.py]: ../modellang_core/storage/benchmark.py

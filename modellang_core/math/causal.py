@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.causal` module.
+:mod:`modellang_core.math.causal` module.
 
 Finite binary causal DAGs with exact intervention and parent adjustment.
 """
@@ -15,16 +15,16 @@ from graphlib import CycleError, TopologicalSorter
 from itertools import product
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from .commands import file_operations, run_report
-from .kernel import require
-from .language.source import Node
-from .lexical import ID
-from .numeric_syntax import number
+from ..commands import file_operations, run_report
+from ..kernel import require
+from ..language.source import Node
+from ..lexical import ID
+from ..numeric_syntax import number
 
 if TYPE_CHECKING:
-    from .logic.horn import Program
+    from ..logic.horn import Program
 
-# SECTION: CLASSES
+# SECTION: PROTECTED CLASSES
 
 
 class _Variable(TypedDict):
@@ -38,6 +38,67 @@ class _Variable(TypedDict):
 
 
 # SECTION: FUNCTIONS
+
+
+def adjust(
+    graph: dict[str, Any],
+    x: str,
+    y: str,
+    bit: int,
+) -> tuple[Fraction, dict[str, Any]]:
+    """
+    Standardize over the measured parents of the treatment.
+
+    Parameters
+    ----------
+    graph : dict
+        Causal relationships and conditional probabilities.
+    x : str
+        Treatment variable.
+    y : str
+        Outcome variable.
+    bit : int
+        Treatment value under consideration.
+
+    Returns
+    -------
+    tuple
+        Adjusted probability and treatment metadata.
+    """
+    parents = graph['variables'][x]['parents']
+    require(
+        not set(parents).intersection(graph['hidden']),
+        'parent adjustment unavailable with hidden treatment parents',
+    )
+    groups: dict[str, list[Fraction]] = {}
+    for row, p in worlds(graph, {}):
+        key = ''.join(str(row[v]) for v in parents)
+        group = groups.setdefault(key, [Fraction(0) for _ in range(3)])
+        group[0] += p
+        if row[x] == bit:
+            group[1] += p
+            if row[y]:
+                group[2] += p
+    value = Fraction(0)
+    strata = []
+    for key, (weight, support, joint) in groups.items():
+        require(
+            support > 0,
+            f'no observational support for {x}={bit} in parent stratum {key or 'all'}',
+        )
+        value += weight * joint / support
+        strata.append(
+            dict(bits=key, weight=str(weight), conditional=str(joint / support)),
+        )
+    predicted, _ = distribution(graph, y, {}, {x: bit})
+    require(value == predicted, 'adjustment and intervention disagree')
+    return value, dict(
+        treatment=x,
+        level=bit,
+        parents=parents,
+        strata=strata,
+        interventional=str(predicted),
+    )
 
 
 def collect(
@@ -146,259 +207,51 @@ def collect(
     return graphs
 
 
-def worlds(
-    graph: dict[str, Any],
-    interventions: dict[str, int],
-) -> Iterator[tuple[dict[str, int], Fraction]]:
+def command(
+    argv: list[str],
+) -> int:
     """
-    Enumerate assignments and masses after applying interventions.
+    Run the causal command.
 
     Parameters
     ----------
-    graph : dict
-        Causal relationships and conditional probabilities.
-    interventions : dict
-        Values fixed by the intervention.
-
-    Yields
-    ------
-    tuple
-        Assignment and exact probability mass.
-    """
-    names = graph['order']
-    factors = []
-    for x in names:
-        if x in interventions:
-            continue
-        variable = graph['variables'][x]
-        table = {k: Fraction(p) for k, p in variable['table'].items()}
-        factors.append((x, variable['parents'], table))
-    for bits in product(
-        *[(interventions[x],) if x in interventions else (0, 1) for x in names],
-    ):
-        row = dict(zip(names, bits, strict=False))
-        mass = Fraction(1)
-        for x, parents, table in factors:
-            p = table[''.join(str(row[parent]) for parent in parents)]
-            mass *= p if row[x] else 1 - p
-            if not mass:
-                break
-        if mass:
-            yield row, mass
-
-
-def distribution(
-    graph: dict[str, Any],
-    outcome: str,
-    observations: dict[str, int],
-    interventions: dict[str, int],
-) -> tuple[Fraction, dict[str, Any]]:
-    """
-    Compute an outcome probability and its conditioning evidence.
-
-    Parameters
-    ----------
-    graph : dict
-        Causal relationships and conditional probabilities.
-    outcome : str
-        Event whose probability is requested.
-    observations : dict
-        Observed binary values indexed by variable name.
-    interventions : dict
-        Values fixed by the intervention.
+    argv : list[str]
+        Command-line arguments following the command name.
 
     Returns
     -------
-    tuple
-        Conditional probability and supporting calculation.
-
-    Raises
-    ------
-    ValueError
-        If the observed evidence has zero probability.
+    int
+        Process exit status, with zero indicating success.
     """
-    total = joint = Fraction(0)
-    for row, p in worlds(graph, interventions):
-        if all(row[x] == bit for x, bit in observations.items()):
-            total += p
-            if row[outcome]:
-                joint += p
-    require(total > 0, 'conditioning event has zero probability')
-    return joint / total, dict(
-        observed=observations,
-        intervened=interventions,
-        joint=str(joint),
-        evidence=str(total),
+    from ..language.validation import checked_file
+
+    parser = argparse.ArgumentParser(
+        prog='model causal',
+        description='Inspect finite causal graphs and compute exact effects.',
     )
-
-
-def adjust(
-    graph: dict[str, Any],
-    x: str,
-    y: str,
-    bit: int,
-) -> tuple[Fraction, dict[str, Any]]:
-    """
-    Standardize over the measured parents of the treatment.
-
-    Parameters
-    ----------
-    graph : dict
-        Causal relationships and conditional probabilities.
-    x : str
-        Treatment variable.
-    y : str
-        Outcome variable.
-    bit : int
-        Treatment value under consideration.
-
-    Returns
-    -------
-    tuple
-        Adjusted probability and treatment metadata.
-    """
-    parents = graph['variables'][x]['parents']
-    require(
-        not set(parents).intersection(graph['hidden']),
-        'parent adjustment unavailable with hidden treatment parents',
+    operations = file_operations(
+        parser,
+        report='list graph edges and evaluations',
+        query=(
+            'OUTCOME [given CONDITION, ...]. Use NAME, not NAME, do(NAME), '
+            'or do(not NAME). Assign each variable at most once.'
+        ),
+        adjusted='OUTCOME given [not] TREATMENT',
+        effect='TREATMENT on OUTCOME',
     )
-    groups: dict[str, list[Fraction]] = {}
-    for row, p in worlds(graph, {}):
-        key = ''.join(str(row[v]) for v in parents)
-        group = groups.setdefault(key, [Fraction(0) for _ in range(3)])
-        group[0] += p
-        if row[x] == bit:
-            group[1] += p
-            if row[y]:
-                group[2] += p
-    value = Fraction(0)
-    strata = []
-    for key, (weight, support, joint) in groups.items():
-        require(
-            support > 0,
-            f'no observational support for {x}={bit} in parent stratum {key or 'all'}',
+    for name in ('query', 'adjusted', 'effect'):
+        operations[name].add_argument('terms', action='append', metavar='graph')
+        operations[name].add_argument(
+            'terms',
+            action='extend',
+            nargs='+',
+            metavar='expression',
         )
-        value += weight * joint / support
-        strata.append(
-            dict(bits=key, weight=str(weight), conditional=str(joint / support)),
-        )
-    predicted, _ = distribution(graph, y, {}, {x: bit})
-    require(value == predicted, 'adjustment and intervention disagree')
-    return value, dict(
-        treatment=x,
-        level=bit,
-        parents=parents,
-        strata=strata,
-        interventional=str(predicted),
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
     )
-
-
-def evaluate(
-    graphs: dict[str, dict[str, Any]],
-    fn: str,
-    arg: str,
-) -> tuple[Fraction, dict[str, Any]]:
-    """
-    Evaluate a causal query and collect its calculation trace.
-
-    Parameters
-    ----------
-    graphs : dict
-        Causal models indexed by name.
-    fn : str
-        Name of the requested calculation.
-    arg : str
-        Argument following the operation name.
-
-    Returns
-    -------
-    tuple
-        Calculated value and its trace.
-    """
-    name, sep, expression = arg.partition(',')
-    name = name.strip()
-    require(
-        sep and name in graphs,
-        'expected a declared causal graph followed by a comma',
-    )
-    graph = graphs[name]
-
-    def variable(
-        x: str,
-    ) -> str:
-        """
-        Validate the name of a graph variable.
-
-        Parameters
-        ----------
-        x : str
-            Candidate variable name.
-
-        Returns
-        -------
-        str
-            Validated variable identifier.
-        """
-        require(x in graph['variables'], 'unknown causal variable ' + x)
-        require(x not in graph['hidden'], 'cannot query hidden variable ' + x)
-        return x
-
-    def literal(
-        s: str,
-    ) -> tuple[str, int]:
-        """
-        Split a signed observation into its variable and truth value.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        tuple
-            Variable name and binary value.
-        """
-        bit = int(not s.startswith('not '))
-        return variable(s.removeprefix('not ')), bit
-
-    trace = dict(graph=name, source=graph['source'], operation=fn)
-    if fn == 'effect':
-        x, sep, y = expression.strip().partition(' on ')
-        require(sep and x != y, 'expected distinct TREATMENT on OUTCOME')
-        variable(x)
-        variable(y)
-        high, one = adjust(graph, x, y, 1)
-        low, zero = adjust(graph, x, y, 0)
-        trace.update(outcome=y, treated=one, untreated=zero)
-        result = high - low
-    else:
-        y, sep, conditions = expression.strip().partition(' given ')
-        y = variable(y)
-        observed: dict[str, int] = {}
-        forced: dict[str, int] = {}
-        if sep:
-            for term in conditions.split(','):
-                term = term.strip()
-                m = re.fullmatch(r'do\((.+)\)', term)
-                x, bit = literal(m[1] if m else term)
-                require(
-                    x not in observed and x not in forced,
-                    'repeated assignment to ' + x,
-                )
-                (forced if m else observed)[x] = bit
-        if fn == 'adjusted':
-            require(
-                len(observed) == 1 and not forced and y not in observed,
-                'expected OUTCOME given [not] TREATMENT',
-            )
-            x, bit = next(iter(observed.items()))
-            result, details = adjust(graph, x, y, bit)
-        else:
-            result, details = distribution(graph, y, observed, forced)
-        trace.update(outcome=y, **details)
-    trace['value'] = str(result)
-    return result, trace
 
 
 def describe(
@@ -450,51 +303,198 @@ def describe(
     return str(result) + '\n' + json.dumps(trace, ensure_ascii=False)
 
 
-def command(
-    argv: list[str],
-) -> int:
+def distribution(
+    graph: dict[str, Any],
+    outcome: str,
+    observations: dict[str, int],
+    interventions: dict[str, int],
+) -> tuple[Fraction, dict[str, Any]]:
     """
-    Run the causal command.
+    Compute an outcome probability and its conditioning evidence.
 
     Parameters
     ----------
-    argv : list[str]
-        Command-line arguments following the command name.
+    graph : dict
+        Causal relationships and conditional probabilities.
+    outcome : str
+        Event whose probability is requested.
+    observations : dict
+        Observed binary values indexed by variable name.
+    interventions : dict
+        Values fixed by the intervention.
 
     Returns
     -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from .language.validation import checked_file
+    tuple
+        Conditional probability and supporting calculation.
 
-    parser = argparse.ArgumentParser(
-        prog='model causal',
-        description='Inspect finite causal graphs and compute exact effects.',
+    Raises
+    ------
+    ValueError
+        If the observed evidence has zero probability.
+    """
+    total = joint = Fraction(0)
+    for row, p in worlds(graph, interventions):
+        if all(row[x] == bit for x, bit in observations.items()):
+            total += p
+            if row[outcome]:
+                joint += p
+    require(total > 0, 'conditioning event has zero probability')
+    return joint / total, dict(
+        observed=observations,
+        intervened=interventions,
+        joint=str(joint),
+        evidence=str(total),
     )
-    operations = file_operations(
-        parser,
-        report='list graph edges and evaluations',
-        query=(
-            'OUTCOME [given CONDITION, ...]. Use NAME, not NAME, do(NAME), '
-            'or do(not NAME). Assign each variable at most once.'
-        ),
-        adjusted='OUTCOME given [not] TREATMENT',
-        effect='TREATMENT on OUTCOME',
+
+
+def evaluate(
+    graphs: dict[str, dict[str, Any]],
+    fn: str,
+    arg: str,
+) -> tuple[Fraction, dict[str, Any]]:
+    """
+    Evaluate a causal query and collect its calculation trace.
+
+    Parameters
+    ----------
+    graphs : dict
+        Causal models indexed by name.
+    fn : str
+        Name of the requested calculation.
+    arg : str
+        Argument following the operation name.
+
+    Returns
+    -------
+    tuple
+        Calculated value and its trace.
+    """
+    name, sep, expression = arg.partition(',')
+    name = name.strip()
+    require(
+        sep and name in graphs,
+        'expected a declared causal graph followed by a comma',
     )
-    for name in ('query', 'adjusted', 'effect'):
-        operations[name].add_argument('terms', action='append', metavar='graph')
-        operations[name].add_argument(
-            'terms',
-            action='extend',
-            nargs='+',
-            metavar='expression',
-        )
-    return run_report(
-        parser,
-        argv,
-        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
-    )
+    graph = graphs[name]
+
+    def literal(
+        s: str,
+    ) -> tuple[str, int]:
+        """
+        Split a signed observation into its variable and truth value.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        tuple
+            Variable name and binary value.
+        """
+        bit = int(not s.startswith('not '))
+        return variable(s.removeprefix('not ')), bit
+
+    def variable(
+        x: str,
+    ) -> str:
+        """
+        Validate the name of a graph variable.
+
+        Parameters
+        ----------
+        x : str
+            Candidate variable name.
+
+        Returns
+        -------
+        str
+            Validated variable identifier.
+        """
+        require(x in graph['variables'], 'unknown causal variable ' + x)
+        require(x not in graph['hidden'], 'cannot query hidden variable ' + x)
+        return x
+
+    trace = dict(graph=name, source=graph['source'], operation=fn)
+    if fn == 'effect':
+        x, sep, y = expression.strip().partition(' on ')
+        require(sep and x != y, 'expected distinct TREATMENT on OUTCOME')
+        variable(x)
+        variable(y)
+        high, one = adjust(graph, x, y, 1)
+        low, zero = adjust(graph, x, y, 0)
+        trace.update(outcome=y, treated=one, untreated=zero)
+        result = high - low
+    else:
+        y, sep, conditions = expression.strip().partition(' given ')
+        y = variable(y)
+        observed: dict[str, int] = {}
+        forced: dict[str, int] = {}
+        if sep:
+            for term in conditions.split(','):
+                term = term.strip()
+                m = re.fullmatch(r'do\((.+)\)', term)
+                x, bit = literal(m[1] if m else term)
+                require(
+                    x not in observed and x not in forced,
+                    'repeated assignment to ' + x,
+                )
+                (forced if m else observed)[x] = bit
+        if fn == 'adjusted':
+            require(
+                len(observed) == 1 and not forced and y not in observed,
+                'expected OUTCOME given [not] TREATMENT',
+            )
+            x, bit = next(iter(observed.items()))
+            result, details = adjust(graph, x, y, bit)
+        else:
+            result, details = distribution(graph, y, observed, forced)
+        trace.update(outcome=y, **details)
+    trace['value'] = str(result)
+    return result, trace
+
+
+def worlds(
+    graph: dict[str, Any],
+    interventions: dict[str, int],
+) -> Iterator[tuple[dict[str, int], Fraction]]:
+    """
+    Enumerate assignments and masses after applying interventions.
+
+    Parameters
+    ----------
+    graph : dict
+        Causal relationships and conditional probabilities.
+    interventions : dict
+        Values fixed by the intervention.
+
+    Yields
+    ------
+    tuple
+        Assignment and exact probability mass.
+    """
+    names = graph['order']
+    factors = []
+    for x in names:
+        if x in interventions:
+            continue
+        variable = graph['variables'][x]
+        table = {k: Fraction(p) for k, p in variable['table'].items()}
+        factors.append((x, variable['parents'], table))
+    for bits in product(
+        *[(interventions[x],) if x in interventions else (0, 1) for x in names],
+    ):
+        row = dict(zip(names, bits, strict=False))
+        mass = Fraction(1)
+        for x, parents, table in factors:
+            p = table[''.join(str(row[parent]) for parent in parents)]
+            mass *= p if row[x] else 1 - p
+            if not mass:
+                break
+        if mass:
+            yield row, mass
 
 
 # !SECTION

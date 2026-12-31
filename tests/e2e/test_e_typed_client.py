@@ -58,6 +58,7 @@ from modellang_core.logic.truth_tables import truth_table
 from modellang_core.math import (
     algebra,
     category,
+    causal,
     expressions,
     induction,
     information,
@@ -83,6 +84,7 @@ from modellang_core.science import (
     geology,
     meteorology,
     physics,
+    si,
 )
 from modellang_core.science.physics import Quantity
 from modellang_core.tech import computer_science
@@ -148,6 +150,8 @@ assert search is computer_science.search
 for domain in (
     'astronomy',
     'biology',
+    'causal',
+    'si',
     'chemistry',
     'computer_science',
     'geology',
@@ -196,6 +200,8 @@ for standard in (
 
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
+assert callable(causal.evaluate)
+assert si.convert('1', 'km', 'm') == 1000
 assert callable(revision.Snapshot)
 assert callable(information.entropy) and callable(probability.Engine)
 assert callable(induction.collect) and callable(integers.compute)

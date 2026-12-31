@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_causal` module.
+:mod:`tests.unit.math.test_u_causal` module.
 
 Test intervention semantics for binary causal graphs.
 """
 
 from typing import Self
 
-from modellang_core.causal import worlds
+from modellang_core.math.causal import worlds
 
 # SECTION: TESTS
 

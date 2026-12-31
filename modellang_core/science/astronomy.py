@@ -20,7 +20,7 @@ from ..language.syntax import Node, typed_facts
 from ..lexical import ID
 from ..logic.horn import Program, close
 from ..ontology import STD
-from ..si import _number, convert, display
+from .si import _number, convert, display
 
 if TYPE_CHECKING:
     from ..language.resolution import Module
@@ -55,28 +55,126 @@ BODIES = {
 # !SECTION
 
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
-def meters(
-    unit: str,
-) -> Fraction | int:
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
     """
-    Convert a unit of astronomical length to meters.
+    Inspect a saved system or calculate a distance or light time.
 
     Parameters
     ----------
-    unit : str
-        Symbol or compound unit of measurement.
+    args : argparse.Namespace
+        Orbit, report, or conversion operands.
 
     Returns
     -------
-    int or Fraction
-        Length of one input unit in meters.
+    str
+        Formatted astronomy result.
     """
-    if unit in LENGTHS:
-        return LENGTHS[unit]
-    return convert(1, unit, 'm')
+    from ..language.validation import checked_file
+
+    program = None
+    request = [args.op]
+    if args.op in ('orbit', 'report'):
+        program = checked_file(args.file)
+        if args.op == 'orbit':
+            request.append(args.body)
+    else:
+        request.extend([args.value, args.unit])
+        if args.op == 'convert':
+            request.extend(['to', args.target])
+    return evaluate(request, program)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the astronomy command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model astronomy',
+        description='Inspect orbits and convert astronomical distances.',
+    )
+    sub = parser.add_subparsers(dest='op', required=True)
+    for op, desc in (
+        ('report', 'show bodies and normalized measurements'),
+        ('orbit', "trace a body's recorded primaries"),
+        ('light-time', 'compute one-way travel time in vacuum'),
+        ('convert', 'convert distances'),
+    ):
+        p = sub.add_parser(op, help=desc, description=desc)
+        if op in ('orbit', 'report'):
+            p.add_argument('file', type=Path)
+            if op == 'orbit':
+                p.add_argument('body')
+        else:
+            p.add_argument('value')
+            p.add_argument('unit')
+            if op == 'convert':
+                p.add_argument('link', choices=['to'], metavar='to')
+                p.add_argument('target')
+    return run_report(parser, argv, _render_command)
+
+
+def evaluate(
+    args: list[str],
+    program: Program | None = None,
+) -> str:
+    """
+    Evaluate a distance, light time, or orbit request.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program, optional
+        Parsed ontology, facts, rules, and commands.
+
+    Returns
+    -------
+    str
+        Text for the requested report or calculation.
+
+    Raises
+    ------
+    ValueError
+        If the request has an unsupported operation or argument list.
+    """
+    if args == ['report'] and program:
+        rows = getattr(program[1], 'astronomy', {})
+        require(rows, 'load a file with an astronomy block')
+        return '\n'.join(k + ' — ' + v for k, v in rows.items())
+    if len(args) == 2 and args[0] == 'orbit' and program:
+        return orbit(program, args[1])
+    if len(args) == 3 and args[0] == 'light-time':
+        return light_time(_number(args[1]) * meters(args[2]))
+    if len(args) == 5 and args[0] == 'convert' and args[3] == 'to':
+        distance = _number(args[1]) * meters(args[2])
+        require(distance >= 0, 'distance must be nonnegative')
+        return display(distance / meters(args[4])) + ' ' + args[4]
+    raise ValueError(
+        'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT',
+    )
 
 
 def light_time(
@@ -106,6 +204,66 @@ def light_time(
         ctx.prec = 12
         rounded = Decimal(seconds.numerator) / seconds.denominator
         return ('' if Fraction(rounded) == seconds else '≈ ') + f'{rounded} s'
+
+
+def meters(
+    unit: str,
+) -> Fraction | int:
+    """
+    Convert a unit of astronomical length to meters.
+
+    Parameters
+    ----------
+    unit : str
+        Symbol or compound unit of measurement.
+
+    Returns
+    -------
+    int or Fraction
+        Length of one input unit in meters.
+    """
+    if unit in LENGTHS:
+        return LENGTHS[unit]
+    return convert(1, unit, 'm')
+
+
+def orbit(
+    program: Program,
+    name: str,
+) -> str:
+    """
+    Trace the chain of primary bodies from a named object.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Description of the recorded orbit chain.
+    """
+    _, facts, rules, _ = program
+    facts = typed_facts(facts, 'load an astronomy ontology')
+    subject = facts.module.resolve(name, 'individual')
+    proof, _ = close(facts, rules)
+    require(
+        ('isa', subject, NS + 'CelestialBody') in proof,
+        'expected a celestial body',
+    )
+    parents = {x: y for p, x, y in proof if p == NS + 'orbits'}
+    chain = [subject]
+    while chain[-1] in parents:
+        parent = parents[chain[-1]]
+        require(parent not in chain, 'cyclic orbit')
+        chain.append(parent)
+    if len(chain) == 1:
+        return name + ' has no recorded primary'
+    labels = [t.removeprefix(facts.module.namespace + '.') for t in chain]
+    return labels[0] + ' orbits ' + ', which orbits '.join(labels[1:])
 
 
 def read_block(
@@ -222,158 +380,6 @@ def read_block(
                     f'{sections[key][y][1].line}'
                 )
     return report
-
-
-def orbit(
-    program: Program,
-    name: str,
-) -> str:
-    """
-    Trace the chain of primary bodies from a named object.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    name : str
-        Identifier to look up or declare.
-
-    Returns
-    -------
-    str
-        Description of the recorded orbit chain.
-    """
-    _, facts, rules, _ = program
-    facts = typed_facts(facts, 'load an astronomy ontology')
-    subject = facts.module.resolve(name, 'individual')
-    proof, _ = close(facts, rules)
-    require(
-        ('isa', subject, NS + 'CelestialBody') in proof,
-        'expected a celestial body',
-    )
-    parents = {x: y for p, x, y in proof if p == NS + 'orbits'}
-    chain = [subject]
-    while chain[-1] in parents:
-        parent = parents[chain[-1]]
-        require(parent not in chain, 'cyclic orbit')
-        chain.append(parent)
-    if len(chain) == 1:
-        return name + ' has no recorded primary'
-    labels = [t.removeprefix(facts.module.namespace + '.') for t in chain]
-    return labels[0] + ' orbits ' + ', which orbits '.join(labels[1:])
-
-
-def evaluate(
-    args: list[str],
-    program: Program | None = None,
-) -> str:
-    """
-    Evaluate a distance, light time, or orbit request.
-
-    Parameters
-    ----------
-    args : sequence
-        Operands in the order supplied by the caller.
-    program : Program, optional
-        Parsed ontology, facts, rules, and commands.
-
-    Returns
-    -------
-    str
-        Text for the requested report or calculation.
-
-    Raises
-    ------
-    ValueError
-        If the request has an unsupported operation or argument list.
-    """
-    if args == ['report'] and program:
-        rows = getattr(program[1], 'astronomy', {})
-        require(rows, 'load a file with an astronomy block')
-        return '\n'.join(k + ' — ' + v for k, v in rows.items())
-    if len(args) == 2 and args[0] == 'orbit' and program:
-        return orbit(program, args[1])
-    if len(args) == 3 and args[0] == 'light-time':
-        return light_time(_number(args[1]) * meters(args[2]))
-    if len(args) == 5 and args[0] == 'convert' and args[3] == 'to':
-        distance = _number(args[1]) * meters(args[2])
-        require(distance >= 0, 'distance must be nonnegative')
-        return display(distance / meters(args[4])) + ' ' + args[4]
-    raise ValueError(
-        'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT',
-    )
-
-
-def _render_command(
-    args: argparse.Namespace,
-) -> str:
-    """
-    Inspect a saved system or calculate a distance or light time.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Orbit, report, or conversion operands.
-
-    Returns
-    -------
-    str
-        Formatted astronomy result.
-    """
-    from ..language.validation import checked_file
-
-    program = None
-    request = [args.op]
-    if args.op in ('orbit', 'report'):
-        program = checked_file(args.file)
-        if args.op == 'orbit':
-            request.append(args.body)
-    else:
-        request.extend([args.value, args.unit])
-        if args.op == 'convert':
-            request.extend(['to', args.target])
-    return evaluate(request, program)
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the astronomy command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model astronomy',
-        description='Inspect orbits and convert astronomical distances.',
-    )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show bodies and normalized measurements'),
-        ('orbit', "trace a body's recorded primaries"),
-        ('light-time', 'compute one-way travel time in vacuum'),
-        ('convert', 'convert distances'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        if op in ('orbit', 'report'):
-            p.add_argument('file', type=Path)
-            if op == 'orbit':
-                p.add_argument('body')
-        else:
-            p.add_argument('value')
-            p.add_argument('unit')
-            if op == 'convert':
-                p.add_argument('link', choices=['to'], metavar='to')
-                p.add_argument('target')
-    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

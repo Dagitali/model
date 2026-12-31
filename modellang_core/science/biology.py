@@ -51,103 +51,42 @@ STRUCTURES = (
 # SECTION: FUNCTIONS
 
 
-def read_block(
-    module: Module,
-    block: Node,
-) -> None:
+def command(
+    argv: list[str],
+) -> int:
     """
-    Compile taxonomic and anatomical declarations into facts.
+    Run the biology command.
 
     Parameters
     ----------
-    module : Module
-        Module whose declarations are in scope.
-    block : Node
-        Root of the indented declarations to read.
-    """
-    prefix = module.import_prefix(STANDARD, block)
-    facts = module.program[1]
-    seen = set()
-    for section, _, part in block.mapping():
-        part.check(
-            section in ('taxonomy', 'organisms', 'anatomy'),
-            'expected taxonomy, organisms or anatomy',
-        )
-        for name, value, row in part.mapping():
-            row.check(
-                re.fullmatch(ID, name) and value,
-                'expected a name and a declaration',
-            )
-            row.check(name not in seen, 'duplicate biology name ' + name)
-            seen.add(name)
-            relation = target = None
-            if section == 'taxonomy':
-                match = re.fullmatch(rf'({ID})(?: in ({REF}))?', value)
-                if not match or match[1].capitalize() not in RANKS:
-                    row.fail('expected RANK or RANK in PARENT')
-                kind = match[1].capitalize()
-                relation, target = 'parent_taxon', match[2]
-            elif section == 'organisms':
-                row.check(re.fullmatch(REF, value), 'expected a taxon name')
-                kind, relation, target = 'Organism', 'classified_as', value
-            else:
-                match = re.fullmatch(rf'({ID})(?: part_of ({REF}))?', value)
-                if not match or match[1] not in STRUCTURES:
-                    row.fail(
-                        'expected an anatomical class optionally followed by part_of WHOLE',
-                    )
-                kind, relation, target = match[1], 'direct_part_of', match[2]
-            label = f'biology line {row.line}'
-            facts.setdefault(('isa', name, prefix + kind), label)
-            if target:
-                facts.setdefault((prefix + relation, name, target), label)
-
-
-def ranks(
-    proof: Proof,
-) -> dict[str, str]:
-    """
-    Index known taxa by rank.
-
-    Parameters
-    ----------
-    proof : dict
-        Derived atoms and their supporting evidence.
+    argv : list[str]
+        Command-line arguments following the command name.
 
     Returns
     -------
-    dict
-        Rank assigned to each known taxon.
+    int
+        Process exit status, with zero indicating success.
     """
-    result: dict[str, str] = {}
-    for p, x, y in proof:
-        if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
-            rank = y[len(NS) :]
-            require(
-                result.setdefault(x, rank) == rank,
-                f'CONTRADICTION — conflicting ranks for {x}',
-            )
-    return result
+    from ..language.validation import checked_file
 
-
-def validate(
-    proof: Proof,
-) -> None:
-    """
-    Check direct and inferred rank order across the linked ontology.
-
-    Parameters
-    ----------
-    proof : dict
-        Derived atoms and their supporting evidence.
-    """
-    rank = ranks(proof)
-    for p, x, y in proof:
-        if p == NS + 'subtaxon_of' and x in rank and y in rank:
-            require(
-                RANKS.index(rank[x]) > RANKS.index(rank[y]),
-                f'CONTRADICTION — {x} ({rank[x]}) must have a more specific rank than {y} ({rank[y]})',
-            )
+    parser = argparse.ArgumentParser(
+        prog='model biology',
+        description='Explore classification and anatomy in a MODEL file.',
+    )
+    sub = parser.add_subparsers(dest='operation', required=True)
+    for op, desc in (
+        ('lineage', 'show higher taxa'),
+        ('parts', 'list contained parts'),
+        ('containers', 'list containing structures and organisms'),
+    ):
+        child = sub.add_parser(op, help=desc)
+        child.add_argument('file', type=Path)
+        child.add_argument('name')
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), args.operation, args.name),
+    )
 
 
 def describe(
@@ -179,24 +118,6 @@ def describe(
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
 
-    def related(
-        role: str,
-    ) -> set[str]:
-        """
-        Collect objects linked by the requested relation.
-
-        Parameters
-        ----------
-        role : str
-            Relation whose objects are required.
-
-        Returns
-        -------
-        set
-            Distinct objects of the selected relationship.
-        """
-        return {y for p, x, y in proof if p == NS + role and x == subject}
-
     def local(
         token: str,
     ) -> str:
@@ -214,6 +135,24 @@ def describe(
             Name relative to the active ontology.
         """
         return token.removeprefix(facts.module.namespace + '.')
+
+    def related(
+        role: str,
+    ) -> set[str]:
+        """
+        Collect objects linked by the requested relation.
+
+        Parameters
+        ----------
+        role : str
+            Relation whose objects are required.
+
+        Returns
+        -------
+        set
+            Distinct objects of the selected relationship.
+        """
+        return {y for p, x, y in proof if p == NS + role and x == subject}
 
     if op == 'lineage':
         rank = ranks(proof)
@@ -291,42 +230,103 @@ def describe(
     return 'No recorded parts.' if op == 'parts' else 'No recorded containers.'
 
 
-def command(
-    argv: list[str],
-) -> int:
+def ranks(
+    proof: Proof,
+) -> dict[str, str]:
     """
-    Run the biology command.
+    Index known taxa by rank.
 
     Parameters
     ----------
-    argv : list[str]
-        Command-line arguments following the command name.
+    proof : dict
+        Derived atoms and their supporting evidence.
 
     Returns
     -------
-    int
-        Process exit status, with zero indicating success.
+    dict
+        Rank assigned to each known taxon.
     """
-    from ..language.validation import checked_file
+    result: dict[str, str] = {}
+    for p, x, y in proof:
+        if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
+            rank = y[len(NS) :]
+            require(
+                result.setdefault(x, rank) == rank,
+                f'CONTRADICTION — conflicting ranks for {x}',
+            )
+    return result
 
-    parser = argparse.ArgumentParser(
-        prog='model biology',
-        description='Explore classification and anatomy in a MODEL file.',
-    )
-    sub = parser.add_subparsers(dest='operation', required=True)
-    for op, desc in (
-        ('lineage', 'show higher taxa'),
-        ('parts', 'list contained parts'),
-        ('containers', 'list containing structures and organisms'),
-    ):
-        child = sub.add_parser(op, help=desc)
-        child.add_argument('file', type=Path)
-        child.add_argument('name')
-    return run_report(
-        parser,
-        argv,
-        lambda args: describe(checked_file(args.file), args.operation, args.name),
-    )
+
+def read_block(
+    module: Module,
+    block: Node,
+) -> None:
+    """
+    Compile taxonomic and anatomical declarations into facts.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+    """
+    prefix = module.import_prefix(STANDARD, block)
+    facts = module.program[1]
+    seen = set()
+    for section, _, part in block.mapping():
+        part.check(
+            section in ('taxonomy', 'organisms', 'anatomy'),
+            'expected taxonomy, organisms or anatomy',
+        )
+        for name, value, row in part.mapping():
+            row.check(
+                re.fullmatch(ID, name) and value,
+                'expected a name and a declaration',
+            )
+            row.check(name not in seen, 'duplicate biology name ' + name)
+            seen.add(name)
+            relation = target = None
+            if section == 'taxonomy':
+                match = re.fullmatch(rf'({ID})(?: in ({REF}))?', value)
+                if not match or match[1].capitalize() not in RANKS:
+                    row.fail('expected RANK or RANK in PARENT')
+                kind = match[1].capitalize()
+                relation, target = 'parent_taxon', match[2]
+            elif section == 'organisms':
+                row.check(re.fullmatch(REF, value), 'expected a taxon name')
+                kind, relation, target = 'Organism', 'classified_as', value
+            else:
+                match = re.fullmatch(rf'({ID})(?: part_of ({REF}))?', value)
+                if not match or match[1] not in STRUCTURES:
+                    row.fail(
+                        'expected an anatomical class optionally followed by part_of WHOLE',
+                    )
+                kind, relation, target = match[1], 'direct_part_of', match[2]
+            label = f'biology line {row.line}'
+            facts.setdefault(('isa', name, prefix + kind), label)
+            if target:
+                facts.setdefault((prefix + relation, name, target), label)
+
+
+def validate(
+    proof: Proof,
+) -> None:
+    """
+    Check direct and inferred rank order across the linked ontology.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
+    """
+    rank = ranks(proof)
+    for p, x, y in proof:
+        if p == NS + 'subtaxon_of' and x in rank and y in rank:
+            require(
+                RANKS.index(rank[x]) > RANKS.index(rank[y]),
+                f'CONTRADICTION — {x} ({rank[x]}) must have a more specific rank than {y} ({rank[y]})',
+            )
 
 
 # !SECTION

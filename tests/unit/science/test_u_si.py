@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_si` module.
+:mod:`tests.unit.science.test_u_si` module.
 
 Test SI dimensions, prefixes, exact conversions, and temperature offsets.
 """
@@ -11,7 +11,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import si
+from modellang_core.science import si
 from tests.support import InvalidInputSuite
 
 # SECTION: CONSTANTS

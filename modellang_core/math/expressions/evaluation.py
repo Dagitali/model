@@ -43,6 +43,170 @@ LIMIT = 10000
 # SECTION: FUNCTIONS
 
 
+def binary(
+    op: str,
+    a: Any,
+    b: Any,
+    z: ModuleType | None = None,
+) -> Any:
+    """
+    Apply a binary operator to exact or symbolic operands.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    a : object
+        Left operand or item under consideration.
+    b : object
+        Right operand in the operation.
+    z : module, optional
+        Solver bindings for symbolic operations.
+
+    Returns
+    -------
+    object
+        Combined value in the active arithmetic domain.
+    """
+    if op == '∣':
+        return integers.compute('divides', [a, b], z)
+
+    def boolean(
+        x: object,
+    ) -> bool:
+        """
+        Recognize a truth value or Boolean solver expression.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        bool
+            Whether the operand represents a truth value.
+        """
+        return isinstance(x, bool) or z is not None and z.is_bool(x)
+
+    def number(
+        x: object,
+    ) -> bool:
+        """
+        Recognize a numeric value or arithmetic solver expression.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        bool
+            Whether the operand represents a number.
+        """
+        return isinstance(x, Fraction) or z is not None and z.is_arith(x)
+
+    if op in LOGICAL_PRECEDENCE:
+        require(boolean(a) and boolean(b), 'expected logical operands')
+        if z is not None and (z.is_expr(a) or z.is_expr(b)):
+            return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': operator.eq}[op](a, b)
+        return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
+    if op in ('∈', '∉'):
+        if isinstance(b, str) and b in TYPES:
+            require(number(a), 'numeric membership requires a number')
+            if z is not None and z.is_expr(a):
+                integral = True if a.is_int() else z.IsInt(a)
+                if b == 'Rational':
+                    if a.is_int():
+                        ok = True
+                    else:
+                        d = z.FreshInt('denominator')
+                        ok = z.Exists([d], z.And(d > 0, z.IsInt(a * d)))
+                else:
+                    ok = {
+                        'Real': True,
+                        'Natural': z.And(integral, a >= 0),
+                        'Integer': integral,
+                    }[b]
+            else:
+                ok = b in ('Rational', 'Real') or (
+                    a.denominator == 1 and (b != 'Natural' or a >= 0)
+                )
+        else:
+            as_set(b)
+            if z is not None and z.is_expr(a):
+                require(all(isinstance(x, Fraction) for x in b), 'expected numeric set')
+                ok = z.Or(*[binary('=', a, x, z) for x in b])
+            else:
+                require(finite(a), 'expected finite member')
+                ok = a in b
+        return (
+            ok
+            if op == '∈'
+            else (z.Not(ok) if z is not None and z.is_expr(ok) else not ok)
+        )
+    if op in ('⊆', '⊂') and isinstance(b, str) and b in TYPES:
+        if isinstance(a, str) and a in TYPES:
+            return SET_OPERATORS[op](TYPES.index(a), TYPES.index(b))
+        return all(binary('∈', x, b) for x in as_set(a))
+    if op == '×' or op in SET_OPERATORS:
+        as_set(a)
+        as_set(b)
+        if op == '×':
+            require(len(a) * len(b) <= LIMIT, 'Cartesian product too large')
+            return frozenset(product(a, b))
+        return SET_OPERATORS[op](a, b)
+    numeric = number(a) and number(b)
+    if op in ('=', '≠') and not numeric:
+        require(
+            (boolean(a) and boolean(b))
+            or (finite(a) and finite(b))
+            or (type(a) is type(b) and isinstance(a, (Table, str))),
+            'incompatible equality',
+        )
+        return COMPARISONS[op](a, b)
+    require(numeric, 'expected numbers')
+    if op == '/':
+        require(
+            isinstance(b, Fraction) and b != 0,
+            'divisor must be a nonzero constant',
+        )
+        if z is not None and z.is_expr(a):
+            return a / z.RealVal(str(b))
+        return a / b
+    if op == '^':
+        require(
+            isinstance(b, Fraction) and b.denominator == 1 and 0 <= b <= 1000,
+            'expected integer exponent 0..1000',
+        )
+        if b == 0:
+            return Fraction(1)
+        if isinstance(a, Fraction):
+            require(
+                max(a.numerator.bit_length(), a.denominator.bit_length()) * int(b)
+                <= 12000,
+                'power too large',
+            )
+        if z is not None and z.is_expr(a) and a.is_int():
+            result = None
+            base = a
+            power = int(b)
+            while power:
+                if power % 2:
+                    result = base if result is None else result * base
+                base = base * base
+                power //= 2
+            return result
+        return a ** int(b)
+    if z is not None and (z.is_expr(a) or z.is_expr(b)):
+        if isinstance(a, Fraction):
+            a = z.IntVal(a.numerator) if a.denominator == 1 else z.RealVal(str(a))
+        if isinstance(b, Fraction):
+            b = z.IntVal(b.numerator) if b.denominator == 1 else z.RealVal(str(b))
+    return NUMERIC_OPERATORS[op](a, b)
+
+
 def builtin(
     name: str,
     args: list[Any],
@@ -157,170 +321,6 @@ def builtin(
     for x, y in g:
         successors.setdefault(x, set()).add(y)
     return all(successors.get(y, set()) <= successors[x] for x, y in g)
-
-
-def binary(
-    op: str,
-    a: Any,
-    b: Any,
-    z: ModuleType | None = None,
-) -> Any:
-    """
-    Apply a binary operator to exact or symbolic operands.
-
-    Parameters
-    ----------
-    op : str
-        Operation or operator to apply.
-    a : object
-        Left operand or item under consideration.
-    b : object
-        Right operand in the operation.
-    z : module, optional
-        Solver bindings for symbolic operations.
-
-    Returns
-    -------
-    object
-        Combined value in the active arithmetic domain.
-    """
-    if op == '∣':
-        return integers.compute('divides', [a, b], z)
-
-    def number(
-        x: object,
-    ) -> bool:
-        """
-        Recognize a numeric value or arithmetic solver expression.
-
-        Parameters
-        ----------
-        x : object
-            Left operand or item under consideration.
-
-        Returns
-        -------
-        bool
-            Whether the operand represents a number.
-        """
-        return isinstance(x, Fraction) or z is not None and z.is_arith(x)
-
-    def boolean(
-        x: object,
-    ) -> bool:
-        """
-        Recognize a truth value or Boolean solver expression.
-
-        Parameters
-        ----------
-        x : object
-            Left operand or item under consideration.
-
-        Returns
-        -------
-        bool
-            Whether the operand represents a truth value.
-        """
-        return isinstance(x, bool) or z is not None and z.is_bool(x)
-
-    if op in LOGICAL_PRECEDENCE:
-        require(boolean(a) and boolean(b), 'expected logical operands')
-        if z is not None and (z.is_expr(a) or z.is_expr(b)):
-            return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': operator.eq}[op](a, b)
-        return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
-    if op in ('∈', '∉'):
-        if isinstance(b, str) and b in TYPES:
-            require(number(a), 'numeric membership requires a number')
-            if z is not None and z.is_expr(a):
-                integral = True if a.is_int() else z.IsInt(a)
-                if b == 'Rational':
-                    if a.is_int():
-                        ok = True
-                    else:
-                        d = z.FreshInt('denominator')
-                        ok = z.Exists([d], z.And(d > 0, z.IsInt(a * d)))
-                else:
-                    ok = {
-                        'Real': True,
-                        'Natural': z.And(integral, a >= 0),
-                        'Integer': integral,
-                    }[b]
-            else:
-                ok = b in ('Rational', 'Real') or (
-                    a.denominator == 1 and (b != 'Natural' or a >= 0)
-                )
-        else:
-            as_set(b)
-            if z is not None and z.is_expr(a):
-                require(all(isinstance(x, Fraction) for x in b), 'expected numeric set')
-                ok = z.Or(*[binary('=', a, x, z) for x in b])
-            else:
-                require(finite(a), 'expected finite member')
-                ok = a in b
-        return (
-            ok
-            if op == '∈'
-            else (z.Not(ok) if z is not None and z.is_expr(ok) else not ok)
-        )
-    if op in ('⊆', '⊂') and isinstance(b, str) and b in TYPES:
-        if isinstance(a, str) and a in TYPES:
-            return SET_OPERATORS[op](TYPES.index(a), TYPES.index(b))
-        return all(binary('∈', x, b) for x in as_set(a))
-    if op == '×' or op in SET_OPERATORS:
-        as_set(a)
-        as_set(b)
-        if op == '×':
-            require(len(a) * len(b) <= LIMIT, 'Cartesian product too large')
-            return frozenset(product(a, b))
-        return SET_OPERATORS[op](a, b)
-    numeric = number(a) and number(b)
-    if op in ('=', '≠') and not numeric:
-        require(
-            (boolean(a) and boolean(b))
-            or (finite(a) and finite(b))
-            or (type(a) is type(b) and isinstance(a, (Table, str))),
-            'incompatible equality',
-        )
-        return COMPARISONS[op](a, b)
-    require(numeric, 'expected numbers')
-    if op == '/':
-        require(
-            isinstance(b, Fraction) and b != 0,
-            'divisor must be a nonzero constant',
-        )
-        if z is not None and z.is_expr(a):
-            return a / z.RealVal(str(b))
-        return a / b
-    if op == '^':
-        require(
-            isinstance(b, Fraction) and b.denominator == 1 and 0 <= b <= 1000,
-            'expected integer exponent 0..1000',
-        )
-        if b == 0:
-            return Fraction(1)
-        if isinstance(a, Fraction):
-            require(
-                max(a.numerator.bit_length(), a.denominator.bit_length()) * int(b)
-                <= 12000,
-                'power too large',
-            )
-        if z is not None and z.is_expr(a) and a.is_int():
-            result = None
-            base = a
-            power = int(b)
-            while power:
-                if power % 2:
-                    result = base if result is None else result * base
-                base = base * base
-                power //= 2
-            return result
-        return a ** int(b)
-    if z is not None and (z.is_expr(a) or z.is_expr(b)):
-        if isinstance(a, Fraction):
-            a = z.IntVal(a.numerator) if a.denominator == 1 else z.RealVal(str(a))
-        if isinstance(b, Fraction):
-            b = z.IntVal(b.numerator) if b.denominator == 1 else z.RealVal(str(b))
-    return NUMERIC_OPERATORS[op](a, b)
 
 
 def evaluate(

@@ -393,7 +393,7 @@ class Repl:
         if op == ':si':
             import shlex
 
-            from ..si import evaluate
+            from ..science.si import evaluate
 
             args = shlex.split(arg)
             interval = '--interval' in args

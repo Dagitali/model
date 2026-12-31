@@ -49,6 +49,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Move causal inference to `modellang_core.math.causal` and SI conversions to
+  `modellang_core.science.si`.  The `causal` and `si` commands and the `std.si` import are
+  unchanged.
 - Group native parsing, import resolution, and validation under `modellang_core.language`.  The
   public parser, serializer, and SDK v1 exports remain unchanged.  See the
   [native language migration] for internal paths.
