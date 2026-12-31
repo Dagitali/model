@@ -27,6 +27,7 @@ CLIENTS = {
     'analogy_cli',
     'document_cli',
     'search_cli',
+    'verification_cli',
     'editor',
     'interactive',
     'v1',
@@ -48,6 +49,7 @@ SERVICES = (
     'language',
     'ontology',
     'storage',
+    'verification',
 )
 DOMAINS = {
     'analogy': {
@@ -172,6 +174,12 @@ DOMAINS = {
         'revision': 'RevisionStore',
     },
     'tech': {'computer_science': 'search'},
+    'verification': {
+        'certificates': 'certificate',
+        'deduction': 'deduction_payload',
+        'horn': 'derive',
+        'serialization': 'output',
+    },
 }
 type ImportSite = ast.Import | ast.ImportFrom | ast.Call
 type Graph = dict[str, set[str]]
@@ -280,6 +288,9 @@ def check_boundaries(root: Path) -> None:
         ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
+        ('verification.horn', {'verification.certificates', 'verification.deduction'}),
+        ('verification.deduction', {'verification.certificates', 'verification.horn'}),
+        ('verification.certificates', {'verification.serialization'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
             'storage.revision',
@@ -759,6 +770,7 @@ class TestArchitecture:
             and domain not in {'math.expressions', 'natural_language'}
             and qualified
             not in {
+                'analogy.verification',
                 'distribution.storage',
                 'logic.proofs',
                 'language.source',

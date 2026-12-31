@@ -656,7 +656,7 @@ Project commands
             or args.certificate
             or args.fmt == 'lean'
         ):
-            from .certificates import dispatch
+            from .verification_cli import dispatch
 
             dispatch(args, src, path)
             return 0

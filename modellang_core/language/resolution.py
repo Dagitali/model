@@ -415,7 +415,7 @@ def link(
         }
         facts.schema['scripts'] = scripts
         if scripts:
-            from ..certificates import derive
+            from ..verification.horn import derive
 
             for command in commands:
                 if command[0] == 'theorem' and command[1].name in scripts:

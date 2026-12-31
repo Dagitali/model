@@ -13,11 +13,13 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Self
 
-from ..certificates import ProofStep, completion, horn_payload, pack
 from ..kernel import replay, require
 from ..language.validation import checked
 from ..logic.horn import Atom, predicate_index
+from ..provenance import manifest
 from ..rendering import render
+from ..verification.certificates import pack
+from ..verification.horn import ProofStep, completion, horn_payload
 
 # SECTION: CONSTANTS
 
@@ -76,7 +78,7 @@ class ProofSession:
             path.read_text(encoding='utf8') if source is None else source,
             path,
         )
-        self._base = horn_payload(program)
+        self._base = horn_payload(program, manifest(program))
         self._rules = program[2]
         self._claims: list[dict[str, Any]] = deepcopy(self._base['claims'])
         self.current = next(

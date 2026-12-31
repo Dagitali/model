@@ -69,7 +69,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
-| Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
+| Verify evidence | [verification_cli.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
 ### Domain Implementations
 
@@ -99,6 +99,7 @@ math and logic together, run
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
+| [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
 by filename.  For nested packages and language adapters, use a qualified label such as
@@ -170,7 +171,6 @@ built archives and test installed clients separately.
 [transfer.py]: ../modellang_core/analogy/transfer.py
 [verification.py]: ../modellang_core/analogy/verification.py
 [analogy_cli.py]: ../modellang_core/analogy_cli.py
-[certificates.py]: ../modellang_core/certificates.py
 [conversation.py]: ../modellang_core/conversation.py
 [Discovery]: ../modellang_core/discovery.py
 [distribution package]: ../modellang_core/distribution/__init__.py
@@ -290,6 +290,12 @@ built archives and test installed clients separately.
 [tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
+[verification package]: ../modellang_core/verification/__init__.py
+[verification.certificates.py]: ../modellang_core/verification/certificates.py
+[verification.deduction.py]: ../modellang_core/verification/deduction.py
+[verification.horn.py]: ../modellang_core/verification/horn.py
+[verification.serialization.py]: ../modellang_core/verification/serialization.py
+[verification_cli.py]: ../modellang_core/verification_cli.py
 [version.py]: ../modellang_core/version.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md

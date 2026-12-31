@@ -543,8 +543,8 @@ class Doc:
             and not getattr(prepared.program[1], 'schema', {}).get('formulas')
             and all(r['status'] == 'PROVED' for r in results)
         ):
-            from ..certificates import certificate
             from ..presentation import explain
+            from ..verification.certificates import certificate
 
             try:
                 data = certificate(prepared.program)['payload']
