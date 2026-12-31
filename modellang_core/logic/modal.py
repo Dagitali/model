@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Self
 from ..kernel import require
 from ..lexical import ID
 from ..parsing import COMPARISONS, MODAL_ALIASES, MODAL_PREFIX, TreeParser
+from ..routing import NUMERIC_NAMES
 from .frames import FormulaLocation, agent_relation, agent_snapshot
 from .proofs.solver import core_labels
 
@@ -92,6 +93,10 @@ class _ModalParser(TreeParser):
             case 'knows' | 'believes':
                 return self.take(), name, self.expr(5)
             case '(':
+                require(
+                    name not in NUMERIC_NAMES,
+                    f'{name} is a numeric function, not a Boolean membership',
+                )
                 self.take()
                 member = self.identifier(self.take())
                 require(self.take() == ')', 'expected unary membership')
