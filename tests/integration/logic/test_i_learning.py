@@ -79,7 +79,10 @@ class TestLearning(ReplSuite):
         """Preview a hypothetical premise."""
         self.send(*BRIDGE)
         original = self.shell.source
-        with patch('modellang_core.certificates.replay', wraps=replay) as verifier:
+        with patch(
+            'modellang_core.verification.certificates.replay',
+            wraps=replay,
+        ) as verifier:
             report = self.send(':learn')
             verifier.assert_called_once()
         assert RHOMBUS_RULE in report

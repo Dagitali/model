@@ -8,10 +8,10 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Self
 
-from modellang_core import provenance
-from modellang_core.certificates import manifest
 from modellang_core.language.validation import checked, checked_file
-from modellang_core.provenance import sources
+from modellang_core.provenance import manifest, sources
+from modellang_core.storage import database
+from modellang_core.verification import certificates
 
 # SECTION: TESTS
 
@@ -38,8 +38,8 @@ class TestProvenance:
 
     def test_imports(self: Self) -> None:
         """Preserve certificate and database imports without wrappers."""
-        assert manifest is provenance.manifest
-        assert sources is provenance.sources
+        assert manifest is certificates.manifest
+        assert sources is database.sources
 
     def test_shared_import(
         self: Self,

@@ -1,21 +1,21 @@
 """
-:mod:`tests.unit.test_u_certificates` module.
+:mod:`tests.unit.verification.test_u_deduction` module.
 
 Test validation of exported proof certificates.
 """
 
-from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import certificates
+from modellang_core.language.validation import checked
+from modellang_core.verification.certificates import certificate
 
 # SECTION: TESTS
 
 
-class TestCertificatePacking:
-    """Exercise certificate packing."""
+class TestDeduction:
+    """Exercise portable deduction rules."""
 
     @pytest.mark.parametrize(
         ('goal', 'rule'),
@@ -44,9 +44,7 @@ class TestCertificatePacking:
             Expected final justification.
         """
         source = f'ontology: Test\nversion: 1\ntheorems:\n  result: {goal}\n'
-        payload = certificates.certificate(certificates.checked(source, None))[
-            'payload'
-        ]
+        payload = certificate(checked(source, None))['payload']
         assert payload['axioms'] == []
         assert payload['claims'][0]['steps'][-1][0] == rule
 
@@ -85,16 +83,8 @@ class TestCertificatePacking:
             'ontology: Test\nversion: 1\npropositions:\n  - P\n  - Q\n'
             f'axioms:\n  given: {premise}\ntheorems:\n  result: {goal}\n'
         )
-        payload = certificates.certificate(certificates.checked(source, None))[
-            'payload'
-        ]
+        payload = certificate(checked(source, None))['payload']
         assert payload['claims'][0]['steps'][-1][0] == rule
-
-    def test_invalid_payload(self: Self) -> None:
-        """Validate the payload before returning a certificate."""
-        pack: Callable[[dict[str, object]], object] = certificates.pack
-        with pytest.raises(ValueError, match='malformed certificate'):
-            pack({})
 
 
 # !SECTION

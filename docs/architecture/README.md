@@ -64,14 +64,14 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
-| `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
+| `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `language.resolution.link` calls `language.loading.load` to traverse imports. The loader parses each source with `language.module_syntax.split` and calls `language.declarations.bind` after visiting its dependencies. |
 | Reasoning | `language.validation.prepare` parses the source and calls `language.validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `language.resolution.validate` in that order. Programs with formulas also run `Prover.consistent`. |
-| Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof or formula deduction. The standalone kernel imports only the Python standard library. |
+| Certificate replay | `verification.certificates` uses `kernel.replay` to verify a serialized Horn proof or formula deduction. The standalone kernel imports only the Python standard library. |
 
 `lexical.py` defines noncapturing token patterns.  Import them directly when a parser needs only
 tokens.  The standalone kernel keeps its own validation rules.
@@ -218,12 +218,12 @@ flowchart TD
     Closure --> Verify["2. logic.horn.verify"]
     Closure --> Validate["3. language.resolution.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
-    Certificate["certificates.certificate"] --> Horn["horn_payload and derive"]
-    Certificate --> Deduction["_deduction_payload and _deduce"]
-    Horn --> Pack["certificates.pack"]
+    Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload and derive"]
+    Certificate --> Deduction["verification.deduction.deduction_payload"]
+    Horn --> Pack["verification.certificates.pack"]
     Deduction --> Pack
     Pack --> Replay["kernel.replay"]
-    VerifyFile["certificates.dispatch for verify"] --> Replay
+    VerifyFile["verification_cli.dispatch for verify"] --> Replay
 ```
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
@@ -236,14 +236,15 @@ same fallback handles propositions and declared predicate calls.  Selections pro
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
-Keep parsing, name resolution, and proof search outside the standalone kernel.  The original
-`certificates.checked` import remains available for callers.
+Keep parsing, name resolution, and proof search outside the standalone kernel.  The CLI validates
+sources through `language.validation` and writes artifacts through
+`verification.serialization.output`.
 
 ### Source Metadata and Package Storage
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- `certificates.manifest` and `storage.database.sources` re-export functions from `provenance`.
+- Certificate assembly and database snapshots use `provenance.manifest` and `provenance.sources`.
   Both read the linked module graph in depth-first declaration order, recording each namespace once
   and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
   source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
@@ -260,7 +261,7 @@ Run the focused tests after changing these boundaries.
 
 ```sh
 python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
-    tests/integration/test_i_certificates.py tests/integration/storage \
+    tests/integration/verification tests/integration/storage \
     tests/integration/distribution
 ```
 
@@ -286,10 +287,8 @@ initialized modules.  Check these paths before extracting a function.
 
 - `language.syntax.parse` imports `language.resolution.link` locally.  The linker already imports
   syntax helpers.
-- `language.resolution.link` can import `certificates.derive`.  Certificates import
-  `language.validation`, which in turn imports `language.resolution.validate`.  Keep proof
-  construction on the package side of the standalone kernel.  Vocabulary validation has no
-  dependency on the translation or proof machinery.
+- `language.resolution.link` imports `verification.horn.derive` for explicit proofs.  The Horn
+  builder receives a manifest from the caller, so it never needs to load the parser or linker.
 - `language.resolution.link` loads `documents.citation.citations` for citation blocks and
   `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call back
   into validation.  Keep these imports local so linking can finish initialization.
@@ -319,7 +318,7 @@ exercised by an SDK response alone.
 ```sh
 make conformance
 python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
-    tests/unit/test_u_certificates.py tests/unit/test_u_kernel.py
+    tests/unit/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py
 ```
 
 ## Project Names

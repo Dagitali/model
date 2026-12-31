@@ -73,6 +73,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
 | `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
+| `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py` |
 
 The analogy, document, and storage commands also select related tests outside the package
 directories.  Analogy CLI scenarios run alongside the corresponding operations in

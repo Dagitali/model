@@ -49,6 +49,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Separate Horn derivation, formula deduction, certificate assembly, and artifact output under
+  `modellang_core.verification`.  Both proof formats still replay with the standalone kernel.
 - Move the graph explorer to `modellang_core.interactive.explorer`.  The public `explore` and
   `explorer_html` imports and the bundled `modellang_core/explorer.html` template stay in place.
 - Move class definitions, exclusions, and signature checks to `modellang_core.ontology.concepts`.

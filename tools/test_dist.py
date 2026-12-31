@@ -141,6 +141,9 @@ for module in (modellang_core, v1):
             run(cli, 'dictionary', '--define', 'StdGeometry.Square', '--json')
             # Exercise the installed resolver and bundled ontology paths.
             project = root / 'lesson'
+            for stem in ('squares', 'deductions'):
+                proof = root / 'examples' / 'proofs' / f'{stem}.modelproof'
+                run(cli, 'verify', proof, '--against', proof.with_suffix('.model'))
             run(cli, 'init', project)
             (project / 'src/main.model').write_bytes(
                 (root / 'examples/sciences/chemistry.model').read_bytes(),

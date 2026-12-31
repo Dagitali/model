@@ -76,6 +76,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
 | `storage` | [Database] |
 | `tech` | [Computer science] |
+| `verification` | [Certificate verification] |
 
 ## Validate Documentation
 
@@ -244,4 +245,5 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Computer science]: tech/computer-science.md
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md
+[Certificate verification]: verification/README.md
 [worked examples]: worked-examples.md

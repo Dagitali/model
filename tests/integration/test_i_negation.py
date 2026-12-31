@@ -14,10 +14,10 @@ from typing import Self
 import pytest
 
 from modellang_core import Repl, presentation
-from modellang_core.certificates import checked
 from modellang_core.interop import exchange
 from modellang_core.kernel import Payload, replay
 from modellang_core.language import syntax
+from modellang_core.language.validation import checked
 from modellang_core.logic.horn import Atom
 from tests import EXAMPLES
 from tests.support import checked_field

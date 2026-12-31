@@ -159,7 +159,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core
 [analogy services]: modellang_core/analogy
-[certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
 [client requests]: modellang_core/client_requests.py
 [diagnostics]: modellang_core/diagnostics.py
@@ -204,6 +203,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [routing]: modellang_core/routing.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
+[certificates]: modellang_core/verification/certificates.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md
