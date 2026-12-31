@@ -9,12 +9,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Self
 
+from ..language.source import Node
 from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
 from ..parsing import LOGICAL_ALIASES, TreeParser
-from ..source_syntax import Node
 
 if TYPE_CHECKING:
-    from ..modules import Module, Signature
+    from ..language.resolution import Module, Signature
 
 # SECTION: CONSTANTS
 

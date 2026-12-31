@@ -16,14 +16,14 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
+from ..language.syntax import Node, typed_facts
 from ..lexical import ID
 from ..logic.horn import Program, close
 from ..ontology import STD
 from ..si import _number, convert, display
-from ..syntax import Node, typed_facts
 
 if TYPE_CHECKING:
-    from ..modules import Module
+    from ..language.resolution import Module
 
 # SECTION: CONSTANTS
 
@@ -320,7 +320,7 @@ def _render_command(
     str
         Formatted astronomy result.
     """
-    from ..validation import checked_file
+    from ..language.validation import checked_file
 
     program = None
     request = [args.op]

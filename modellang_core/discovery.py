@@ -16,17 +16,17 @@ from itertools import combinations, permutations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .language.source import Node, bullets
+from .language.syntax import Facts
 from .lexical import ID
 from .logic.formulas import Parser, normalized
 from .math.sequences import METHODS, SequenceConfig, patterns
-from .source_syntax import Node, bullets
 from .storage.limits import row_limit
-from .syntax import Facts
 
 if TYPE_CHECKING:
+    from .language.resolution import Module
     from .logic.horn import Proof, Rule
     from .logic.proofs.prover import Prover
-    from .modules import Module
     from .storage.revision import RevisionStore
 
 # SECTION: CONSTANTS
@@ -72,8 +72,8 @@ def analyze(
     ValueError
         If the source header or discovery request is unsupported.
     """
-    from .syntax import parse
-    from .validation import validated_closure
+    from .language.syntax import parse
+    from .language.validation import validated_closure
 
     _, facts, rules, _ = parse(source, path)
     if not isinstance(facts, Facts) or not hasattr(facts, 'schema'):

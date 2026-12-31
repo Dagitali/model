@@ -56,10 +56,9 @@ multiple Python subpackages.
 | --- | --- |
 | API | [Public API], [SDK benchmarks] |
 | Discovery | [Discovery], [Learning] |
-| Language | [Language], [modules], [Period-terminated statements] |
 
 The following guides mirror the Python subpackages.  For controlled English and Spanish, see
-`natural_language`.  The language guides above cover MODEL source files.
+`natural_language`.  The `language` package handles native MODEL source files.
 
 | Python subpackage | Guides |
 | --- | --- |
@@ -69,6 +68,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `editor` | [Editor] |
 | `interactive` | [REPL], [Proof construction], [Explorer] |
 | `interop` | [Interoperability], [Lean interchange] |
+| `language` | [Language], [modules], [Period-terminated statements] |
 | `logic` | [Logic], [Advanced logic prototypes], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [reasoning], [search], [Time and context] |
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability], [Causal inference] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |

@@ -11,9 +11,9 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
+from ..language.source import Node, bullets
 from ..lexical import ID
 from ..parsing import COMPARISONS
-from ..source_syntax import Node, bullets
 from .proofs.solver import check_claim, core_labels
 
 if TYPE_CHECKING:

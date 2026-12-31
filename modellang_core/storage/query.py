@@ -12,9 +12,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from ..kernel import require
+from ..language.source import source_level
 from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
 from ..logic.horn import trace
-from ..source_syntax import source_level
 from .limits import row_limit
 
 if TYPE_CHECKING:

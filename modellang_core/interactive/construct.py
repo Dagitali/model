@@ -15,9 +15,9 @@ from typing import Any, Self
 
 from ..certificates import ProofStep, completion, horn_payload, pack
 from ..kernel import replay, require
+from ..language.validation import checked
 from ..logic.horn import Atom, predicate_index
 from ..rendering import render
-from ..validation import checked
 
 # SECTION: CONSTANTS
 

@@ -9,8 +9,8 @@ from typing import Self
 
 import pytest
 
+from modellang_core.language.source import tree
 from modellang_core.logic.frames import collect_agents, validate_frame
-from modellang_core.source_syntax import tree
 from tests.support.examples import relations
 from tests.support.subtests import SubtestSuite
 

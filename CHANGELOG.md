@@ -49,6 +49,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Group native parsing, import resolution, and validation under `modellang_core.language`.  The
+  public parser, serializer, and SDK v1 exports remain unchanged.  See the
+  [native language migration] for internal paths.
+
 ## [0.6.0] - 2026-12-31
 
 [MODEL v0.6.0] — Extended independent proof replay to selected natural deduction, resolution,
@@ -422,6 +426,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 [MIT License]: LICENSE
 [roadmap]: ROADMAP.md
+[native language migration]: docs/architecture/domain-subpackages.md#native-language-services
 [release notes archive]: docs/releases/README.md
 [reading guide]: docs/releases/README.md#reading-the-records
 [MODEL v0.0.0]: docs/releases/v0.0.0.md

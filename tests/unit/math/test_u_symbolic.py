@@ -11,8 +11,8 @@ from typing import Self
 import pytest
 import z3  # type: ignore[import-untyped]
 
+from modellang_core.language.syntax import parse
 from modellang_core.math import symbolic
-from modellang_core.syntax import parse
 
 # SECTION: TESTS
 

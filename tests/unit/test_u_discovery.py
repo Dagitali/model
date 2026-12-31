@@ -10,7 +10,7 @@ from typing import Self
 import pytest
 
 from modellang_core import discovery
-from modellang_core.syntax import Node
+from modellang_core.language.syntax import Node
 
 # SECTION: CONSTANTS
 

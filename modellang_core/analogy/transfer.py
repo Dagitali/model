@@ -39,8 +39,8 @@ def transfer_analogy(
     ValueError
         If verification fails or the plan transfers no goals.
     """
+    from ..language.validation import checked
     from ..logic.proofs.search import run_search
-    from ..validation import checked
 
     report, target = read_plan(plan)
     require(

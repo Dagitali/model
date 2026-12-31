@@ -45,8 +45,8 @@ from .storage import write as write
 from .trust import verify_publishers
 
 if TYPE_CHECKING:
-    from ..declarations import Module
-    from ..syntax import Facts
+    from ..language.declarations import Module
+    from ..language.syntax import Facts
 
 # SECTION: CONSTANTS
 
@@ -215,7 +215,7 @@ class Project:
         ValueError
             If the linked source fails validation or proof replay.
         """
-        from ..validation import checked
+        from ..language.validation import checked
 
         return checked(self.main.source.decode(), self.paths[self.main.name])
 
@@ -661,7 +661,7 @@ def docs(
     ValueError
         If the project lacks ontology declarations.
     """
-    from ..syntax import Facts, compact
+    from ..language.syntax import Facts, compact
 
     _, facts, rules, goals = project.check()
     if not isinstance(facts, Facts):

@@ -9,8 +9,8 @@ from typing import Self
 import pytest
 
 from modellang_core import parse
+from modellang_core.language.syntax import Facts
 from modellang_core.ontology import vocabulary
-from modellang_core.syntax import Facts
 
 # SECTION: TESTS
 

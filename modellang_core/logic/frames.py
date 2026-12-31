@@ -11,14 +11,14 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
+from ..language.source import Node, bullets, fields
 from ..lexical import ID
 from ..parsing import MODAL_ALIASES, MODAL_PREFIX
-from ..source_syntax import Node, bullets, fields
 from ..temporal import day
 
 if TYPE_CHECKING:
-    from ..modules import Module
-    from ..syntax import Facts
+    from ..language.resolution import Module
+    from ..language.syntax import Facts
 
 # SECTION: CONSTANTS
 

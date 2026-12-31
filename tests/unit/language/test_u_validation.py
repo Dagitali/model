@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_validation` module.
+:mod:`tests.unit.language.test_u_validation` module.
 
 Check proof evidence, solver selection, and source preservation.
 """
@@ -10,8 +10,8 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core import certificates
-from modellang_core.syntax import Facts, parse
-from modellang_core.validation import checked, validate_theory
+from modellang_core.language.syntax import Facts, parse
+from modellang_core.language.validation import checked, validate_theory
 
 # SECTION: TESTS
 
@@ -31,7 +31,7 @@ class TestValidation:
         """Propagate solver uncertainty before clients can use the theory."""
         with (
             patch(
-                'modellang_core.validation.Prover.consistent',
+                'modellang_core.language.validation.Prover.consistent',
                 side_effect=ValueError('premise consistency inconclusive: timeout'),
             ),
             pytest.raises(ValueError, match='inconclusive: timeout'),

@@ -22,14 +22,18 @@ from modellang_core import (
     close,
     compile_passage,
     decode_modal,
+    dump_ir,
     encode_modal,
+    parse,
     search_proofs,
+    serialize,
     v1,
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
 from modellang_core.editor.server import Server
 from modellang_core.interactive import construct, repl
+from modellang_core.language import syntax
 from modellang_core.logic import (
     arguments,
     contexts,
@@ -94,6 +98,9 @@ assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()
+assert parse is v1.parse is syntax.parse
+assert serialize is v1.serialize is syntax.serialize
+assert dump_ir is v1.dump_ir is syntax.dump_ir
 assert Repl is repl.Repl
 assert ProofSession is construct.ProofSession
 assert compile_passage is passages.compile_passage

@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 from modellang_core import v1
 from modellang_core.certificates import certificate
 from modellang_core.kernel import digest, replay
-from modellang_core.validation import checked
+from modellang_core.language.validation import checked
 from tests.support.cli import cli_output
 
 # SECTION: CONSTANTS

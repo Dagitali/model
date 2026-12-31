@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
+from ..language.source import Node
 from ..lexical import ID
 from ..numeric_syntax import split
 from ..routing import MEASURES as MEASURES
-from ..source_syntax import Node
 
 if TYPE_CHECKING:
     import sympy as sp
@@ -359,7 +359,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from ..validation import checked_file
+    from ..language.validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model information',

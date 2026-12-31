@@ -40,7 +40,15 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'documents', 'editor', 'interop', 'ontology', 'storage')
+SERVICES = (
+    'distribution',
+    'documents',
+    'editor',
+    'interop',
+    'language',
+    'ontology',
+    'storage',
+)
 DOMAINS = {
     'analogy': {
         'mapping': 'bind',
@@ -79,6 +87,15 @@ DOMAINS = {
         'graphview': 'diff',
         'lean': 'export_lean',
         'toon': 'from_toon',
+    },
+    'language': {
+        'declarations': 'Module',
+        'loading': 'load',
+        'module_syntax': 'split',
+        'resolution': 'link',
+        'source': 'tree',
+        'syntax': 'parse',
+        'validation': 'prepare',
     },
     'logic': {
         'arguments': 'explain_arguments',
@@ -231,7 +248,7 @@ def check_boundaries(root: Path) -> None:
     # The syntax reader can reach package commands through the shared linker.
     # Stop there when following back edges from lower-level package services.
     package_services = graph.copy()
-    package_services.pop(f'{root.name}.module_syntax', None)
+    package_services.pop(f'{root.name}.language.module_syntax', None)
     for source, forbidden in (
         (
             'documents.citation',
@@ -298,7 +315,7 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{root.name}.science.biology':
             raise AssertionError('Horn imports biology: ' + ' -> '.join(route))
 
-    syntax = f'{root.name}.source_syntax'
+    syntax = f'{root.name}.language.source'
     readers = (
         f'{root.name}.{module}'
         for module in (
@@ -362,7 +379,7 @@ def check_boundaries(root: Path) -> None:
     # Linking coordinates claims and calculations. Follow deferred imports
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
-    engine_graph.pop(f'{root.name}.modules', None)
+    engine_graph.pop(f'{root.name}.language.resolution', None)
     for engine in ('concepts', 'logic.modal', 'math.probability', 'temporal'):
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
@@ -697,13 +714,22 @@ class TestArchitecture:
             'natural_language.probability': [Path('probability_language')],
             'natural_language.time': [Path('time_language')],
             'natural_language.semantics': [Path('semantics')],
-            'natural_language.translation': [Path('language')],
+            'language.source': [Path('source_syntax')],
+            'language.loading': [Path('module_loading')],
+            'language.resolution': [Path('modules')],
             'math.expressions': [Path('mathematics')],
         }.get(qualified, [])
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified not in {'distribution.storage', 'logic.proofs'}
+            and qualified
+            not in {
+                'distribution.storage',
+                'logic.proofs',
+                'language.source',
+                'language.loading',
+                'language.resolution',
+            }
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -713,8 +739,8 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified == 'editor':
-                assert not (root / f'test_{prefix}_editor.py').exists()
+            if qualified in ('editor', 'language'):
+                assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
                 assert not suite.exists(), suite
@@ -723,7 +749,7 @@ class TestArchitecture:
             if layer == 'integration' and (
                 (package and qualified != 'math.expressions')
                 or qualified == 'math.algebra'
-                or domain == 'math.expressions'
+                or domain in ('math.expressions', 'language')
             ):
                 continue
             suite = root / relative.with_name(f'test_{prefix}_{module}.py')
@@ -968,11 +994,12 @@ class TestArchitecture:
             ),
             (
                 {
-                    'source_syntax': 'from .logic.horn import parse_atom',
+                    'language/__init__': '',
+                    'language/source': 'from ..logic.horn import parse_atom',
                     'logic/__init__': '',
                     'logic/horn': '',
                 },
-                'Source parsing loads proof engine: modellang_core.source_syntax -> '
+                'Source parsing loads proof engine: modellang_core.language.source -> '
                 'modellang_core.logic.horn',
             ),
             (

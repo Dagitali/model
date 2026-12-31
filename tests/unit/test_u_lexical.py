@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import source_syntax
+from modellang_core.language import source
 from modellang_core.lexical import (
     HORN_TERM,
     ID,
@@ -46,8 +46,8 @@ class TestIdentifiers:
         term : str
             Invalid subject in a native source file.
         """
-        source = f'ontology: T\nversion: 1\nfacts:\n  - {term} is_a Shape\n'
-        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        text = f'ontology: T\nversion: 1\nfacts:\n  - {term} is_a Shape\n'
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=text, expected=2)
         assert (error['code'], error['line'], error['column']) == ('E001', 4, 5)
         assert f"invalid atom '{term} is_a Shape'" in error['message']
 
@@ -61,7 +61,7 @@ class TestIdentifiers:
         assert re.fullmatch(REF, 'M_1.Item')
         assert not re.fullmatch(REF, 'M.Sub.Item')
         assert not re.fullmatch(REF, '?M.Item')
-        assert source_syntax.parse_atom('M_1.Item is a M_1.Shape') == (
+        assert source.parse_atom('M_1.Item is a M_1.Shape') == (
             'isa',
             'M_1.Item',
             'M_1.Shape',

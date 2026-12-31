@@ -24,7 +24,7 @@ class TestExpressionPackage:
 import sys
 from modellang_core.math.expressions import Expression
 from modellang_core.math.expressions.parser import Expression as Parser
-from modellang_core.modules import Module
+from modellang_core.language.resolution import Module
 
 assert Expression is Parser
 scope = Module('T', ('T', {}, [], []), '')

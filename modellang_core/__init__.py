@@ -20,6 +20,7 @@ from .interactive.construct import ProofSession
 from .interactive.repl import Repl
 from .interop.lean import export_lean, import_lean, verify_lean
 from .interop.lean import roundtrip as lean_roundtrip
+from .language.syntax import dump_ir, parse, serialize
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
 from .natural_language.concepts import (
@@ -51,7 +52,6 @@ from .natural_language.translation import (
     suggest,
     translate,
 )
-from .syntax import dump_ir, parse, serialize
 
 if TYPE_CHECKING:
     from .discovery import analyze as discover

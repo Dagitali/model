@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_syntax` module.
+:mod:`tests.unit.language.test_u_syntax` module.
 
 Test native block and table syntax.
 
@@ -15,8 +15,8 @@ from typing import Self
 import pytest
 
 import modellang_core as model
-from modellang_core import syntax
-from modellang_core.syntax import dump_ir, parse, serialize
+from modellang_core.language import syntax
+from modellang_core.language.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute

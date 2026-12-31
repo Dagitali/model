@@ -15,7 +15,7 @@ import pytest
 
 from modellang_core.cli import main
 from modellang_core.interactive.repl import Repl
-from modellang_core.syntax import parse, serialize
+from modellang_core.language.syntax import parse, serialize
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.learning import BRIDGE, FACT, SQUARES

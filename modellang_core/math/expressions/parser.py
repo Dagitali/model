@@ -16,7 +16,7 @@ from ...parsing import LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from .. import integers
 
 if TYPE_CHECKING:
-    from ...modules import Module
+    from ...language.resolution import Module
 
 # SECTION: CONSTANTS
 

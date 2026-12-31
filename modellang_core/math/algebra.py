@@ -17,15 +17,15 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
+from ..language.source import Node
 from ..lexical import ID
 from ..parsing import COMPARISONS
-from ..source_syntax import Node
 from .expressions.parser import BUILTINS, DOMAINS, OPS, TYPES, Expression
 
 if TYPE_CHECKING:
     import sympy as sp
 
-    from ..modules import Module
+    from ..language.resolution import Module
 
 # SECTION: CONSTANTS
 

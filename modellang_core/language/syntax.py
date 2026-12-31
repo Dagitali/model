@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.syntax` module.
+:mod:`modellang_core.language.syntax` module.
 
 Parse and serialize native MODEL source.
 
@@ -18,29 +18,29 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .lexical import ID
-from .lexical import REF as REF
-from .logic import horn
-from .logic.horn import Atom, Command, Program, Rule, legacy, variables
-from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
-from .source_syntax import SOURCE_VERSION as SOURCE_VERSION
-from .source_syntax import Node as Node
-from .source_syntax import atom as atom
-from .source_syntax import atoms as atoms
-from .source_syntax import document_level as document_level
-from .source_syntax import fields as fields
-from .source_syntax import normalize_newlines
-from .source_syntax import parse_atom as parse_atom
-from .source_syntax import source_header as source_header
-from .source_syntax import source_level as source_level
-from .source_syntax import tree as tree
+from ..lexical import ID
+from ..lexical import REF as REF
+from ..logic import horn
+from ..logic.horn import Atom, Command, Program, Rule, legacy, variables
+from .source import CURRENT_HEADERS as CURRENT_HEADERS
+from .source import SOURCE_VERSION as SOURCE_VERSION
+from .source import Node as Node
+from .source import atom as atom
+from .source import atoms as atoms
+from .source import document_level as document_level
+from .source import fields as fields
+from .source import normalize_newlines
+from .source import parse_atom as parse_atom
+from .source import source_header as source_header
+from .source import source_level as source_level
+from .source import tree as tree
 
 if TYPE_CHECKING:
+    from ..math.category import Category
+    from ..science.meteorology import Reading
+    from ..science.physics import Quantity
+    from ..tech.computer_science import Run
     from .declarations import Module, Signature
-    from .math.category import Category
-    from .science.meteorology import Reading
-    from .science.physics import Quantity
-    from .tech.computer_science import Run
 
 read_atom = horn.parse_atom
 
@@ -165,7 +165,7 @@ def compact(
         Inline spelling of the signed atom.
     """
     if a[0].startswith('¬'):
-        from .logic.horn import opposite
+        from ..logic.horn import opposite
 
         return '¬' + compact(opposite(a))
     p, x, y = a
@@ -383,7 +383,7 @@ def compile_native(
             fact(parse_atom(f'{owner} has {key} {value}'))
 
     if concepts:
-        from . import concepts as concept
+        from .. import concepts as concept
     try:
         for header, value, block in n.mapping():
             n = block
@@ -627,7 +627,7 @@ def parse(
     """
     source = normalize_newlines(source)
     if document_level(source) >= 3:
-        from .modules import link
+        from .resolution import link
 
         return link(source, path)
     first = next(

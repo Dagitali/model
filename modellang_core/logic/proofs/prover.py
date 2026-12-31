@@ -11,16 +11,16 @@ from itertools import product
 from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
+from ...language.source import source_level
 from ...math import symbolic
 from ...rendering import render
-from ...source_syntax import source_level
 from ..horn import Atom, Rule, variables
 from .solver import core_labels, countermodel, instantiate, open_universal
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
 
-    from ...syntax import Facts
+    from ...language.syntax import Facts
     from .strategies import Plan
 
 # SECTION: CLASSES

@@ -13,14 +13,14 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from .kernel import dictionary_refs, digest, replay, require
+from .language.syntax import SOURCE_VERSION as SOURCE_VERSION
+from .language.syntax import Facts, dump_ir, source_level
+from .language.syntax import source_header as source_header
+from .language.syntax import typed_facts as typed_facts
+from .language.validation import checked as checked
+from .language.validation import checked_file
 from .logic.horn import Atom, Program, Rule, close, predicate_index, trace
 from .provenance import manifest as manifest
-from .syntax import SOURCE_VERSION as SOURCE_VERSION
-from .syntax import Facts, dump_ir, source_level
-from .syntax import source_header as source_header
-from .syntax import typed_facts as typed_facts
-from .validation import checked as checked
-from .validation import checked_file
 
 # SECTION: TYPES
 

@@ -18,7 +18,7 @@ import pytest
 from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
 from modellang_core.distribution.packages import COMMANDS
 from modellang_core.editor.server import Server
-from modellang_core.syntax import dump_ir, parse, serialize
+from modellang_core.language.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.workspace import WorkspaceSuite

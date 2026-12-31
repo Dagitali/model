@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 from .conversation import temporary
 from .kernel import require
+from .language.source import tree
+from .language.validation import Prepared, prepare
 from .logic.horn import (
     Atom,
     Command,
@@ -29,8 +31,6 @@ from .logic.horn import (
 )
 from .presentation import format_search
 from .rendering import render
-from .source_syntax import tree
-from .validation import Prepared, prepare
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]

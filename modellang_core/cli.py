@@ -24,10 +24,7 @@ from types import ModuleType
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
 from .execution import run as run
-from .lexical import HORN_TERM, ID
-from .logic.horn import Atom
-from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
-from .syntax import (
+from .language.syntax import (
     CURRENT_HEADERS,
     document_level,
     dump_ir,
@@ -35,6 +32,9 @@ from .syntax import (
     serialize,
     source_header,
 )
+from .lexical import HORN_TERM, ID
+from .logic.horn import Atom
+from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 from .version import runtime_version
 
 # SECTION: CONSTANTS

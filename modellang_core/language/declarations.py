@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.declarations` module.
+:mod:`modellang_core.language.declarations` module.
 
 Register local symbols and validate declarations against linked imports.
 """
@@ -12,13 +12,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .lexical import ID
-from .logic.formulas import OPERATORS, collect
-from .logic.horn import Program
-from .math import symbolic
-from .ontology.vocabulary import TermMetadata, dictionary_terms, read_labels
-from .ontology.vocabulary import key as label_key
-from .source_syntax import SOURCE_VERSION, Node, source_level
+from ..lexical import ID
+from ..logic.formulas import OPERATORS, collect
+from ..logic.horn import Program
+from ..math import symbolic
+from ..ontology.vocabulary import TermMetadata, dictionary_terms, read_labels
+from ..ontology.vocabulary import key as label_key
+from .source import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize, typed_facts
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: PROTECTED CLASSES
 
 
 class _ModuleState(DomainResults):
@@ -152,72 +152,6 @@ class Module(_ModuleState):
         kw_only=True,
     )
 
-    @property
-    def minor(self: Self) -> int:
-        """
-        Map the declared header to its parser feature level.
-
-        Returns
-        -------
-        int
-            Internal feature level for this source.
-        """
-        return source_level(self.version)
-
-    def import_prefix(
-        self: Self,
-        standard: Path,
-        block: Node,
-    ) -> str:
-        """
-        Resolve the local prefix for a required standard module.
-
-        Parameters
-        ----------
-        standard : Path
-            Bundled source that must be imported directly.
-        block : Node
-            Section requiring the import.
-
-        Returns
-        -------
-        str
-            Local alias with its trailing dot.
-        """
-        for alias, dependency in self.imports.items():
-            if dependency.path == standard and alias:
-                return alias + '.'
-        section = block.text.partition(':')[0]
-        block.fail(f'{section} requires a direct import of std.{standard.stem}')
-
-    def format(
-        self: Self,
-        table: bool,
-    ) -> str:
-        """
-        Serialize this module with its extension blocks.
-
-        Parameters
-        ----------
-        table : bool
-            Whether to use tabular serialization where available.
-
-        Returns
-        -------
-        str
-            Formatted source including retained extensions.
-        """
-        if self.minor >= 17:
-            return self.source.rstrip()
-        source = serialize(
-            self.program,
-            table,
-            structured=self.minor >= 4,
-            implicit=False,
-        )
-        header, _, body = source.partition('\n')
-        return header + f'\nversion: {self.version}\n' + self.extensions + body
-
     def declare(
         self: Self,
         key: str,
@@ -247,59 +181,71 @@ class Module(_ModuleState):
                 f'{key} already denotes a {previous}, cannot declare {kind}',
             )
 
-    def resolve(
+    def format(
         self: Self,
-        token: str,
-        kind: str,
+        table: bool,
     ) -> str:
         """
-        Qualify a symbol after checking its declaration kind.
+        Serialize this module with its extension blocks.
 
         Parameters
         ----------
-        token : str
-            Source token to interpret.
-        kind : str
-            Category of declaration or operation.
+        table : bool
+            Whether to use tabular serialization where available.
 
         Returns
         -------
         str
-            Fully qualified identifier.
-
-        Raises
-        ------
-        ValueError
-            If the name is unknown or has the wrong kind.
+            Formatted source including retained extensions.
         """
-        module: Module = self
-        if '.' in token:
-            alias, key = token.split('.', 1)
-            if alias not in self.imports:
-                raise ValueError(f'unknown import alias {alias}')
-            module = self.imports[alias]
-        else:
-            key = token
-        actual = module.symbols.get(key)
-        if actual is None and '.' not in token and self.imports:
-            spelling = label_key(token, 'en', kind)
-            matches = sorted(
-                {
-                    reference
-                    for category, word, reference in dictionary_terms(self.imports)
-                    if category == kind and word == spelling
-                },
-            )
-            if matches:
-                reason = 'ambiguous' if len(matches) > 1 else 'unqualified'
-                raise ValueError(
-                    f"{reason} {kind} '{token}'; use {' or '.join(matches)}",
-                )
-        if actual != kind:
-            raise ValueError(
-                f'{token}: expected {kind}, found {actual or 'undeclared name'}',
-            )
-        return f'{module.namespace}.{key}'
+        if self.minor >= 17:
+            return self.source.rstrip()
+        source = serialize(
+            self.program,
+            table,
+            structured=self.minor >= 4,
+            implicit=False,
+        )
+        header, _, body = source.partition('\n')
+        return header + f'\nversion: {self.version}\n' + self.extensions + body
+
+    def import_prefix(
+        self: Self,
+        standard: Path,
+        block: Node,
+    ) -> str:
+        """
+        Resolve the local prefix for a required standard module.
+
+        Parameters
+        ----------
+        standard : Path
+            Bundled source that must be imported directly.
+        block : Node
+            Section requiring the import.
+
+        Returns
+        -------
+        str
+            Local alias with its trailing dot.
+        """
+        for alias, dependency in self.imports.items():
+            if dependency.path == standard and alias:
+                return alias + '.'
+        section = block.text.partition(':')[0]
+        block.fail(f'{section} requires a direct import of std.{standard.stem}')
+
+    @property
+    def minor(self: Self) -> int:
+        """
+        Map the declared header to its parser feature level.
+
+        Returns
+        -------
+        int
+            Internal feature level for this source.
+        """
+        return source_level(self.version)
 
     def read_schema(
         self: Self,
@@ -426,6 +372,60 @@ class Module(_ModuleState):
                     hi,
                 )
 
+    def resolve(
+        self: Self,
+        token: str,
+        kind: str,
+    ) -> str:
+        """
+        Qualify a symbol after checking its declaration kind.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Fully qualified identifier.
+
+        Raises
+        ------
+        ValueError
+            If the name is unknown or has the wrong kind.
+        """
+        module: Module = self
+        if '.' in token:
+            alias, key = token.split('.', 1)
+            if alias not in self.imports:
+                raise ValueError(f'unknown import alias {alias}')
+            module = self.imports[alias]
+        else:
+            key = token
+        actual = module.symbols.get(key)
+        if actual is None and '.' not in token and self.imports:
+            spelling = label_key(token, 'en', kind)
+            matches = sorted(
+                {
+                    reference
+                    for category, word, reference in dictionary_terms(self.imports)
+                    if category == kind and word == spelling
+                },
+            )
+            if matches:
+                reason = 'ambiguous' if len(matches) > 1 else 'unqualified'
+                raise ValueError(
+                    f"{reason} {kind} '{token}'; use {' or '.join(matches)}",
+                )
+        if actual != kind:
+            raise ValueError(
+                f'{token}: expected {kind}, found {actual or 'undeclared name'}',
+            )
+        return f'{module.namespace}.{key}'
+
 
 # !SECTION
 
@@ -510,47 +510,47 @@ def bind(
     vocabulary labels last so they see the completed symbol table.
     """
     if 'categories' in blocks:
-        from .math.category import read_block as read_categories
+        from ..math.category import read_block as read_categories
 
         module.categories = read_categories(module, blocks['categories'])
     if 'computer_science' in blocks:
-        from .tech.computer_science import read_block as read_searches
+        from ..tech.computer_science import read_block as read_searches
 
         module.search_runs = read_searches(module, blocks['computer_science'])
     if 'astronomy' in blocks:
-        from .science.astronomy import read_block as read_astronomy
+        from ..science.astronomy import read_block as read_astronomy
 
         module.astronomy = read_astronomy(module, blocks['astronomy'])
     if 'meteorology' in blocks:
-        from .science.meteorology import read_block as read_weather
+        from ..science.meteorology import read_block as read_weather
 
         module.weather = read_weather(module, blocks['meteorology'])
     if 'geology' in blocks:
-        from .science.geology import read_block as read_geology
+        from ..science.geology import read_block as read_geology
 
         module.geology_results = read_geology(module, blocks['geology'])
     if 'biology' in blocks:
-        from .science.biology import read_block as read_biology
+        from ..science.biology import read_block as read_biology
 
         read_biology(module, blocks['biology'])
     if 'chemistry' in blocks:
-        from .science.chemistry import read_block as read_chemistry
+        from ..science.chemistry import read_block as read_chemistry
 
         module.chemistry_results = read_chemistry(module, blocks['chemistry'])
     if 'physics' in blocks:
-        from .science.physics import read_block
+        from ..science.physics import read_block
 
         module.physics_symbols, module.physics_results = read_block(
             blocks['physics'],
         )
     module.read_schema(blocks)
     if module.minor >= 17:
-        from . import concepts
+        from .. import concepts
 
         concepts.signatures(module)
     if module.minor >= 19:
-        from . import spatial, temporal
-        from .logic import contexts
+        from .. import spatial, temporal
+        from ..logic import contexts
 
         locations: dict[tuple[str, str], Node] = {}
         module.contexts = contexts.collect(blocks, locations=locations)
@@ -559,11 +559,11 @@ def bind(
         if 'spatial' in blocks:
             spatial.install(module, blocks['spatial'])
     if module.minor >= 5:
-        from .math.expressions.validation import setup as setup_expressions
+        from ..math.expressions.validation import setup as setup_expressions
 
         setup_expressions(module, blocks)
     if module.minor >= 6:
-        from .math import algebra
+        from ..math import algebra
 
         algebra.setup(module, blocks)
     if module.minor >= 4:
@@ -573,7 +573,7 @@ def bind(
         if module.minor >= 18:
             _bind_constraints(module, blocks)
     if module.minor >= 6:
-        from .logic.proofs import strategies
+        from ..logic.proofs import strategies
 
         strategies.collect(module, blocks)
     if module.minor >= 8:

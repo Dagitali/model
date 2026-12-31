@@ -14,11 +14,11 @@ from ..conversation import answer
 from ..execution import bind, execute_commands
 from ..execution import merge as merge
 from ..kernel import require
+from ..language.syntax import compact
+from ..language.validation import checked
 from ..learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.horn import Command, Program
 from ..logic.revision import Snapshot, conflict_report, without
-from ..syntax import compact
-from ..validation import checked
 from . import discourse
 from .construct import ProofSession, execute, show
 from .repl_help import HELP, lookup

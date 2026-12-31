@@ -82,7 +82,7 @@ class Package:
 
     def __post_init__(self: Self) -> None:
         """Validate the package manifest and index its metadata."""
-        from ..module_syntax import split
+        from ..language.module_syntax import split
 
         data = tomllib.loads(self.manifest.decode())
         info = data.get('package', {})
