@@ -12,7 +12,6 @@ The package exports the parser, reasoning tools, and proof sessions. Use
 from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
-from .cli.main import decode, encode
 from .documents.review import build_document, review_document
 from .documents.tracing import trace_document
 from .execution import run
@@ -23,6 +22,7 @@ from .interop.lean import roundtrip as lean_roundtrip
 from .language.syntax import dump_ir, parse, serialize
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
+from .natural_language.basic import decode, encode
 from .natural_language.concepts import (
     decode as decode_concepts,
 )

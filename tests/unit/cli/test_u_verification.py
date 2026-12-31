@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_verification_cli` module.
+:mod:`tests.unit.cli.test_u_verification` module.
 
 Check proof verification contracts.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.verification_cli import dispatch
+from modellang_core.cli.verification import dispatch
 
 # SECTION: TESTS
 

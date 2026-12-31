@@ -251,6 +251,7 @@ assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+assert 'modellang_core.cli' not in sys.modules
 
 propositions = Path('examples/logic/propositions.model')
 assert v1.ask('P and Q', file=propositions)['status'] == 'PROVED'

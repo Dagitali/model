@@ -60,16 +60,16 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model document` | `cli.documents.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
 | `model analogy` | `cli.analogy.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
-| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `verification_cli.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
+| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `cli.verification.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
-| `model discover`, `model conjecture`, and `model refute` | `discovery_cli.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
-| `model compile` | `verification_cli.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
-| `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
+| `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
+| `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
+| `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
-| `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
+| `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| `model infer` and `:infer` | Both use `reasoning.execution.command`. Shared binding and projection helpers remain in the top-level `execution` module. |
+| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers remain in the top-level `execution` module. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
@@ -147,8 +147,14 @@ function.  Concept, modal, probability, and time adapters translate wording for 
 engines.  The module linker asks the probability adapter to validate quoted claims before
 calculating distributions.  These claims remain unasserted.
 
-The CLI and shell use `cli.main.command_module` to load registered commands relative to
-`modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/main.py` limits dispatch to known
+The console script and module entry point call `cli.main`.  The dispatcher handles overview and
+topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
+English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
+`cli.causal` and `cli.si` adapters parse arguments and report errors while `math.causal` and
+`science.si` retain the calculations used by the shell.
+
+The CLI and shell use `cli.registry.command_module` to load registered commands relative to
+`modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/registry.py` limits dispatch to known
 names.  Discovery commands, `understand`, and `equivalent` receive the original verb.  Other
 handlers receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an
 exit status for commands that handle help and usage errors in process.  `commands.run_report` routes
@@ -237,7 +243,9 @@ flowchart TD
     Theory --> Consistency["Prover.consistent for formulas"]
     Extensions --> Plan["discovery.conjectures.prepare"]
     Assemble -->|scripted proof| Derive["verification.horn.derive"]
-    ProofCLI["verification_cli.dispatch"] -->|prove with certificate| Certificate
+    Main["cli.main"] --> Args["cli.arguments"] --> ProofCLI
+    Main --> Registry["cli.registry"] --> Infer["cli.reasoning"] --> Execute["reasoning.execution"]
+    ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
     ProofCLI --> Write["verification.serialization.output"]
     Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
     Certificate --> Derive
@@ -286,7 +294,7 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
   `storage.database.Database` extends it with inference, queries, and migration.  The migration
   service copies proof rows through the revision store without importing the database facade.  Both
   `SELECT` and `DISCOVER` use `storage.limits.row_limit` in `storage.query`.
-- `discovery_cli` and the root `discover` export use `discovery.analysis.analyze`.  Source linking
+- `cli.discovery` and the root `discover` export use `discovery.analysis.analyze`.  Source linking
   prepares candidates in `discovery.conjectures`.  Direct analysis and database loading both call
   `discovery.analysis.discover` on the original closure.  `discovery.observations` measures support
   and `discovery.verification` checks goals.  Stored queries filter the saved results without
@@ -297,7 +305,7 @@ rows when loading a revision.  A later query can filter those rows without runni
 
 ```mermaid
 flowchart TD
-    Command["discovery_cli.command"] --> Analyze["discovery.analysis.analyze"]
+    Command["cli.discovery.command"] --> Analyze["discovery.analysis.analyze"]
     Python["modellang_core.discover"] --> Analyze
     Analyze --> Assess["discovery.analysis.discover"]
     Load["storage.database.Database.load"] --> Assess
@@ -372,7 +380,7 @@ exercised by an SDK response alone.
 ```sh
 make conformance
 python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
-    tests/unit/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py
+    tests/unit/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py
 ```
 
 ## Project Names

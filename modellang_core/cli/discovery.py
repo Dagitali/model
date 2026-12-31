@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.discovery_cli` module.
+:mod:`modellang_core.cli.discovery` module.
 
 Handle discovery, conjecture, and refutation commands.
 """
@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from .discovery.analysis import analyze
+from ..discovery.analysis import analyze
 
 # SECTION: FUNCTIONS
 

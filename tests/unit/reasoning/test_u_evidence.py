@@ -26,9 +26,8 @@ class TestEvidence:
         assert evidence.render(result).splitlines()[1] == '?x'
 
     def test_imports(self: Self) -> None:
-        """Preserve the existing result and rendering imports."""
+        """Preserve the shared result type used by the executor."""
         assert execution.Result is evidence.Result
-        assert execution.render is evidence.render
 
     def test_modal_timeout(self: Self) -> None:
         """Keep the modal engine's uncertainty and original record intact."""

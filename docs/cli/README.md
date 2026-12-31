@@ -28,10 +28,14 @@ output.  For `infer prove`, exit code 0 means proved and 1 means another verdict
 uncertainty.  An invalid request exits with 2 and writes its diagnostic to standard error.  See
 [unified reasoning] for the result fields.
 
-The [dispatcher] resolves registered handlers when a command runs.  The `analogy`, `db`, `document`,
-`search`, and `self-test` adapters live beside it.  Keep their argument parsing and terminal output
-separate from the engines.  Run `make check-release` to exercise both entry points from wheel and
-source installations outside the checkout.
+The [dispatcher] checks overview and topic help before parsing file options.  The [registry] loads
+handlers on demand.  Discovery, `understand`, and `equivalent` receive the original verb.
+Single-command adapters receive only the remaining arguments.  The shell uses the same inference
+adapter with its current ontology.
+
+Run `make check-release` to test both entry points from wheel and source installations outside the
+checkout.
 
 [dispatcher]: ../../modellang_core/cli/main.py
+[registry]: ../../modellang_core/cli/registry.py
 [unified reasoning]: ../reasoning/README.md

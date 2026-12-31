@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_discovery_cli` module.
+:mod:`tests.integration.cli.test_i_discovery` module.
 
 Check discovery reports, explanations, and command failures.
 """

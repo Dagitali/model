@@ -25,7 +25,8 @@ import pytest
 
 import modellang_core
 from modellang_core import v1
-from modellang_core.cli.main import HELP_TOPICS, SUBCOMMANDS
+from modellang_core.cli.help import HELP_TOPICS
+from modellang_core.cli.registry import SUBCOMMANDS
 from modellang_core.distribution import packages
 from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite

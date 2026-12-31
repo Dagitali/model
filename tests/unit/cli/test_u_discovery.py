@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_discovery_cli` module.
+:mod:`tests.unit.cli.test_u_discovery` module.
 
 Check discovery command forwarding.
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
-from modellang_core.discovery_cli import command
+from modellang_core.cli.discovery import command
 
 # SECTION: TESTS
 
@@ -30,7 +30,7 @@ class TestDiscoveryCommand:
         """
         path = tmp_path / 'example.model'
         path.write_text('example', encoding='utf8')
-        with patch('modellang_core.discovery_cli.analyze', return_value=[]) as analyze:
+        with patch('modellang_core.cli.discovery.analyze', return_value=[]) as analyze:
             assert command(['refute', str(path)]) == 0
         analyze.assert_called_once_with('example', path, prove=True, question=None)
 
