@@ -215,6 +215,18 @@ for module in (modellang_core, v1):
                         )
                     data = json.loads(stderr if code == 2 else stdout)
                     actual = data['error']['code'] if code == 2 else data['status']
+                    if code == 2:
+                        diagnostic = data['error']
+                        location = (
+                            diagnostic['path'],
+                            diagnostic['line'],
+                            diagnostic['column'],
+                        )
+                        if location != ('<stdin>', 1, 1):
+                            raise ValueError(
+                                f'{package.name}: {command} misplaced '
+                                f'diagnostic at {location}',
+                            )
                     if actual != verdict:
                         raise ValueError(
                             f'{package.name}: {command} expected {verdict}, '

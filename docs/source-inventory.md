@@ -115,6 +115,12 @@ math and logic together, run
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
 
+Run `python -m tools.core_boundaries` to inspect the imports and suite paths for each module.  The
+`language` and `reasoning` initializers load no services.  The `cli` initializer exposes `main`, and
+`cli.registry` resolves command handlers on demand.  Unit tests mirror all three packages, including
+`test_u_init.py`.  Native readers share the syntax and resolution integration suites.  CLI commands
+also use the integration suites for the domains they invoke.
+
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
 by filename.  For nested packages and language adapters, use a qualified label such as
 `[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a

@@ -89,6 +89,7 @@ from modellang_core.math.expressions import (
 from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
 from modellang_core.ontology import DEFAULT_VOCABULARY, STD, concepts, standard_library
+from modellang_core.reasoning import execution, routing
 from modellang_core.science import (
     astronomy,
     biology,
@@ -293,6 +294,8 @@ check: CheckResult = v1.check(source)
 answer: AskResult = v1.ask('A is_a Shape', source=source)
 rows: SelectResult = v1.select('?x where ?x is_a Shape', source=source)
 result: InferResult = v1.infer('prove', 'A is_a Shape', source=source)
+request = routing.Request('prove', 'A is_a Shape')
+assert execution.execute(request, source).export() == result
 assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
 
@@ -312,6 +315,13 @@ assert (
 assert not {name for name in sys.modules if name.startswith('modellang_core.cli.')} - {
     f'modellang_core.cli.{part}' for part in ('main', 'arguments', 'help', 'registry')
 }
+
+# Resolve every lazy target only after checking the startup module set.
+registry = import_module('modellang_core.cli.registry')
+for action in registry.COMMAND_MODULES:
+    handler = registry.command_module(action)
+    assert callable(handler.command), action
+    assert Path(handler.__file__).resolve().is_relative_to(package), action
 
 # Replay the installed file without site packages or checkout imports.
 proofs = Path('examples/proofs')
