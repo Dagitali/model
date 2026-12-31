@@ -104,8 +104,8 @@ argument.  The limit counts all distinct propositions in the axioms and the curr
 before filtering assignments.
 
 A completed explanation returns exit code 0 even when it shows a counterexample.  Invalid input or
-an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations and
-portable certificates remain available for supported Horn proofs.
+an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations
+require Horn proofs.  The [proof guide] covers portable Horn proofs and selected formula deductions.
 
 ## Truth Tables
 
@@ -465,3 +465,4 @@ only the student.  The mentor variable is existentially quantified and needs no 
 
 [the module guide]: ../language/modules.md
 [mathematical expressions]: ../math/README.md#arithmetic-and-quantification
+[proof guide]: proofs.md#formula-deductions
