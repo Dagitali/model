@@ -61,6 +61,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Build and trace document ontologies | [document_cli.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
@@ -81,6 +82,7 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
+| [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
@@ -166,6 +168,12 @@ built archives and test installed clients separately.
 [resolver.py]: ../modellang_core/distribution/resolver.py
 [storage.py]: ../modellang_core/distribution/storage.py
 [trust.py]: ../modellang_core/distribution/trust.py
+[document_cli.py]: ../modellang_core/document_cli.py
+[documents package]: ../modellang_core/documents/__init__.py
+[citation.py]: ../modellang_core/documents/citation.py
+[extraction.py]: ../modellang_core/documents/extraction.py
+[review.py]: ../modellang_core/documents/review.py
+[tracing.py]: ../modellang_core/documents/tracing.py
 [editor package]: ../modellang_core/editor/__init__.py
 [document.py]: ../modellang_core/editor/document.py
 [positions.py]: ../modellang_core/editor/positions.py

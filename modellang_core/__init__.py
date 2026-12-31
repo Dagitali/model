@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .cli import decode, encode, run
-from .document import build_document, review_document, trace_document
+from .documents.review import build_document, review_document
+from .documents.tracing import trace_document
 from .explorer import explore, explorer_html
 from .interactive.construct import ProofSession
 from .interactive.repl import Repl

@@ -243,8 +243,8 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
   available from `packages`.  Archive handling and project commands stay in `packages`.
 - `storage.revision.RevisionStore` manages SQLite transactions and revision history.
   `storage.database.Database` extends it with inference, queries, and migration.  The migration
-  service copies proof rows through the revision store without importing the database facade.
-  Both `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
+  service copies proof rows through the revision store without importing the database facade.  Both
+  `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
 
 Run the focused tests after changing these boundaries.
 
@@ -253,6 +253,11 @@ python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/u
     tests/integration/test_i_certificates.py tests/integration/storage \
     tests/integration/distribution
 ```
+
+The `model document` command delegates to `document_cli.py` for arguments, output files, and
+terminal messages.  In `documents/`, review selects proposed statements for citation rendering.
+Tracing independently extracts the original passages and checks their digest, locations, quotations,
+and targets.  The module loader reads citations without invoking the command.
 
 ### Import Cycles
 
@@ -292,9 +297,9 @@ expected results independent of the implementation under test.
 | `test_proof_outcome` | Python and JSON Lines return the full answer including the explanation. The CLI prints the same verdict and exits with 0 for `PROVED` or 1 for `DISPROVED` and `UNKNOWN`. |
 | `test_diagnostic_location` | Syntax and resolution failures preserve the source path, one-based line and column, and message for stdin and imported files. The CLI exits with 2 and writes the diagnostic to stderr. |
 
-Run these checks on both sides of a move.  Investigate any difference against the original
-fixture before changing expectations.  Include editor buffers and standalone replay because
-neither path is exercised by an SDK response alone.
+Run these checks on both sides of a move.  Investigate any difference against the original fixture
+before changing expectations.  Include editor buffers and standalone replay because neither path is
+exercised by an SDK response alone.
 
 ```sh
 make conformance

@@ -62,6 +62,7 @@ in `integration/test_i_release.py`.
 | Propositional equivalence and argument explanations | `logic/truth_tables.py`, `logic/arguments.py`, and `certificates.py` | `python -m pytest tests/unit/logic tests/integration/logic -k 'truth_tables or arguments'` | Check normal forms, named steps, and counterexamples |
 | Predicate signatures, quantifiers, and countermodels | `declarations.py`, `logic/formulas.py`, and `logic/proofs/` | `python -m pytest tests/unit/logic tests/integration/logic -k 'formulas or prover or search or solver'` | Check argument locations, unique existence, verdicts, and solver timeouts |
 | Ontology dictionaries | `ontology/standard_library.py`, `stdlib/`, `ontology/vocabulary.py`, `ontology/identity.py`, and `editor/workspace.py` | `python -m pytest tests/unit/ontology tests/integration/ontology tests/integration/interactive/test_i_discourse.py tests/integration/editor` | [Dictionary lookup], [Editor], and [Specification] |
+| Document extraction, review, and tracing | `documents/`, `document_cli.py`, and `examples/documents/` | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` | [Document guide] |
 | Controlled-language translation | `natural_language/`, `ontology/vocabulary.py`, and `vocabulary.model` | `python -m pytest tests/unit/natural_language tests/integration/natural_language` | Check English and Spanish round trips, ambiguous labels, semantic comparisons, and review decisions |
 | Modal English and frame inspection | `modellang_core/natural_language/modal.py`, `cli.py`, `interactive/repl.py`, `__init__.py` | `python -m pytest tests/unit/natural_language/test_u_modal.py tests/integration/natural_language/test_i_modal.py tests/integration/test_i_agents.py` | Preserve round trips, unsupported-language diagnostics, and agent queries |
 | Context inheritance, modal frames, fuzzy grades, theory revision, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/test_i_agents.py tests/integration/math/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |
@@ -122,6 +123,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
 [Packages]: ../distribution/README.md
+[Document guide]: ../documents/README.md
 [Editor]: ../editor/README.md
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md

@@ -522,7 +522,7 @@ def link(
                         plan,
                     )
     if entry.minor >= 26:
-        from .document import citations
+        from .documents.citation import citations
 
         for m in modules:
             if 'citations' in m.graph_blocks:

@@ -295,7 +295,7 @@ COMMAND_MODULES = {
     'construct': '.interactive.construct',
     'explore': '.explorer',
     'analogy': '.analogy',
-    'document': '.document',
+    'document': '.document_cli',
     'lean': '.interop.lean',
     'search': '.search_cli',
     'discover': '.discovery',

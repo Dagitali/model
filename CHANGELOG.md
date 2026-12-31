@@ -46,6 +46,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Separated document extraction, citations, review, and tracing in `modellang_core.documents`.  The
+  CLI handles terminal output.  The three public document functions retain their root imports.
 - Grouped RDF exchange, graph views, TOON serialization, and Lean translation under
   `modellang_core.interop`.  The public Lean functions retain their root imports and work without
   loading RDFLib.

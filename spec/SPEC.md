@@ -134,9 +134,9 @@ trust.  Dictionary verification MUST NOT run imported programs.
 - **Vocabulary.** Each key names a local declaration.  A language code has two or three lowercase
   ASCII letters.  A compact entry lists the preferred label followed by aliases separated by
   vertical bars.  A structured entry requires one `label` and permits `aliases` and `inflections`.
-  Each inflection maps an identifier such as `plural` to one spelling.  Tags describe supplied
-  forms and do not generate additional spellings.  Normalized spellings MUST be distinct within
-  a term and language.  A collision across terms of the same kind requires disambiguation at use.
+  Each inflection maps an identifier such as `plural` to one spelling.  Tags describe supplied forms
+  and do not generate additional spellings.  Normalized spellings MUST be distinct within a term and
+  language.  A collision across terms of the same kind requires disambiguation at use.
 - **Signatures.** The ordered, nonempty type list in `predicates` fixes arity and argument types.
   Attributes and relations retain their domain and range declarations.  A predicate label neither
   asserts an application nor adds a sentence pattern to the controlled grammar.
@@ -164,9 +164,9 @@ premises does not contribute implicit dictionary labels.  Repeating an import un
 does not create a new meaning.  An interactive reader MUST request a choice before applying an
 ambiguous edit.  A choice applies to that turn alone.
 
-Standard library searches with `:dictionary` and `:define` work without imports.  These lookups
-do not bind names.  Native references to imported declarations MUST use the direct import alias
-and symbol.  A missing local name can produce qualified suggestions without changing name binding.
+Standard library searches with `:dictionary` and `:define` work without imports.  These lookups do
+not bind names.  Native references to imported declarations MUST use the direct import alias and
+symbol.  A missing local name can produce qualified suggestions without changing name binding.
 
 See [Natural language] for examples, normalization, and translation behavior.
 
@@ -220,10 +220,10 @@ See [Natural language] for examples, normalization, and translation behavior.
   variables.  A true application implies membership in each corresponding class.  Scalar positions
   take literals of type `Boolean`, `Natural` (including zero), or `PositiveInteger`.  Use
   `propositions` for names without arguments.  Horn facts and rules retain their existing forms.
-- A formula block uses a closed expression per entry.  A single-line theorem is a formula
-  with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
-  definition binds its parameter and introduces a fresh class.  Qualified references have one direct
-  import prefix.  Rule labels and formula labels must be distinct.
+- A formula block uses a closed expression per entry.  A single-line theorem is a formula with
+  explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A definition
+  binds its parameter and introduces a fresh class.  Qualified references have one direct import
+  prefix.  Rule labels and formula labels must be distinct.
 - A class restriction applies to every variable in its binder.  Interpret `∀ ?x: C. F` as
   `∀ ?x. C(?x) ⇒ F` and `∃ ?x: C. F` as `∃ ?x. C(?x) ∧ F`.  The class may be imported.  Unique
   existence (`∃!` or `exists!`) binds one variable.  It requires a witness satisfying the body and
@@ -241,9 +241,8 @@ See [Natural language] for examples, normalization, and translation behavior.
 ## Linking and Standard Vocabulary
 
 Use file input for imports.  Resolve relative .model paths beneath the entry directory, reject
-cycles, and share dependencies by resolved path.
-The namespace defaults to the ontology name.  No two files may declare the same namespace.  No
-network lookup occurs.
+cycles, and share dependencies by resolved path.  The namespace defaults to the ontology name.  No
+two files may declare the same namespace.  No network lookup occurs.
 
 Standard dictionary views derive each local term from its bundled declaration.  They MUST preserve
 the namespace, symbol, declaration kind, file, and one-based line.  A class points to its
@@ -390,14 +389,14 @@ primary.  MODEL compares the supplied values only among bodies sharing a direct 
 
 ## Computer Science
 
-MODEL supports one `computer_science` block with a direct import of
-`std.computer_science`.  The required `arrays` mapping and optional `searches` mapping may each
-appear once in either order.  Array and search names are distinct.  Each search has one `find`
-declaration and at most one `trace` and `expect` in any order.  Search refers to a local integer
-array and uses zero-based indices.  Linear search probes left to right.  Binary search requires
-nondecreasing input and probes the floor midpoint of a half-open interval.  Both stop at the first
-equality encountered or an empty interval.  The complete probe sequence must match any supplied
-trace.  The [computer science guide] defines the checks and the scope of `VerifiedRun`.
+MODEL supports one `computer_science` block with a direct import of `std.computer_science`.  The
+required `arrays` mapping and optional `searches` mapping may each appear once in either order.
+Array and search names are distinct.  Each search has one `find` declaration and at most one `trace`
+and `expect` in any order.  Search refers to a local integer array and uses zero-based indices.
+Linear search probes left to right.  Binary search requires nondecreasing input and probes the floor
+midpoint of a half-open interval.  Both stop at the first equality encountered or an empty interval.
+The complete probe sequence must match any supplied trace.  The [computer science guide] defines the
+checks and the scope of `VerifiedRun`.
 
 ## Finite Categories
 
@@ -417,17 +416,17 @@ declaration.  For each composable pair `f_then_g` denotes its composition record
 
 ## SDK Interface
 
-The [SDK v1] [JSON Schema] describes request and response
-envelopes, and the [shared cases] define representative results.  The SDK version is independent of
-the language header and implementation release.
+The [SDK v1] [JSON Schema] describes request and response envelopes, and the [shared cases] define
+representative results.  The SDK version is independent of the language header and implementation
+release.
 
 ## Causal Inference
 
-MODEL accepts one `causal` section.  Each named graph
-requires a nonempty `variables` mapping, with optional `source` and `hidden` fields.  At most twelve
-binary variables are supported per graph.  The graph must be acyclic.  A root declares its
-probability of being true.  A conditional table must supply exactly one probability of truth per
-parent bit string in declared parent order.  Graphs are local to their declaring module.
+MODEL accepts one `causal` section.  Each named graph requires a nonempty `variables` mapping, with
+optional `source` and `hidden` fields.  At most twelve binary variables are supported per graph.
+The graph must be acyclic.  A root declares its probability of being true.  A conditional table must
+supply exactly one probability of truth per parent bit string in declared parent order.  Graphs are
+local to their declaring module.
 
 The probability engine evaluates `causal`, `adjusted`, and `effect` calls as exact rational
 expressions in `evaluate` and `prove`.  Observations condition the post-intervention distribution.
@@ -438,12 +437,12 @@ The [causal guide] describes the assumptions and rejection cases.
 
 ## Knowledge and Belief
 
-The finite modal engine supports an optional `agents` section.  It
-requires `worlds`.  Each agent has a distinct identifier and one or both of `knowledge` and
-`belief`, each at most once.  Agent names cannot be reserved modal aliases or prefix operators.  The
-knowledge cells partition the world's identifiers into nonempty disjoint lists.  A belief list
-applies uniformly, or a mapping assigns a nonempty list to every world.  Every target must be
-declared.  For each belief edge from w to v, the successor sets at w and v must be equal.
+The finite modal engine supports an optional `agents` section.  It requires `worlds`.  Each agent
+has a distinct identifier and one or both of `knowledge` and `belief`, each at most once.  Agent
+names cannot be reserved modal aliases or prefix operators.  The knowledge cells partition the
+world's identifiers into nonempty disjoint lists.  A belief list applies uniformly, or a mapping
+assigns a nonempty list to every world.  Every target must be declared.  For each belief edge from w
+to v, the successor sets at w and v must be equal.
 
 `Alice knows P` and `Alice believes P` universally quantify P over the corresponding alternatives at
 the evaluation world.  Bind each prefix to the following unary formula.  Operators nest from right
@@ -453,11 +452,11 @@ conventions, and query traces.
 
 ## Fuzzy Logic
 
-`fuzzy` binds names to total functions from the reals or a declared finite set of
-identifiers into [0,1].  Numeric shapes use strictly increasing breakpoints and linear
-interpolation.  Rising and falling shoulders saturate at their endpoints.  Triangles peak at the
-middle breakpoint and trapezoids reach one across both inner breakpoints.  Both return zero outside
-their outer breakpoints.
+`fuzzy` binds names to total functions from the reals or a declared finite set of identifiers into
+[0,1].  Numeric shapes use strictly increasing breakpoints and linear interpolation.  Rising and
+falling shoulders saturate at their endpoints.  Triangles peak at the middle breakpoint and
+trapezoids reach one across both inner breakpoints.  Both return zero outside their outer
+breakpoints.
 
 In `evaluate`, `degree(E, x)` applies each set in E to x.  Undefined members and incompatible inputs
 are errors.  In decreasing precedence, negation takes the complement 1−x, conjunction takes the
@@ -469,10 +468,10 @@ x in its domain with S(x) ≥ α for α in [0,1].  See [Fuzzy logic].
 ## Information Theory
 
 Information measures use base 2.  For a finite distribution, H(X) is the sum of −p log₂(p) over
-positive masses.  A `joint_distributions` table declares two distinct fresh numeric
-variables.  Each outcome pair occurs once at most.  Omitted pairs have probability zero.  Exact
-nonnegative masses sum to one and both marginals are derived by summation.  Two distinct variables
-in a binary measure must share a table.  A variable paired with itself uses the diagonal coupling.
+positive masses.  A `joint_distributions` table declares two distinct fresh numeric variables.  Each
+outcome pair occurs once at most.  Omitted pairs have probability zero.  Exact nonnegative masses
+sum to one and both marginals are derived by summation.  Two distinct variables in a binary measure
+must share a table.  A variable paired with itself uses the diagonal coupling.
 
 An event denotes its Boolean indicator in weighted worlds.  Declared variables take precedence over
 bare event names.  Event pairs use the four truth combinations in the same worlds.  For either
@@ -490,7 +489,6 @@ rules.  Routing never retries a failed proof under another semantics.
 [Analogies]: ../ANALOGY.md
 [causal guide]: ../CAUSAL.md
 [Discovery]: ../DISCOVERY.md
-[Documents]: ../DOCUMENTS.md
 [Native grammar]: ../LANGUAGE.md
 [Period-terminated statements]: ../LEGACY.md
 [Modules]: ../MODULES.md
@@ -499,6 +497,7 @@ rules.  Routing never retries a failed proof under another semantics.
 [Proof search]: ../SEARCH.md
 [Time and context]: ../TEMPORAL.md
 [Packages]: ../docs/distribution/README.md
+[Documents]: ../docs/documents/README.md
 [Editing]: ../docs/editor/README.md
 [Graph exchange]: ../docs/interop/README.md
 [Lean interchange]: ../docs/interop/lean.md

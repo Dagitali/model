@@ -153,12 +153,15 @@ SQLite persistence lives in `modellang_core.storage`.  The root `Database` expor
 Horn theory comparisons.  The shared discovery engine reads stored reports without importing the
 query compiler.  The database CLI stays alongside the other command adapters.
 
-The architecture checks restrict eager imports in the `distribution`, `editor`, `interop`,
-`ontology`, and `storage` initializers to the Python standard library.  They also trace deferred
-imports.  The resolver must stay independent of storage and project commands, and the standard index
-must stay independent of identity binding and vocabulary validation.  Position helpers cannot load
-document analysis.  The workspace and workbench can use documents independently of the language
-server.
+Document review and tracing share extraction and citation handling.  Neither depends on the other or
+on `document_cli`, which owns command parsing and terminal output.
+
+The architecture checks restrict eager imports in the `distribution`, `documents`, `editor`,
+`interop`, `ontology`, and `storage` initializers to the Python standard library.  They also trace
+deferred imports.  The resolver must stay independent of storage and project commands, and the
+standard index must stay independent of identity binding and vocabulary validation.  Position
+helpers cannot load document analysis.  The workspace and workbench can use documents independently
+of the language server.
 
 ## Dependencies and Compatibility
 
@@ -174,6 +177,10 @@ files require separate checks.
 | `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `distribution.storage`, `trust` |
 | `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
 | `modellang_core.distribution.trust` | `verify_publishers` | `kernel`, `resolver` | `packages` |
+| `modellang_core.documents.citation` | `citations` | `kernel`, `lexical`, `syntax` | `documents.review`, `documents.tracing`, `modules` |
+| `modellang_core.documents.extraction` | `extract` | `kernel`, `natural_language.passages` | `documents.review`, `documents.tracing` |
+| `modellang_core.documents.review` | `review_document` | `documents.citation`, `documents.extraction`, `kernel`, `validation` | `document_cli` |
+| `modellang_core.documents.tracing` | `trace_document` | `documents.citation`, `documents.extraction`, `kernel`, `validation` | `document_cli` |
 | `modellang_core.editor.document` | `Doc` | `certificates`, `diagnostics`, `distribution.packages`, `editor.positions`, `execution`, `lexical`, `module_loading`, `ontology`, `standard_library`, `presentation`, `syntax`, `validation` | `server`, `workbench`, `workspace` |
 | `modellang_core.editor.positions` | `span` | `ontology` | `editor.document`, `server`, `workspace` |
 | `modellang_core.editor.server` | `serve` | `editor.document`, `positions`, `workbench`, `workspace`, `lexical`, `version` | `cli` |
@@ -217,7 +224,7 @@ files require separate checks.
 | `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
 | `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `ontology`, `rendering`, `vocabulary` | `discourse`, `semantics`, `translation` |
 | `modellang_core.natural_language.modal` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `logic.modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `document` |
+| `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `documents.extraction` |
 | `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `source_syntax`, `syntax` | Package exports, `modules`, CLI registry |
 | `modellang_core.natural_language.semantics` | `read` | `lexicon`, `vocabulary` | `translation` |
 | `modellang_core.natural_language.time` | `compile_time` | `lexical`, `source_syntax`, `syntax`, `temporal` | Package exports, `cli`, `passages` |
@@ -301,17 +308,17 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `presentation`, `rendering` | `certificates` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
-| Command dispatch spans domains. | `cli`, `commands`, `dbcli`, `search_cli` | — |
-| Controlled language and document review share text and source locations. | `conversation`, `document` | `conversation`, `document` |
+| Command dispatch spans domains. | `cli`, `commands`, `dbcli`, `document_cli`, `search_cli` | `document_cli` |
+| Conversation parsing serves multiple clients. | `conversation` | `conversation` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Exploration and provenance span multiple domains. | `explorer`, `provenance` | `explorer` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks exercise the whole distribution. | `selftest` | — |
 
 Keep the six additional integration suites at the integration root.  `agents` covers modal agents,
-and `sdk` and `sdk_transport` exercise clients.  `invariants`,
-`negation`, and `release` cover multiple domains.  In particular, keep science negation, CLI help,
-and the unit suite's syntax round trips in their shared suites.
+and `sdk` and `sdk_transport` exercise clients.  `invariants`, `negation`, and `release` cover
+multiple domains.  In particular, keep science negation, CLI help, and the unit suite's syntax round
+trips in their shared suites.
 
 ## Test and Coverage Baseline
 

@@ -54,6 +54,7 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 | Python subpackage | Guides |
 | --- | --- |
 | `distribution` | [Packages] |
+| `documents` | [Documents] |
 | `editor` | [Editor] |
 | `interactive` | [REPL], [Proof construction] |
 | `interop` | [Interoperability], [Lean interchange] |
@@ -133,7 +134,6 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Contributing]: ../CONTRIBUTING.md
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
-[documents]: ../DOCUMENTS.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
@@ -156,6 +156,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
 [packages]: distribution/README.md
+[documents]: documents/README.md
 [editor]: editor/README.md
 [engineering guidance]: engineering.md
 [file policies]: file-policies.md

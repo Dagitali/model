@@ -24,6 +24,7 @@ CLIENTS = {
     'cli',
     '__main__',
     'dbcli',
+    'document_cli',
     'search_cli',
     'editor',
     'interactive',
@@ -38,13 +39,19 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'editor', 'interop', 'ontology', 'storage')
+SERVICES = ('distribution', 'documents', 'editor', 'interop', 'ontology', 'storage')
 DOMAINS = {
     'distribution': {
         'packages': 'Project',
         'resolver': 'Resolver',
         'storage': 'read_lock',
         'trust': 'verify_publishers',
+    },
+    'documents': {
+        'citation': 'citations',
+        'extraction': 'extract',
+        'review': 'review_document',
+        'tracing': 'trace_document',
     },
     'editor': {
         'document': 'Doc',
@@ -218,6 +225,13 @@ def check_boundaries(root: Path) -> None:
     package_services = graph.copy()
     package_services.pop(f'{root.name}.module_syntax', None)
     for source, forbidden in (
+        (
+            'documents.citation',
+            {'documents.review', 'documents.tracing', 'documents.extraction'},
+        ),
+        ('documents.extraction', {'documents.review', 'documents.tracing'}),
+        ('documents.review', {'documents.tracing'}),
+        ('documents.tracing', {'documents.review'}),
         ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
@@ -665,8 +679,7 @@ class TestArchitecture:
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified
-            not in {'distribution.storage', 'editor.document', 'logic.proofs'}
+            and qualified not in {'distribution.storage', 'logic.proofs'}
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -699,6 +712,15 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'documents/__init__': '',
+                    'documents/review': 'def show():\n    from ..document_cli import command',
+                    'document_cli': '',
+                },
+                'Reasoning imports client: modellang_core.documents.review -> '
+                'modellang_core.document_cli',
+            ),
             (
                 {
                     'interop/__init__': '',
@@ -1045,6 +1067,7 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'document-terminal',
             'lean-rdf',
             'migration-database',
             'discovery-query',
