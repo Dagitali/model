@@ -25,6 +25,7 @@ CLIENTS = {
     '__main__',
     'dbcli',
     'analogy_cli',
+    'discovery_cli',
     'document_cli',
     'search_cli',
     'verification_cli',
@@ -42,6 +43,7 @@ ENGINES = {
     'execution',
 }
 SERVICES = (
+    'discovery',
     'distribution',
     'documents',
     'editor',
@@ -58,6 +60,12 @@ DOMAINS = {
         'theory': 'Theory',
         'transfer': 'transfer_analogy',
         'verification': 'verify_analogy',
+    },
+    'discovery': {
+        'analysis': 'analyze',
+        'conjectures': 'prepare',
+        'observations': 'summarize',
+        'verification': 'check_goal',
     },
     'distribution': {
         'packages': 'Project',
@@ -260,6 +268,12 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
+    discovery = {
+        name
+        for name in modules
+        if name == f'{root.name}.discovery'
+        or name.startswith(f'{root.name}.discovery.')
+    }
     lower_layers = {'language', 'logic', 'math', 'numeric_syntax'}
     parsers_and_engines = (
         name
@@ -297,7 +311,8 @@ def check_boundaries(root: Path) -> None:
             {'storage.database', 'storage.migration', 'storage.query'},
         ),
         ('storage.migration', {'storage.database'}),
-        ('discovery', {'storage.query', 'storage.database'}),
+        ('discovery.observations', {'discovery.analysis', 'discovery.verification'}),
+        ('discovery.verification', {'discovery.analysis', 'discovery.observations'}),
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
         ('distribution.trust', {'distribution.packages'}),
@@ -321,6 +336,12 @@ def check_boundaries(root: Path) -> None:
                 raise AssertionError(
                     'Reversed service dependency: ' + ' -> '.join(route),
                 )
+
+    for route in dependency_paths(graph, sorted(discovery)):
+        if route[-1].startswith(f'{root.name}.storage.'):
+            raise AssertionError(
+                'Reversed service dependency: ' + ' -> '.join(route),
+            )
 
     engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
     reasoning_packages = DOMAINS.keys() - CLIENTS
@@ -351,7 +372,7 @@ def check_boundaries(root: Path) -> None:
         f'{root.name}.{module}'
         for module in (
             'analogy.verification',
-            'discovery',
+            'discovery.conjectures',
             'logic.modal',
             'math.probability',
             'logic.temporal',
@@ -373,9 +394,9 @@ def check_boundaries(root: Path) -> None:
             )
 
     recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
-    consumers = {
-        f'{root.name}.{name}'
-        for name in ('storage.database', 'discovery', 'storage.query')
+    consumers = discovery | {
+        f'{root.name}.storage.database',
+        f'{root.name}.storage.query',
     }
     for route in dependency_paths(graph, recurrence):
         if route[-1] in consumers:
@@ -411,12 +432,14 @@ def check_boundaries(root: Path) -> None:
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
     engine_graph.pop(f'{root.name}.language.resolution', None)
-    for source, target in (
-        ('logic.learning', 'discovery'),
-        ('discovery', 'logic.learning'),
-    ):
-        for route in dependency_paths(engine_graph, [f'{root.name}.{source}']):
-            if route[-1] == f'{root.name}.{target}':
+    for route in dependency_paths(engine_graph, [f'{root.name}.storage.query']):
+        if route[-1] in discovery:
+            raise AssertionError('Query imports discovery: ' + ' -> '.join(route))
+
+    learning = {f'{root.name}.logic.learning'}
+    for origins, forbidden_modules in ((learning, discovery), (discovery, learning)):
+        for route in dependency_paths(engine_graph, sorted(origins)):
+            if route[-1] in forbidden_modules:
                 raise AssertionError(
                     'Learning and discovery coupled: ' + ' -> '.join(route),
                 )
@@ -771,6 +794,7 @@ class TestArchitecture:
             and qualified
             not in {
                 'analogy.verification',
+                'discovery.verification',
                 'distribution.storage',
                 'logic.proofs',
                 'language.source',
@@ -786,7 +810,7 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified in ('editor', 'language'):
+            if qualified in ('discovery', 'editor', 'language'):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
@@ -847,11 +871,20 @@ class TestArchitecture:
             ),
             (
                 {
+                    'storage/query': 'from ..discovery.analysis import discover',
+                    'discovery/analysis': '',
+                },
+                'Query imports discovery: modellang_core.storage.query -> '
+                'modellang_core.discovery.analysis',
+            ),
+            (
+                {
                     'storage/__init__': '',
-                    'discovery': 'def select():\n    from .storage.query import row_limit',
+                    'discovery/__init__': '',
+                    'discovery/analysis': 'def select():\n    from ..storage.query import row_limit',
                     'storage/query': '',
                 },
-                'Reversed service dependency: modellang_core.discovery -> '
+                'Reversed service dependency: modellang_core.discovery.analysis -> '
                 'modellang_core.storage.query',
             ),
             (
@@ -1014,29 +1047,30 @@ class TestArchitecture:
             (
                 {
                     'logic/learning': 'from .helper import suggest',
-                    'logic/helper': 'def suggest():\n    from ..discovery import analyze',
-                    'discovery': '',
+                    'logic/helper': 'def suggest():\n    from ..discovery.analysis import analyze',
+                    'discovery/analysis': '',
                 },
                 'Learning and discovery coupled: modellang_core.logic.learning -> '
-                'modellang_core.logic.helper -> modellang_core.discovery',
+                'modellang_core.logic.helper -> modellang_core.discovery.analysis',
             ),
             (
                 {
-                    'discovery': 'from .logic.learning import propose',
+                    'discovery/__init__': '',
+                    'discovery/analysis': 'from ..logic.learning import propose',
                     'logic/learning': '',
                 },
-                'Learning and discovery coupled: modellang_core.discovery -> '
+                'Learning and discovery coupled: modellang_core.discovery.analysis -> '
                 'modellang_core.logic.learning',
             ),
             (
                 {
                     'math/__init__': '',
                     'math/induction': 'from .helper import fit',
-                    'math/helper': 'def fit():\n    from ..discovery import prepare',
-                    'discovery': '',
+                    'math/helper': 'def fit():\n    from ..discovery.conjectures import prepare',
+                    'discovery/conjectures': '',
                 },
                 'Recurrence imports consumer: modellang_core.math.induction -> '
-                'modellang_core.math.helper -> modellang_core.discovery',
+                'modellang_core.math.helper -> modellang_core.discovery.conjectures',
             ),
             (
                 {
@@ -1213,6 +1247,7 @@ class TestArchitecture:
             'document-terminal',
             'lean-rdf',
             'migration-database',
+            'query-discovery',
             'discovery-query',
             'resolver-command',
             'standard-vocabulary',

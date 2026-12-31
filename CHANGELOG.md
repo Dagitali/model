@@ -49,6 +49,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Group candidate generation, observations, analysis, and proof checks in
+  `modellang_core.discovery`.  Direct discovery and database snapshots share the same candidate
+  assessment.
 - Separate Horn derivation, formula deduction, certificate assembly, and artifact output under
   `modellang_core.verification`.  Both proof formats still replay with the standalone kernel.
 - Move the graph explorer to `modellang_core.interactive.explorer`.  The public `explore` and

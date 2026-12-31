@@ -17,12 +17,14 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from modellang_core import (
+    Database,
     ProofSession,
     Repl,
     close,
     compile_passage,
     decode_concepts,
     decode_modal,
+    discover,
     dump_ir,
     encode_concepts,
     encode_modal,
@@ -35,6 +37,7 @@ from modellang_core import (
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.discovery.analysis import analyze
 from modellang_core.editor.server import Server
 from modellang_core.interactive import construct, explorer, repl
 from modellang_core.language import syntax
@@ -114,6 +117,15 @@ assert dump_ir is v1.dump_ir is syntax.dump_ir
 assert explore is explorer.explore and explorer_html is explorer.explorer_html
 assert Repl is repl.Repl
 assert ProofSession is construct.ProofSession
+assert discover is analyze
+relations = Path('examples/discovery/relations.model').read_text(encoding='utf8')
+candidates = discover(relations, prove=True)
+assert [row['status'] for row in candidates] == ['PROVED', 'PROVED']
+with Database(':memory:') as db:
+    db.load(relations)
+    assert db.query('DISCOVER ALL FROM Connections')['rows'] == json.loads(
+        json.dumps(candidates),
+    )
 assert compile_passage is passages.compile_passage
 passage = compile_passage('All mice are small. Jerry is a mouse. Is Jerry small?')
 assert isinstance(passage['model'], str)

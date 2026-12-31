@@ -55,7 +55,6 @@ multiple Python subpackages.
 | Topic | Guides |
 | --- | --- |
 | API | [Public API], [SDK benchmarks] |
-| Discovery | [Discovery], [Learning] |
 
 The following guides mirror the Python subpackages.  For controlled English and Spanish, see
 `natural_language`.  The `language` package handles native MODEL source files.
@@ -63,6 +62,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | Python subpackage | Guides |
 | --- | --- |
 | `analogy` | [Analogy] |
+| `discovery` | [Discovery], [Learning] |
 | `distribution` | [Packages] |
 | `documents` | [Documents] |
 | `editor` | [Editor] |

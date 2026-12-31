@@ -253,7 +253,7 @@ class Database(RevisionStore):
             'discovery',
             {},
         ):
-            from ..discovery import discover
+            from ..discovery.analysis import discover
 
             bindings['discoveries'] = discover(facts, rules, proof, prove=True)
         if any(

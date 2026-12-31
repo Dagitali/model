@@ -54,7 +54,8 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] binds symbols and invokes domain handlers. [resolution.py] registers induction and probability declarations. |
-| Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] and discovery share [limits.py][storage.limits.py]. |
+| Discover conjectures | [discovery_cli.py] passes requests to [analysis.py][discovery.analysis.py]. Observations measure confidence independently of proof checks. |
+| Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] checks both `SELECT` and `DISCOVER` with [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
@@ -73,9 +74,10 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 
 ### Domain Implementations
 
-Expressions use integer operations.  [Discovery] and induction share sequence patterns.  Theory
-revision compares Horn snapshots.  [learning.py] proposes assumptions for review without changing
-the premises.  [temporal.py] evaluates dated claims and [spatial.py] checks spatial constraints.
+Expressions use integer operations.  [Discovery][discovery.analysis.py] and induction share sequence
+patterns.  Theory revision compares Horn snapshots.  [learning.py] proposes assumptions for review
+without changing the premises.  [temporal.py] evaluates dated claims and [spatial.py] checks spatial
+constraints.
 
 Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.  For
 math and logic together, run
@@ -84,6 +86,7 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
+| [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
@@ -172,7 +175,12 @@ built archives and test installed clients separately.
 [verification.py]: ../modellang_core/analogy/verification.py
 [analogy_cli.py]: ../modellang_core/analogy_cli.py
 [conversation.py]: ../modellang_core/conversation.py
-[Discovery]: ../modellang_core/discovery.py
+[discovery package]: ../modellang_core/discovery/__init__.py
+[discovery.analysis.py]: ../modellang_core/discovery/analysis.py
+[discovery.conjectures.py]: ../modellang_core/discovery/conjectures.py
+[discovery.observations.py]: ../modellang_core/discovery/observations.py
+[discovery.verification.py]: ../modellang_core/discovery/verification.py
+[discovery_cli.py]: ../modellang_core/discovery_cli.py
 [distribution package]: ../modellang_core/distribution/__init__.py
 [packages.py]: ../modellang_core/distribution/packages.py
 [resolver.py]: ../modellang_core/distribution/resolver.py

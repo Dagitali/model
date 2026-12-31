@@ -255,13 +255,18 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
 - `storage.revision.RevisionStore` manages SQLite transactions and revision history.
   `storage.database.Database` extends it with inference, queries, and migration.  The migration
   service copies proof rows through the revision store without importing the database facade.  Both
-  `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
+  `SELECT` and `DISCOVER` use `storage.limits.row_limit` in `storage.query`.
+- `discovery_cli` and the root `discover` export use `discovery.analysis.analyze`.  Source linking
+  prepares candidates in `discovery.conjectures`.  Direct analysis and database loading both call
+  `discovery.analysis.discover` on the original closure.  `discovery.observations` measures support
+  and `discovery.verification` checks goals.  Stored queries filter the saved results without
+  rerunning inference.
 
 Run the focused tests after changing these boundaries.
 
 ```sh
 python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
-    tests/integration/verification tests/integration/storage \
+    tests/integration/verification tests/integration/storage tests/integration/discovery \
     tests/integration/distribution
 ```
 
