@@ -36,9 +36,9 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 ## Discovery and Selection
 
-Run `make setup` and activate the development environment.  The default `make test` runs pytest over
-unit, integration, and meta tests.  The collection hook in [conftest] marks each item by directory,
-so path selection and marker selection cover the same suites.
+Run `make setup` and activate the development environment.  The [Makefile] runs unit, integration,
+and meta tests by default with `make test`.  The collection hook in [conftest] marks each item by
+directory, so path selection and marker selection cover the same suites.
 
 ```sh
 pytest --collect-only -q
@@ -59,15 +59,23 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
+| `analogy` | Theory loading, symbol mapping, suggestions, verification, and theorem transfer | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/test_u_analogy_cli.py` |
 | `distribution` | Local and Git packages, frozen locks, standard-library hashes, and archive integrity | `python -m pytest tests/unit/distribution tests/integration/distribution` |
+| `documents` | Extraction, citation targets, review decisions, and source tracing | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` |
 | `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
 | `interactive` | Shell scripts, help examples, discourse resolution, undo, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
+| `interop` | RDF and TOON round trips, graph comparisons, and Lean translation | `python -m pytest tests/unit/interop tests/integration/interop` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Identity, multilingual labels, and standard dictionary declarations | `python -m pytest tests/unit/ontology tests/integration/ontology` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
+| `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
+
+The analogy, document, and storage commands also select related tests outside the package
+directories.  Analogy CLI scenarios run alongside the corresponding operations in
+`tests/integration/analogy/`.  The document CLI has a separate integration suite.
 
 Run `python -m pytest tests/unit/logic/proofs tests/integration/logic/proofs` for the prover,
 bounded search, solver operations, and proof strategies.  The parent logic suites also cover Horn
@@ -76,9 +84,8 @@ closure, formula parsing, and truth tables.
 For one module, pair the matching filenames from the [move inventory].  For example, run
 `python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
 Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call
-diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Algebra and expressions
-also share integration scenarios at the suite root.  Run `make test-integration` to include those
-scenarios and other cross-domain checks.
+diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Run
+`make test-integration` to include shared scenarios such as SDK requests and cross-domain reasoning.
 
 ## Dependency Prerequisites
 

@@ -107,15 +107,16 @@ flowchart TD
 4. **Transfer** requires a verified mapping and proofs of each selected claim in the source and its
    translation in the target.  For implications under zero or more leading universal quantifiers,
    each side must also admit a satisfying assignment for its antecedent.  This check covers the
-   outer implication only.  A possible witness need not have a name.  The export imports only the
-   target and rechecks every named claim before writing.  An inconclusive check or missing proof
-   blocks transfer.  Plans without claims can verify a mapping but cannot export.
+   outer implication only.  A possible witness need not have a name.  The overlay imports only the
+   target.  Before writing, MODEL requires a `PROVED` result for every selected theorem in that
+   target-only check.  An empty or incomplete result, an inconclusive check, or a refutation
+   blocks export.  Plans without claims can verify a mapping but cannot export.
 
 ## Files and Diagnostics
 
-A plan contains only ontology, version, and analogy.  Use local symbol names.  Both .model paths
-must resolve inside the plan directory or its descendants.  Keep the export in a directory
-containing the target or one of its ancestors.  Use two distinct standalone first-order object
+A plan contains only ontology, version, and analogy.  Use local symbol names.  Both `.model` paths
+must resolve inside the plan directory or its descendants.  Save the overlay in the target’s
+directory or an ancestor of that directory.  Use two distinct standalone first-order object
 ontologies.  Typed attributes can map to attributes with the same scalar range (`Boolean`,
 `Natural`, or `PositiveInteger`).  For example, `active: enrolled` can map two Boolean attributes.
 Verification also checks the mapped domain, cardinality bounds, and property facts.
@@ -143,7 +144,9 @@ uv run model db analogy "$db" EcologyEducation --at 1
 uv run model db analogy "$db" EcologyEducation
 ```
 
-The first revision records the incomplete target.  The latest records both successful transfers.
+The first revision records the incomplete target.  The latest marks both claims as `TRANSFERRED`.
+These are verification results stored at import time.  Run `model analogy transfer` to generate
+and recheck an overlay from the current files.
 
 ## Python
 

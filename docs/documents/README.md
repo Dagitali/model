@@ -69,19 +69,21 @@ flowchart TD
 
 ## Review Your Own Document
 
+Start with a local `notes.docx`.  Generate the review before running a strict build.
+
 ```sh
 uv run model document review notes.docx -o notes.review.json
-uv run model document build notes.docx --name Lesson --review notes.review.json --strict -o lesson.model
-uv run model document trace lesson.model --against notes.docx
 ```
 
 Review each sentence's quote, role, normalized terms, and proposal.  A consistent preview means the
 included premises passed MODEL's validation.  It does not establish their truth.  A blocked preview
 includes a diagnostic.  Revise or exclude the conflicting rows and rebuild.
 
-Edit only the decision and optional replacement in a sentence row.  Keep all rows in order.  The
-summary and proposals are informational.  Each build reads the original file again and reconstructs
-the statements.
+Edit only the decision and optional replacement in a sentence row.  Keep all rows in order.  If the
+extractor marked a sentence as `hold`, use `replace` or `exclude` before a strict build.  Changing
+the decision to `include` fails because the extractor has no supported interpretation.  Each build
+rereads the original file and reconstructs statements from the decisions.  It ignores the summary
+and proposals.
 
 | Decision | Effect |
 | --- | --- |
@@ -99,11 +101,19 @@ For example, change the decision in the existing sentence row and add the second
 }
 ```
 
-The default build includes recognized statements, omits held ones, and prints their IDs to standard
-error.  Use `--strict` to reject any outstanding hold.  Either mode rejects inconsistent premises,
-conflicting functional values, duplicate definitions, definition cycles, invalid names, and empty
-results.  Commands print to standard output unless `-o` names a new file.  They do not overwrite
-existing files.
+Save the edited `notes.review.json` after resolving every hold.  Build the ontology and check the
+citations against the same document.
+
+```sh
+uv run model document build notes.docx --name Lesson --review notes.review.json --strict -o lesson.model
+uv run model document trace lesson.model --against notes.docx
+```
+
+Without a review file, the default build includes recognized statements, omits held ones, and prints
+their IDs to standard error.  Use `--strict` to reject any outstanding hold.  Either mode rejects
+inconsistent premises, conflicting functional values, duplicate definitions, definition cycles,
+invalid names, and empty results.  Commands print to standard output unless `-o` names a new file.
+They do not overwrite existing files.
 
 ## English Forms
 
@@ -156,7 +166,7 @@ citations to a single statement.  Existing fact and subclass provenance links re
 
 `trace --against` checks the original byte digest, sentence spans, headings, quotations, and
 replayed targets for the cited passages.  It cannot authenticate authorship, establish that a
-replacement was authorized or guarantee that an edited ontology has no additional uncited
+replacement was authorized, or guarantee that an edited ontology has no additional uncited
 statements.  Generated files contain source excerpts.  Review them before sharing.
 
 ## Input Limits and Python API
