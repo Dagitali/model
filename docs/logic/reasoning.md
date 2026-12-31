@@ -24,7 +24,7 @@ declared proof obligations.
 
 ## Ask a Question
 
-Run these commands from the extracted MODEL directory.
+Run these commands from the repository root or the root of the extracted source archive.
 
 ```sh
 model infer --help

@@ -20,7 +20,8 @@ Maintainer Notes
 
 ## Search for a Geometry Proof
 
-From the extracted MODEL directory, run `uv sync` and try a focused search.
+From the repository root or the root of the extracted source archive, run `uv sync` and try a
+focused search.
 
 ```sh
 uv run model search examples/search/geometry.model --goal tile_shape
