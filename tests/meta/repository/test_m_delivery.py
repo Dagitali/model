@@ -30,6 +30,7 @@ from tools.prepare_release import prepare
 from tools.release_policy import development_version, main, records, select
 from tools.release_version import CLIENTS
 from tools.verify_distributions import (
+    CYCLE_BASELINE,
     GUIDES,
     ROOT_DOCUMENTS,
     verify_client_version,
@@ -45,7 +46,10 @@ from . import ROOT
 class TestDelivery(SubtestSuite):
     """Exercise GitFlow delivery and distribution metadata."""
 
-    @pytest.mark.parametrize('guide', ['MANUAL.md', 'docs/editor/README.md'])
+    @pytest.mark.parametrize(
+        'member',
+        ['MANUAL.md', 'docs/editor/README.md', CYCLE_BASELINE],
+    )
     @pytest.mark.parametrize(
         ('destination', 'copies', 'stale'),
         [
@@ -55,29 +59,29 @@ class TestDelivery(SubtestSuite):
             pytest.param(None, 1, True, id='stale'),
         ],
     )
-    def test_archive_guide(
+    def test_archive_member(
         self: Self,
         tmp_path: Path,
-        guide: str,
+        member: str,
         destination: str | None,
         copies: int,
         stale: bool,
     ) -> None:
         """
-        Require one matching guide at its full source archive path.
+        Require one matching member at its full source archive path.
 
         Parameters
         ----------
         tmp_path : Path
             Temporary checkout and archive directory.
-        guide : str
-            Root document or indexed guide to check.
+        member : str
+            Root document, indexed guide, or dependency baseline to check.
         destination : str
             Archive path for the test copy, or None for the original path.
         copies : int
             Number of copies to include.
         stale : bool
-            Substitute the index for the guide content.
+            Substitute the index for the member content.
         """
         marker = 'modellang_core/py.typed'
         wheel = tmp_path / 'test.whl'
@@ -85,19 +89,25 @@ class TestDelivery(SubtestSuite):
         with ZipFile(wheel, 'w') as whl:
             whl.write(ROOT / marker, marker)
         with tarfile.open(source, 'w:gz') as archive:
-            for name in (marker, *ROOT_DOCUMENTS, 'docs/README.md', *GUIDES):
+            for name in (
+                marker,
+                *ROOT_DOCUMENTS,
+                'docs/README.md',
+                CYCLE_BASELINE,
+                *GUIDES,
+            ):
                 path = tmp_path / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, path)
-                if name != guide:
+                if name != member:
                     archive.add(path, f'modellang_core-1/{name}')
-            content = ROOT / ('docs/README.md' if stale else guide)
+            content = ROOT / ('docs/README.md' if stale else member)
             for _ in range(copies):
-                archive.add(content, f'modellang_core-1/{destination or guide}')
+                archive.add(content, f'modellang_core-1/{destination or member}')
         with (
             patch('tools.verify_distributions.ROOT', tmp_path),
             patch.dict('tools.verify_distributions.EXAMPLES', clear=True),
-            pytest.raises(ValueError, match=re.escape(guide)),
+            pytest.raises(ValueError, match=re.escape(member)),
         ):
             verify_payload(wheel, source, '1')
 
