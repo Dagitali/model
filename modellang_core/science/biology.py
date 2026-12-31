@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING
 from .. import rendering
 from ..commands import run_report
 from ..kernel import require
+from ..language.syntax import Node, typed_facts
 from ..lexical import ID, REF
 from ..logic.horn import Program, Proof, close
 from ..ontology import STD
-from ..syntax import Node, typed_facts
 
 if TYPE_CHECKING:
-    from ..modules import Module
+    from ..language.resolution import Module
 
 # SECTION: CONSTANTS
 
@@ -307,7 +307,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from ..validation import checked_file
+    from ..language.validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model biology',

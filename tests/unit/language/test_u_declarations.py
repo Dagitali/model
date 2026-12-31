@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_declarations` module.
+:mod:`tests.unit.language.test_u_declarations` module.
 
 Check declaration binding independently of import file access.
 """
@@ -8,8 +8,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core import declarations, modules
-from modellang_core.module_syntax import split
+from modellang_core.language import declarations, resolution
+from modellang_core.language.module_syntax import split
 
 # SECTION: TESTS
 
@@ -19,8 +19,8 @@ class TestDeclarations:
 
     def test_imported_domain(self: Self) -> None:
         """Resolve an alias to the dependency's declared namespace."""
-        assert modules.Module is declarations.Module
-        assert modules.Signature is declarations.Signature
+        assert resolution.Module is declarations.Module
+        assert resolution.Signature is declarations.Signature
         library, schema = split('ontology: Shapes\nversion: 1\nclasses:\n  - Tile\n')
         declarations.bind(library, schema)
         entry, blocks = split(

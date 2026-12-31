@@ -51,9 +51,9 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Responsibility | Sources and consumers |
 | --- | --- |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
-| Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
+| Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
-| Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
+| Link declarations | [loading.py] resolves imports. [declarations.py] binds symbols and invokes domain handlers. [resolution.py] registers induction and probability declarations. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] and discovery share [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
@@ -88,6 +88,7 @@ math and logic together, run
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
+| [`modellang_core.language`][language package] | [declarations.py], [loading.py], [module_syntax.py], [resolution.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -170,7 +171,6 @@ built archives and test installed clients separately.
 [analogy_cli.py]: ../modellang_core/analogy_cli.py
 [certificates.py]: ../modellang_core/certificates.py
 [conversation.py]: ../modellang_core/conversation.py
-[Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
 [distribution package]: ../modellang_core/distribution/__init__.py
 [packages.py]: ../modellang_core/distribution/packages.py
@@ -204,6 +204,14 @@ built archives and test installed clients separately.
 [lean.py]: ../modellang_core/interop/lean.py
 [toon.py]: ../modellang_core/interop/toon.py
 [Proof kernel]: ../modellang_core/kernel.py
+[language package]: ../modellang_core/language/__init__.py
+[declarations.py]: ../modellang_core/language/declarations.py
+[loading.py]: ../modellang_core/language/loading.py
+[module_syntax.py]: ../modellang_core/language/module_syntax.py
+[resolution.py]: ../modellang_core/language/resolution.py
+[source.py]: ../modellang_core/language/source.py
+[syntax.py]: ../modellang_core/language/syntax.py
+[validation.py]: ../modellang_core/language/validation.py
 [lexical.py]: ../modellang_core/lexical.py
 [logic package]: ../modellang_core/logic/__init__.py
 [arguments.py]: ../modellang_core/logic/arguments.py
@@ -235,8 +243,6 @@ built archives and test installed clients separately.
 [probability.py]: ../modellang_core/math/probability.py
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
-[Module loading]: ../modellang_core/module_loading.py
-[Module preparation]: ../modellang_core/modules.py
 [natural_language package]: ../modellang_core/natural_language/__init__.py
 [natural_language.concepts.py]: ../modellang_core/natural_language/concepts.py
 [natural_language.lexicon.py]: ../modellang_core/natural_language/lexicon.py
@@ -267,7 +273,6 @@ built archives and test installed clients separately.
 [physics.py]: ../modellang_core/science/physics.py
 [search_cli.py]: ../modellang_core/search_cli.py
 [SI conversions]: ../modellang_core/si.py
-[source_syntax.py]: ../modellang_core/source_syntax.py
 [standard ontologies]: ../modellang_core/stdlib
 [storage package]: ../modellang_core/storage/__init__.py
 [storage.benchmark.py]: ../modellang_core/storage/benchmark.py
@@ -279,7 +284,6 @@ built archives and test installed clients separately.
 [tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
-[validation.py]: ../modellang_core/validation.py
 [version.py]: ../modellang_core/version.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md

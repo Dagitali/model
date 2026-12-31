@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
+from ..language.source import Node, tree
 from ..lexical import ID
-from ..source_syntax import Node, tree
 from . import STD
 
 # SECTION: CONSTANTS

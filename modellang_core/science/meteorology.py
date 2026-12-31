@@ -16,14 +16,14 @@ from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
+from ..language.source import Node
 from ..lexical import ID
 from ..ontology import STD
 from ..si import _number, convert, display
-from ..source_syntax import Node
 
 if TYPE_CHECKING:
+    from ..language.resolution import Module
     from ..logic.horn import Program
-    from ..modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -380,7 +380,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from ..validation import checked_file
+    from ..language.validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model meteorology',

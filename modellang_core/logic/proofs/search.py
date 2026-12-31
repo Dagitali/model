@@ -677,7 +677,7 @@ def search_proofs(
         If the budget is invalid or goals are missing, ambiguous, or
         unsupported.
     """
-    from ...validation import checked
+    from ...language.validation import checked
 
     return run_search(checked(source, path), goal, budget)
 

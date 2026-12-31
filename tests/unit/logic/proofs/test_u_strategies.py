@@ -9,9 +9,9 @@ from typing import Self
 
 import pytest
 
+from modellang_core.language.resolution import Module
+from modellang_core.language.syntax import Node
 from modellang_core.logic.proofs import strategies
-from modellang_core.modules import Module
-from modellang_core.syntax import Node
 
 # SECTION: TESTS
 

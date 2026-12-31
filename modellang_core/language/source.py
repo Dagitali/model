@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.source_syntax` module.
+:mod:`modellang_core.language.source` module.
 
 Read source headers, indentation, table fields, and signed atoms.
 """
@@ -12,12 +12,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Never, Self
 
-from .lexical import ID as ID
-from .lexical import REF as REF
-from .lexical import SOURCE_TERM
+from ..lexical import ID as ID
+from ..lexical import REF as REF
+from ..lexical import SOURCE_TERM
 
 if TYPE_CHECKING:
-    from .logic.horn import Atom
+    from ..logic.horn import Atom
 
 # SECTION: CONSTANTS
 
@@ -190,7 +190,7 @@ def atom(
     """
     text = ' '.join(text.split())
     if text.startswith(('¬', 'not ')):
-        from .logic.horn import opposite
+        from ..logic.horn import opposite
 
         body = text.removeprefix('¬').strip() if text.startswith('¬') else text[4:]
         if body.startswith(('¬', 'not ')):
@@ -336,7 +336,7 @@ def parse_atom(
     tuple
         Predicate, subject, and object.
     """
-    from .logic.horn import parse_atom as read_atom
+    from ..logic.horn import parse_atom as read_atom
 
     return read_atom(text, REF, SOURCE_TERM)
 

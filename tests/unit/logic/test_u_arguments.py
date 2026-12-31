@@ -8,8 +8,8 @@ from typing import Self
 
 import pytest
 
+from modellang_core.language.syntax import Facts, parse
 from modellang_core.logic.arguments import explain_arguments
-from modellang_core.syntax import Facts, parse
 
 # SECTION: CONSTANTS
 

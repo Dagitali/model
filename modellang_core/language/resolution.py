@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.modules` module.
+:mod:`modellang_core.language.resolution` module.
 
 Link resolved declarations and check program-wide constraints.
 
@@ -19,27 +19,27 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import cast
 
+from ..diagnostics import SourceError
+from ..lexical import ID
+from ..logic.formulas import SECTIONS as SECTIONS
+from ..logic.formulas import collect as collect
+from ..logic.horn import Atom, Command, Program, Proof, Rule
 from .declarations import SCALARS as SCALARS
 from .declarations import Module as Module
 from .declarations import Signature as Signature
 from .declarations import _ModuleState as _ModuleState
-from .diagnostics import SourceError
-from .lexical import ID
-from .logic.formulas import SECTIONS as SECTIONS
-from .logic.formulas import collect as collect
-from .logic.horn import Atom, Command, Program, Proof, Rule
-from .module_loading import BUFFERS as BUFFERS
-from .module_loading import STANDARD_LEVELS as STANDARD_LEVELS
-from .module_loading import load as load
-from .module_loading import read_buffer as read_buffer
+from .loading import BUFFERS as BUFFERS
+from .loading import STANDARD_LEVELS as STANDARD_LEVELS
+from .loading import load as load
+from .loading import read_buffer as read_buffer
 from .module_syntax import SECTION_LEVELS as SECTION_LEVELS
 from .module_syntax import split as split
-from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
-from .source_syntax import SOURCE_VERSION as SOURCE_VERSION
-from .source_syntax import Node as Node
-from .source_syntax import source_header as source_header
-from .source_syntax import source_level as source_level
-from .source_syntax import tree as tree
+from .source import CURRENT_HEADERS as CURRENT_HEADERS
+from .source import SOURCE_VERSION as SOURCE_VERSION
+from .source import Node as Node
+from .source import source_header as source_header
+from .source import source_level as source_level
+from .source import tree as tree
 from .syntax import DomainResults as DomainResults
 from .syntax import Facts, Selection
 from .syntax import compile_native as compile_native
@@ -199,7 +199,7 @@ def link(
     facts.geology_ages = {
         k: v for m in modules for k, v in getattr(m, 'geology_ages', {}).items()
     }
-    from .science.biology import STANDARD
+    from ..science.biology import STANDARD
 
     facts.has_biology = any(m.path == STANDARD for m in modules)
     facts.chemistry_results = getattr(entry, 'chemistry_results', {})
@@ -405,7 +405,7 @@ def link(
             name for kind, name, _ in formulas if kind == 'definition'
         )
     if entry.minor >= 9:
-        from .ontology.identity import align
+        from ..ontology.identity import align
 
         align(entry, modules, facts, rules)
     if entry.minor >= 10:
@@ -415,7 +415,7 @@ def link(
         }
         facts.schema['scripts'] = scripts
         if scripts:
-            from .certificates import derive
+            from ..certificates import derive
 
             for command in commands:
                 if command[0] == 'theorem' and command[1].name in scripts:
@@ -451,16 +451,16 @@ def link(
         facts.schema['uncertain'] = pending
     check_heads(rules, signatures)
     if entry.minor >= 19:
-        from . import temporal
+        from .. import temporal
 
         temporal.link(entry, modules, facts, rules)
     if entry.minor >= 20:
-        from .logic import frames as modal_frames
+        from ..logic import frames as modal_frames
 
         frames = {}
         for m in modules:
             if modal_frames.SECTIONS.intersection(m.graph_blocks):
-                from .logic.modal import evaluate
+                from ..logic.modal import evaluate
 
                 with _module_errors(m):
                     frame, locations = modal_frames.collect(m, facts)
@@ -471,14 +471,14 @@ def link(
         if frames:
             facts.schema['modal'] = frames
         if entry.minor >= 21:
-            from .math.probability import collect as probabilities
+            from ..math.probability import collect as probabilities
 
             for m in modules:
                 if m.minor >= 21:
                     with _module_errors(m):
                         claims = None
                         if 'claims' in m.graph_blocks:
-                            from .natural_language.probability import collect_claims
+                            from ..natural_language.probability import collect_claims
 
                             claims = collect_claims(m.graph_blocks['claims'])
                         data = probabilities(m, frames.get(m.namespace))
@@ -487,7 +487,7 @@ def link(
                     if any(data.values()):
                         facts.schema.setdefault('probability', {})[m.namespace] = data
     if entry.minor >= 27:
-        from .logic.fuzzy import collect as collect_fuzzy
+        from ..logic.fuzzy import collect as collect_fuzzy
 
         for m in modules:
             if 'fuzzy' in m.graph_blocks:
@@ -502,7 +502,7 @@ def link(
                 m.minor >= 22
                 and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
             ):
-                from .discovery import prepare
+                from ..discovery import prepare
 
                 with _module_errors(m):
                     facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
@@ -511,7 +511,7 @@ def link(
                         rules,
                     )
     if entry.minor >= 23:
-        from .math.induction import collect as induct
+        from ..math.induction import collect as induct
 
         for m in modules:
             if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():
@@ -522,7 +522,7 @@ def link(
                         plan,
                     )
     if entry.minor >= 26:
-        from .documents.citation import citations
+        from ..documents.citation import citations
 
         for m in modules:
             if 'citations' in m.graph_blocks:
@@ -531,7 +531,7 @@ def link(
                         m.source,
                     )
     if 'analogy' in entry.graph_blocks:
-        from .analogy.verification import evaluate_plan
+        from ..analogy.verification import evaluate_plan
 
         facts.schema['analogy'] = evaluate_plan(
             entry.graph_blocks['analogy'],
@@ -586,21 +586,21 @@ def validate(
     signatures = getattr(facts, 'signatures', {})
     semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
     if semantic:
-        from .concepts import check, conflict
+        from ..concepts import check, conflict
 
         # Linked snapshots carry a schema, while legacy programs use a dict.
         linked = cast(Facts, facts)
         check(linked, proof)
         if linked.schema.get('spatial'):
-            from . import spatial
+            from .. import spatial
 
             spatial.check(linked, proof)
     if ages := getattr(facts, 'geology_ages', None):
-        from .science.geology import validate as validate_geology
+        from ..science.geology import validate as validate_geology
 
         validate_geology(ages, proof)
     if getattr(facts, 'has_biology', False):
-        from .science.biology import validate as validate_biology
+        from ..science.biology import validate as validate_biology
 
         validate_biology(proof)
     if not signatures:

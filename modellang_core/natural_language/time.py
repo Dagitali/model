@@ -15,9 +15,9 @@ from datetime import date
 from functools import partial
 from pathlib import Path
 
+from ..language.source import bullets
+from ..language.syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from ..lexical import ID
-from ..source_syntax import bullets
-from ..syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from ..temporal import END, day, iso
 
 # SECTION: CONSTANTS

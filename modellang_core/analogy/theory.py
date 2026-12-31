@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any, Literal, Self
 
 from ..kernel import require
+from ..language.source import tree
+from ..language.syntax import Facts
 from ..logic.formulas import normalized
 from ..logic.horn import Rule
-from ..source_syntax import tree
-from ..syntax import Facts
 
 # SECTION: TYPE ALIASES
 
@@ -147,8 +147,8 @@ class Theory:
         ValueError
             If the ontology lacks a supported first-order theory.
         """
-        from ..module_loading import read_buffer
-        from ..validation import checked
+        from ..language.loading import read_buffer
+        from ..language.validation import checked
 
         self.path = Path(path).resolve()
         text = read_buffer(self.path)

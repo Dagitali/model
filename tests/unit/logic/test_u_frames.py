@@ -27,9 +27,9 @@ class TestFrames:
                 """
 import sys
 from modellang_core.logic.frames import collect
-from modellang_core.modules import Module
-from modellang_core.source_syntax import tree
-from modellang_core.syntax import Facts
+from modellang_core.language.resolution import Module
+from modellang_core.language.source import tree
+from modellang_core.language.syntax import Facts
 
 module = Module('T', ('T', {}, [], []), '')
 module.contexts = {}

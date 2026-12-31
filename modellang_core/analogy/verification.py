@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
+from ..language.source import Node, bullets, tree
 from ..logic.horn import Rule
-from ..source_syntax import Node, bullets, tree
 from .mapping import bind, replace, symbols
 from .theory import Term, Theory, formula, local
 
@@ -176,7 +176,7 @@ def read_plan(
     """
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
-    from ..validation import checked
+    from ..language.validation import checked
 
     _, facts, _, _ = checked(text, p)
     report = getattr(facts, 'schema', {}).get('analogy')

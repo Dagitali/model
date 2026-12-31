@@ -17,12 +17,12 @@ from typing import TYPE_CHECKING
 
 from .. import si
 from ..commands import run_report
+from ..language.source import Node
 from ..lexical import ID
 from ..ontology import STD
-from ..source_syntax import Node
 
 if TYPE_CHECKING:
-    from ..modules import Module
+    from ..language.resolution import Module
 
 # SECTION: CONSTANTS (1 of 2)
 

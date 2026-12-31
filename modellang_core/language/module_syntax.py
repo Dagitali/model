@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.module_syntax` module.
+:mod:`modellang_core.language.module_syntax` module.
 
 Partition a single source into its native program and extension blocks.
 """
@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import re
 
+from ..lexical import ID
+from ..logic.formulas import SECTIONS
+from ..math.expressions.parser import SECTIONS as MATH_SECTIONS
+from ..routing import is_fuzzy, is_probabilistic
 from .declarations import Module
-from .lexical import ID
-from .logic.formulas import SECTIONS
-from .math.expressions.parser import SECTIONS as MATH_SECTIONS
-from .routing import is_fuzzy, is_probabilistic
-from .source_syntax import CURRENT_HEADERS, Node, source_header, source_level, tree
+from .source import CURRENT_HEADERS, Node, source_header, source_level, tree
 from .syntax import compile_native
 
 # SECTION: CONSTANTS
@@ -127,7 +127,7 @@ def split(
             if not retained:
                 lines[section.line - 1] = ''
     if minor >= 20:
-        from .logic.frames import SECTIONS as MODAL
+        from ..logic.frames import SECTIONS as MODAL
 
         extra.update(MODAL)
     nested = {key for key, _, node in entries if any(c.children for c in node.children)}

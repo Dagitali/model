@@ -18,7 +18,7 @@ import pytest
 from modellang_core import ProofSession
 from modellang_core.certificates import checked
 from modellang_core.kernel import digest, replay
-from modellang_core.module_loading import BUFFERS
+from modellang_core.language.loading import BUFFERS
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.examples import certificate

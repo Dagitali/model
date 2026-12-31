@@ -9,9 +9,9 @@ from typing import Any, Self
 
 import pytest
 
+from modellang_core.language.syntax import Facts
+from modellang_core.language.validation import checked_file
 from modellang_core.logic.truth_tables import analyze, truth_table
-from modellang_core.syntax import Facts
-from modellang_core.validation import checked_file
 from tests import EXAMPLES
 
 # SECTION: CONSTANTS

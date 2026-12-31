@@ -106,7 +106,7 @@ relative to `modellang_core/` unless a different directory is shown.
 | Component | Where to Look |
 | --- | --- |
 | Command dispatch | `cli.py` |
-| Parsing, linking, and ontology checks | `syntax.py`, `module_loading.py`, `declarations.py`, `modules.py`, and `validation.py` |
+| Parsing, linking, and ontology checks | `language/syntax.py`, `language/loading.py`, `language/declarations.py`, `language/resolution.py`, and `language/validation.py` |
 | Natural sciences | `science/` and shared SI conversions in `si.py` |
 | Mathematical domains | `math/`, including probability and information theory |
 | Horn inference, propositional analysis, and proof search | `logic/` |

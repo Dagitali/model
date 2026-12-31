@@ -162,7 +162,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
 [client requests]: modellang_core/client_requests.py
-[declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
@@ -178,6 +177,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [shell help]: modellang_core/interactive/repl_help.py
 [interoperability services]: modellang_core/interop
 [kernel]: modellang_core/kernel.py
+[declarations]: modellang_core/language/declarations.py
+[module loading]: modellang_core/language/loading.py
+[module syntax]: modellang_core/language/module_syntax.py
+[modules]: modellang_core/language/resolution.py
+[source syntax]: modellang_core/language/source.py
+[syntax]: modellang_core/language/syntax.py
+[validation]: modellang_core/language/validation.py
 [token patterns]: modellang_core/lexical.py
 [arguments]: modellang_core/logic/arguments.py
 [logic]: modellang_core/logic/horn.py
@@ -186,9 +192,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [solver helpers]: modellang_core/logic/proofs/solver.py
 [strategies]: modellang_core/logic/proofs/strategies.py
 [truth tables]: modellang_core/logic/truth_tables.py
-[module loading]: modellang_core/module_loading.py
-[module syntax]: modellang_core/module_syntax.py
-[modules]: modellang_core/modules.py
 [lexicon]: modellang_core/natural_language/lexicon.py
 [passages]: modellang_core/natural_language/passages.py
 [translation]: modellang_core/natural_language/translation.py
@@ -199,11 +202,8 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [reasoning]: modellang_core/reasoning.py
 [atom rendering]: modellang_core/rendering.py
 [routing]: modellang_core/routing.py
-[source syntax]: modellang_core/source_syntax.py
 [database services]: modellang_core/storage
-[syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
-[validation]: modellang_core/validation.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md

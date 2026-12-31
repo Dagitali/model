@@ -13,8 +13,8 @@ from typing import Self
 
 import pytest
 
+from modellang_core.language.syntax import dump_ir, parse, serialize
 from modellang_core.logic.formulas import normalized
-from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute

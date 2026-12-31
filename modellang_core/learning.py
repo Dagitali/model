@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Self
 
 from .kernel import require
+from .language.syntax import atom, compact
 from .logic.horn import (
     Atom,
     Command,
@@ -25,7 +26,6 @@ from .logic.horn import (
     substitute,
     variables,
 )
-from .syntax import atom, compact
 
 # SECTION: CONSTANTS
 

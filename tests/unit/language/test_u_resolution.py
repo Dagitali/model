@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_modules` module.
+:mod:`tests.unit.language.test_u_resolution` module.
 
 Test module linking and declaration validation.
 
@@ -15,8 +15,8 @@ import pytest
 
 from modellang_core import v1
 from modellang_core.editor.document import overlay
-from modellang_core.modules import read_buffer, split
-from modellang_core.syntax import Node, dump_ir, parse, serialize
+from modellang_core.language.resolution import read_buffer, split
+from modellang_core.language.syntax import Node, dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute

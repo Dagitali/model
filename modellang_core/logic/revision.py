@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
+from ..language.syntax import compact, tree
 from ..learning import assumptions, labeled_assumptions
-from ..syntax import compact, tree
 from .horn import Atom, Program, Proof, close, counterexample, verdict
 
 # SECTION: FUNCTIONS (1 of 2)
@@ -251,7 +251,7 @@ def conflict_report(
     str
         Explanation of candidate retractions.
     """
-    from ..validation import checked
+    from ..language.validation import checked
 
     lines = ['Rejected edit · ' + str(error)]
     current = {(n, body) for _, n, body in assumptions(active)}

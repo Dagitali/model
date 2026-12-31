@@ -12,16 +12,16 @@ from fractions import Fraction
 from typing import TYPE_CHECKING, Any
 
 from ...kernel import require
+from ...language.source import Node
 from ...lexical import ID, VARIABLE
 from ...routing import is_fuzzy, is_probabilistic
-from ...source_syntax import Node
 from .. import integers
 from .evaluation import binary, evaluate
 from .parser import BUILTINS, NEW, OPS, SECTIONS, TYPES, Expression, natural_term
 from .structures import NaturalFunction, Table, as_set, finite, show, table
 
 if TYPE_CHECKING:
-    from ...modules import Module
+    from ...language.resolution import Module
 
 # SECTION: FUNCTIONS
 

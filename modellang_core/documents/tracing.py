@@ -39,7 +39,7 @@ def trace_document(
     ValueError
         If citations are absent or the source differs.
     """
-    from ..validation import checked
+    from ..language.validation import checked
 
     _, facts, _, _ = checked(source, None)
     schema = getattr(facts, 'schema', {})

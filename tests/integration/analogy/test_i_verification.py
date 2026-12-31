@@ -10,8 +10,8 @@ import pytest
 
 from modellang_core.analogy import verify_analogy
 from modellang_core.analogy.verification import read_plan
+from modellang_core.language.syntax import parse
 from modellang_core.storage.database import Database
-from modellang_core.syntax import parse
 from tests.support import checked_field
 from tests.support.analogy import (
     ANALOGY_DIR,

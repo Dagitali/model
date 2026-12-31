@@ -12,11 +12,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Self
 
+from ..language.syntax import parse
 from ..lexical import ID
 from ..ontology import STD
 from ..ontology.standard_library import standard_terms
 from ..ontology.vocabulary import dictionary_terms, validate_dictionary
-from ..syntax import parse
 from .document import Doc, overlay
 from .positions import offset, path_of, protected, span
 

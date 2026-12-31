@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_module_syntax` module.
+:mod:`tests.unit.language.test_u_module_syntax` module.
 
 Check single-file parsing before following imports or binding names.
 """
@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import module_syntax, modules
+from modellang_core.language import module_syntax, resolution
 
 # SECTION: TESTS
 
@@ -22,7 +22,7 @@ class TestModuleSyntax:
             'ontology: T\nversion: 1\nimports:\n  lib: missing.model\n'
             'facts:\n  - Tile is_a lib.Shape\n'
         )
-        assert modules.split is module_syntax.split
+        assert resolution.split is module_syntax.split
         module, blocks = module_syntax.split(source)
         assert module.source == source
         assert blocks['imports'].children[0].line == 4

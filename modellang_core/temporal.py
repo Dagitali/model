@@ -13,16 +13,16 @@ from datetime import date
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from .language.source import Node, bullets
 from .lexical import ID
 from .logic.proofs.solver import check_claim, core_labels
-from .source_syntax import Node, bullets
 
 if TYPE_CHECKING:
     import z3
 
+    from .language.resolution import Module
+    from .language.syntax import Facts
     from .logic.horn import Rule
-    from .modules import Module
-    from .syntax import Facts
 
 # SECTION: CONSTANTS
 
@@ -379,9 +379,9 @@ def link(
     facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
     if not events:
         return
+    from .language.resolution import validate
     from .logic.horn import close, verify
     from .logic.proofs.prover import Prover
-    from .modules import validate
 
     cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
     slices = []

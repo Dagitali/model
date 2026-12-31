@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.module_loading` module.
+:mod:`modellang_core.language.loading` module.
 
 Resolve imports, cache dependencies, and retain source locations.
 """
@@ -12,13 +12,13 @@ from contextvars import ContextVar
 from pathlib import Path
 from types import MappingProxyType
 
+from ..diagnostics import SourceError
+from ..lexical import ID
+from ..ontology import STD
+from ..ontology.standard_library import STANDARD_LEVELS as STANDARD_LEVELS
 from .declarations import Module, bind
-from .diagnostics import SourceError
-from .lexical import ID
 from .module_syntax import split
-from .ontology import STD
-from .ontology.standard_library import STANDARD_LEVELS as STANDARD_LEVELS
-from .source_syntax import CURRENT_HEADERS, Node, normalize_newlines, tree
+from .source import CURRENT_HEADERS, Node, normalize_newlines, tree
 
 # SECTION: CONSTANTS
 
@@ -170,7 +170,7 @@ def load(
                     )
                     package = None
                     if rel.startswith('pkg.') and not rel.endswith('.model'):
-                        from .distribution.packages import installed
+                        from ..distribution.packages import installed
 
                         node.check(
                             module.minor >= 12 and root.name == 'src',

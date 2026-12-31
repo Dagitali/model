@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core import explore, explorer_html
-from modellang_core.validation import checked
+from modellang_core.language.validation import checked
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json

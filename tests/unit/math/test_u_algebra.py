@@ -15,7 +15,7 @@ from unittest.mock import patch
 import pytest
 import sympy  # type: ignore[import-untyped]
 
-from modellang_core.syntax import parse
+from modellang_core.language.syntax import parse
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 
