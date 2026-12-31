@@ -40,6 +40,137 @@ if TYPE_CHECKING:
 # SECTION: FUNCTIONS
 
 
+def bind(
+    source: str,
+    kind: str,
+    arg: str,
+    path: Path | None,
+) -> tuple[Prepared, Command]:
+    """
+    Bind a temporary question against a validated program.
+
+    Parameters
+    ----------
+    source : str
+        Current ontology contents.
+    kind : str
+        Question operation such as prove or select.
+    arg : str
+        Expression to bind.
+    path : Path, optional
+        Base location for resolving imports.
+
+    Returns
+    -------
+    tuple
+        Prepared state and its bound command.
+
+    Raises
+    ------
+    ValueError
+        If the temporary request cannot be resolved.
+    """
+    text = merge(source, temporary(source, kind, arg))
+    prepared = prepare(text, path)
+    commands = prepared.program[3]
+    lookup = 'select' if kind == 'theorem' else kind
+    items = [c for c in commands if c[0] == lookup]
+    require(items, 'unsupported temporary request')
+    request = items[-1]
+    if kind == 'theorem' and request[0] == 'select':
+        # Resolve both predicates using the loaded ontology's query binder.
+        # No result rows are consulted for the universal claim.
+        _, (premise, goal) = request[1]
+        request = ('theorem', Rule('repl_universal', (premise,), goal))
+    return prepared, request
+
+
+def execute_commands(
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    commands: list[Command],
+    base: Proof,
+    index: Index,
+    prover: Prover | None,
+) -> bool:
+    """
+    Execute pending queries and proofs and track overall success.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    commands : sequence
+        Pending operations in source order.
+    base : object
+        Starting context for the operation.
+    index : object
+        Lookup structure for derived facts.
+    prover : Prover
+        Reasoning context with the current premises.
+
+    Returns
+    -------
+    bool
+        Whether the requested checks succeeded.
+    """
+    ok = True
+    for command in commands:
+        if command[0] == 'select':
+            arg = command[1]
+            label = getattr(arg, 'label', None)
+            if label is not None:
+                print(label)
+            cols, body = arg
+            print(' | '.join(cols))
+            rows = project(cols, body, index, prover)
+            for row in rows:
+                print(' | '.join(row))
+            print(f'({len(rows)} rows)')
+            continue
+        if command[0] == 'theorem':
+            theorem = command[1]
+            if prover:
+                ok = prove(prover, 'theorem', theorem.name, prover.rule(theorem)) and ok
+                continue
+            # @ cannot occur in source, so these constants are arbitrary and fresh.
+            fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
+            local = facts.copy()
+            for a in theorem.body:
+                local.setdefault(substitute(a, fresh), 'assumption')
+            proof, _ = close(local, rules)
+            verify(proof, local, rules)
+            goal, title = substitute(theorem.head, fresh), str(theorem)
+        else:
+            goal = command[1]
+            title = render(goal)
+            if prover:
+                ok = prove(prover, 'goal', title, prover.atom(goal, {})) and ok
+                continue
+            proof = base
+        if goal in proof:
+            print('PROVED', title)
+            explain(goal, proof)
+        else:
+            witness = (
+                counterexample(index, command[1])
+                if command[0] == 'theorem'
+                else (opposite(goal),)
+                if opposite(goal) in base
+                else None
+            )
+            if witness:
+                print('DISPROVED', title)
+                for literal in witness:
+                    explain(literal, base)
+            else:
+                print('UNKNOWN', title)
+            ok = False
+    return ok
+
+
 def merge(
     source: str,
     fragment: str,
@@ -93,51 +224,6 @@ def merge(
     return '\n'.join(rows) + '\n'
 
 
-def bind(
-    source: str,
-    kind: str,
-    arg: str,
-    path: Path | None,
-) -> tuple[Prepared, Command]:
-    """
-    Bind a temporary question against a validated program.
-
-    Parameters
-    ----------
-    source : str
-        Current ontology contents.
-    kind : str
-        Question operation such as prove or select.
-    arg : str
-        Expression to bind.
-    path : Path, optional
-        Base location for resolving imports.
-
-    Returns
-    -------
-    tuple
-        Prepared state and its bound command.
-
-    Raises
-    ------
-    ValueError
-        If the temporary request cannot be resolved.
-    """
-    text = merge(source, temporary(source, kind, arg))
-    prepared = prepare(text, path)
-    commands = prepared.program[3]
-    lookup = 'select' if kind == 'theorem' else kind
-    items = [c for c in commands if c[0] == lookup]
-    require(items, 'unsupported temporary request')
-    request = items[-1]
-    if kind == 'theorem' and request[0] == 'select':
-        # Resolve both predicates using the loaded ontology's query binder.
-        # No result rows are consulted for the universal claim.
-        _, (premise, goal) = request[1]
-        request = ('theorem', Rule('repl_universal', (premise,), goal))
-    return prepared, request
-
-
 def project(
     columns: tuple[str, ...],
     body: tuple[Atom, ...],
@@ -169,40 +255,6 @@ def project(
         else {tuple(env[c] for c in columns) for env, _ in matches(body, index)}
     )
     return sorted(rows)
-
-
-def run(
-    source: str,
-    path: Path | None = None,
-    check_only: bool = False,
-    *,
-    prove_only: bool = False,
-) -> bool:
-    """
-    Validate an ontology and print the requested results.
-
-    Parameters
-    ----------
-    source : str
-        MODEL ontology text including its language header.
-    path : Path, optional
-        Location of the source for resolving imports.
-    check_only : bool, optional
-        Stop after checking consistency.
-    prove_only : bool, optional
-        Require proof obligations and suppress unrelated output.
-
-    Returns
-    -------
-    bool
-        Whether the requested checks and proof obligations succeeded.
-
-    Raises
-    ------
-    ValueError
-        If validation or execution fails.
-    """
-    return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
 
 
 def prove(
@@ -361,9 +413,9 @@ def report(
                 )
     ok = True
     if analogy:
-        from .analogy import display
+        from .presentation import display_analogy
 
-        display(analogy)
+        display_analogy(analogy)
         ok = analogy['status'] == 'VERIFIED'
     for item in induction:
         print(f'{item['status']} {item['name']} [{item['method']}] {item['statement']}')
@@ -410,90 +462,38 @@ def report(
     return execute_commands(facts, rules, commands, base, index, prover) and ok
 
 
-def execute_commands(
-    facts: dict[Atom, str],
-    rules: list[Rule],
-    commands: list[Command],
-    base: Proof,
-    index: Index,
-    prover: Prover | None,
+def run(
+    source: str,
+    path: Path | None = None,
+    check_only: bool = False,
+    *,
+    prove_only: bool = False,
 ) -> bool:
     """
-    Execute pending queries and proofs and track overall success.
+    Validate an ontology and print the requested results.
 
     Parameters
     ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-    rules : sequence
-        Horn clauses available for inference.
-    commands : sequence
-        Pending operations in source order.
-    base : object
-        Starting context for the operation.
-    index : object
-        Lookup structure for derived facts.
-    prover : Prover
-        Reasoning context with the current premises.
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+    check_only : bool, optional
+        Stop after checking consistency.
+    prove_only : bool, optional
+        Require proof obligations and suppress unrelated output.
 
     Returns
     -------
     bool
-        Whether the requested checks succeeded.
+        Whether the requested checks and proof obligations succeeded.
+
+    Raises
+    ------
+    ValueError
+        If validation or execution fails.
     """
-    ok = True
-    for command in commands:
-        if command[0] == 'select':
-            arg = command[1]
-            label = getattr(arg, 'label', None)
-            if label is not None:
-                print(label)
-            cols, body = arg
-            print(' | '.join(cols))
-            rows = project(cols, body, index, prover)
-            for row in rows:
-                print(' | '.join(row))
-            print(f'({len(rows)} rows)')
-            continue
-        if command[0] == 'theorem':
-            theorem = command[1]
-            if prover:
-                ok = prove(prover, 'theorem', theorem.name, prover.rule(theorem)) and ok
-                continue
-            # @ cannot occur in source, so these constants are arbitrary and fresh.
-            fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
-            local = facts.copy()
-            for a in theorem.body:
-                local.setdefault(substitute(a, fresh), 'assumption')
-            proof, _ = close(local, rules)
-            verify(proof, local, rules)
-            goal, title = substitute(theorem.head, fresh), str(theorem)
-        else:
-            goal = command[1]
-            title = render(goal)
-            if prover:
-                ok = prove(prover, 'goal', title, prover.atom(goal, {})) and ok
-                continue
-            proof = base
-        if goal in proof:
-            print('PROVED', title)
-            explain(goal, proof)
-        else:
-            witness = (
-                counterexample(index, command[1])
-                if command[0] == 'theorem'
-                else (opposite(goal),)
-                if opposite(goal) in base
-                else None
-            )
-            if witness:
-                print('DISPROVED', title)
-                for literal in witness:
-                    explain(literal, base)
-            else:
-                print('UNKNOWN', title)
-            ok = False
-    return ok
+    return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
 
 
 # !SECTION

@@ -153,6 +153,10 @@ SQLite persistence lives in `modellang_core.storage`.  The root `Database` expor
 Horn theory comparisons.  The shared discovery engine reads stored reports without importing the
 query compiler.  The database CLI stays alongside the other command adapters.
 
+Analogy suggestion and verification independently use mapping and theory services.  Only transfer
+generates a target-only overlay after verification.  The analogy package re-exports the same three
+functions as the root package.  Command parsing and terminal output remain outside the engine.
+
 Document review and tracing share extraction and citation handling.  Neither depends on the other or
 on `document_cli`, which owns command parsing and terminal output.
 
@@ -173,6 +177,11 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.analogy.mapping` | `bind` | `analogy.theory`, `kernel` | `analogy.suggestion`, `analogy.transfer`, `analogy.verification`, `analogy_cli` |
+| `modellang_core.analogy.suggestion` | `suggest_analogies` | `analogy.mapping`, `analogy.theory`, `kernel` | `analogy` |
+| `modellang_core.analogy.theory` | `Theory` | `kernel`, `logic.formulas`, `logic.horn`, `logic.proofs.prover`, `module_loading`, `source_syntax`, `syntax`, `validation` | `analogy.mapping`, `analogy.suggestion`, `analogy.verification`, `explorer` |
+| `modellang_core.analogy.transfer` | `transfer_analogy` | `analogy.mapping`, `analogy.verification`, `kernel`, `logic.proofs.search`, `validation` | `analogy` |
+| `modellang_core.analogy.verification` | `verify_analogy` | `analogy.mapping`, `analogy.theory`, `kernel`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.search`, `source_syntax`, `validation` | `analogy.transfer`, `analogy_cli`, `analogy`, `modules` |
 | `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `identity`, `kernel`, `ontology`, `resolver`, `standard_library`, `distribution.storage`, `syntax`, `trust`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
 | `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `distribution.storage`, `trust` |
 | `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
@@ -196,7 +205,7 @@ files require separate checks.
 | `modellang_core.interop.toon` | `from_toon` | `ontology.identity` | `interop.exchange` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
-| `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
+| `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy.theory`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `logic.modal`, `natural_language.modal`, `module_syntax`, `modules` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
@@ -204,7 +213,7 @@ files require separate checks.
 | `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `math.probability`, `reasoning` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
-| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `logic.revision`, `search_cli` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy.transfer`, `analogy.verification`, `conversation`, `database`, `execution`, `explorer`, `logic.revision`, `search_cli` |
 | `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `logic.modal`, `prover`, `search`, `temporal` |
 | `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
@@ -308,9 +317,9 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `presentation`, `rendering` | `certificates` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
-| Command dispatch spans domains. | `cli`, `commands`, `dbcli`, `document_cli`, `search_cli` | `document_cli` |
+| Command dispatch spans domains. | `analogy_cli`, `cli`, `commands`, `dbcli`, `document_cli`, `search_cli` | `analogy_cli`, `document_cli` |
 | Conversation parsing serves multiple clients. | `conversation` | `conversation` |
-| Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
+| Learning and discovery operate on programs from multiple subjects. | `discovery`, `learning` | `discovery`, `learning` |
 | Exploration and provenance span multiple domains. | `explorer`, `provenance` | `explorer` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks exercise the whole distribution. | `selftest` | — |

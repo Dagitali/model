@@ -24,6 +24,7 @@ CLIENTS = {
     'cli',
     '__main__',
     'dbcli',
+    'analogy_cli',
     'document_cli',
     'search_cli',
     'editor',
@@ -41,6 +42,13 @@ ENGINES = {
 }
 SERVICES = ('distribution', 'documents', 'editor', 'interop', 'ontology', 'storage')
 DOMAINS = {
+    'analogy': {
+        'mapping': 'bind',
+        'suggestion': 'suggest_analogies',
+        'theory': 'Theory',
+        'transfer': 'transfer_analogy',
+        'verification': 'verify_analogy',
+    },
     'distribution': {
         'packages': 'Project',
         'resolver': 'Resolver',
@@ -294,7 +302,7 @@ def check_boundaries(root: Path) -> None:
     readers = (
         f'{root.name}.{module}'
         for module in (
-            'analogy',
+            'analogy.verification',
             'discovery',
             'logic.modal',
             'math.probability',
@@ -359,6 +367,22 @@ def check_boundaries(root: Path) -> None:
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
                 raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
+
+    # Theory validation reaches analogy plans through the shared linker.
+    # Check each implementation independently of that dispatch.
+    analogy = f'{root.name}.analogy'
+    for source, forbidden in (
+        ('theory', {'mapping', 'suggestion', 'verification', 'transfer'}),
+        ('mapping', {'suggestion', 'verification', 'transfer'}),
+        ('suggestion', {'verification', 'transfer'}),
+        ('verification', {'suggestion', 'transfer'}),
+        ('transfer', {'suggestion'}),
+    ):
+        for route in dependency_paths(engine_graph, [f'{analogy}.{source}']):
+            if route[-1].removeprefix(analogy + '.') in forbidden:
+                raise AssertionError(
+                    'Reversed analogy dependency: ' + ' -> '.join(route),
+                )
 
     # Follow even deferred imports within logic. Outside it, the ontology
     # loader legitimately reaches search through analogy declarations.
@@ -628,7 +652,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [(name, None) for name in (*SERVICES, 'science')],
+        + [(name, None) for name in (*SERVICES, 'analogy', 'science')],
     )
     def test_domain_contract(
         self: Self,
@@ -712,6 +736,15 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'analogy/__init__': '',
+                    'analogy/verification': 'def verify():\n    from .transfer import transfer_analogy',
+                    'analogy/transfer': '',
+                },
+                'Reversed analogy dependency: modellang_core.analogy.verification -> '
+                'modellang_core.analogy.transfer',
+            ),
             (
                 {
                     'documents/__init__': '',
@@ -925,11 +958,12 @@ class TestArchitecture:
             ),
             (
                 {
-                    'analogy': 'from .logic.contexts import bullets',
+                    'analogy/__init__': '',
+                    'analogy/verification': 'from ..logic.contexts import bullets',
                     'logic/__init__': '',
                     'logic/contexts': '',
                 },
-                'List reader loads proof engine: modellang_core.analogy -> '
+                'List reader loads proof engine: modellang_core.analogy.verification -> '
                 'modellang_core.logic.contexts',
             ),
             (
@@ -1067,6 +1101,7 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'analogy-verification-transfer',
             'document-terminal',
             'lean-rdf',
             'migration-database',

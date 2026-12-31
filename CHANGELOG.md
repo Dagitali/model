@@ -46,6 +46,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Split analogy processing into theory, mapping, suggestion, verification, and transfer modules.
+  Transfer requires a successful target-only proof for every selected theorem.  The public Python
+  functions and CLI commands are unchanged.
 - Separated document extraction, citations, review, and tracing in `modellang_core.documents`.  The
   CLI handles terminal output.  The three public document functions retain their root imports.
 - Grouped RDF exchange, graph views, TOON serialization, and Lean translation under

@@ -122,7 +122,6 @@ and tests before assigning a target version.  Review the [design guidance] and [
 for compatibility constraints.  For changes to shared repository checks, follow the
 [adoption playbook] for Popo.
 
-[Analogy]: ANALOGY.md
 [Causal inference]: CAUSAL.md
 [compatibility contract]: COMPATIBILITY.md#compatibility-contract
 [release policy]: CONTRIBUTING.md#release-policy
@@ -135,6 +134,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Release report]: RELEASE.md
 [SDK]: SDK.md
 [Search]: SEARCH.md
+[Analogy]: docs/analogy/README.md
 [change impact map]: docs/architecture/change-impact-map.md
 [Documents]: docs/documents/README.md
 [hosted settings]: docs/hosted-audit.md

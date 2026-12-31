@@ -53,6 +53,7 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 
 | Python subpackage | Guides |
 | --- | --- |
+| `analogy` | [Analogy] |
 | `distribution` | [Packages] |
 | `documents` | [Documents] |
 | `editor` | [Editor] |
@@ -151,6 +152,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Tests Overview]: ../tests/README.md
 [Configuration reference]: CONFIGURATION.md
 [tools]: REPOSITORY_TOOLS.md
+[Analogy]: analogy/README.md
 [Public API]: api/README.md
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
