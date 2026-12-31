@@ -213,8 +213,13 @@ theorems:
 | --- | --- |
 | definitions | Introduces a fresh unary class. The body is necessary and sufficient for membership. |
 | axioms | Adds a named premise. MODEL checks consistency with the rest of the theory. |
-| lemmas | Checks each claim in order. Only a successful lemma becomes a named premise for later proofs. |
-| theorems | Checks each claim independently given the premises and proved lemmas. A theorem never becomes an assumption. |
+| lemmas | Checks each claim in order. A proved lemma becomes a named premise for later proofs in the run. |
+| theorems | Checks each claim against the available premises. By default, proving a theorem does not add it as a premise. |
+
+With the `automatic` strategy, a proved theorem becomes available to later goals in the same run.
+For example, `model prove examples/search/geometry.model` uses the proved `square_polygon` theorem
+to establish `tile_shape`.  [Automatic search] can reuse proved claims.  Each claim in a
+[formula certificate][proof guide] starts from the named axioms alone.
 
 A definition D(?x) with body F expands to ∀ ?x.  D(?x) ⇔ F.  Its parameter is bound implicitly.
 Refer to base classes and earlier definitions only.  Do not predeclare D under classes.  Definitions
@@ -466,3 +471,4 @@ only the student.  The mentor variable is existentially quantified and needs no 
 [the module guide]: ../language/modules.md
 [mathematical expressions]: ../math/README.md#arithmetic-and-quantification
 [proof guide]: proofs.md#formula-deductions
+[Automatic search]: search.md#request-a-strategy-in-source

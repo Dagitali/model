@@ -58,15 +58,26 @@ meaning and errors point to the right source.
 
 ## Preserve Uncertainty
 
-Failure to derive a claim can mean insufficient evidence.  Keep PROVED, REFUTED, and UNKNOWN
-distinct through the CLI, editor, and SDK.  Test a positive example, an explicit contradiction, and
-an underdetermined input.  See [semantics] and [proofs].
+Preserve the verdict and its reason across clients.  A proved opposite yields `DISPROVED` for a
+ground question and `REFUTED` for a named first-order theorem.  A single countermodel can refute a
+modal law.  When both a claim and its opposite remain possible, the claim is `UNKNOWN`.  A
+first-order entailment timeout yields `INCONCLUSIVE`.  Modal checks and budget-limited proof search
+can return `UNKNOWN` with a reason.  Test success, opposition, and uncertainty separately.  See
+[semantics] and [proofs].
 
 ## Keep Verification Independent
 
 A producer may use a solver or a search strategy.  For supported certificates, the
-[standalone kernel] lets a reader inspect evidence separately.  Exercise it with
-`python3 -IS modellang_core/kernel.py examples/proofs/squares.modelproof`.
+[standalone kernel] checks each step under the embedded premises.  Exercise both formats from the
+repository root.
+
+```sh
+python3 -IS modellang_core/kernel.py examples/proofs/squares.modelproof
+python3 -IS modellang_core/kernel.py examples/proofs/deductions.modelproof
+```
+
+Use `model verify PROOF --against SOURCE` to compare the replayed payload with the proof regenerated
+from the intended source and its imports.
 
 ## Separate Package and Interface Versions
 

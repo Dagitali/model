@@ -33,8 +33,8 @@ compare the roadmap with the project version and changelog.
 The [science previews] are runnable examples.  The standard library now includes `std.si`,
 `std.physics`, `std.chemistry`, `std.biology`, `std.geology`, `std.meteorology`, `std.astronomy`,
 `std.computer_science`, and `std.category`.  The versioned SDK supports validation, ground
-questions, projected queries, and unified reasoning.  Lean and RDF exchange remain available.  The
-graph explorer displays relationships interactively.
+questions, propositional and closed first-order formulas, projected queries, and unified reasoning.
+Lean and RDF exchange remain available.  The graph explorer displays relationships interactively.
 
 ## Delivered Milestones
 
@@ -72,6 +72,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | Probabilistic reasoning and uncertainty | [Probability] |
 | Automated conjecture generation and theorem discovery | [Discovery] |
 | Recurrences and structural induction | [Induction] |
+| Independent replay of Horn proofs and selected formula deductions | [Proof certificates] |
 | Automatic proof search | [Search] |
 | Lean import, export, and verification | [Lean] |
 | Document extraction and provenance | [Documents] |
@@ -147,6 +148,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Knowledge and belief]: docs/logic/agents.md
 [Fuzzy logic]: docs/logic/fuzzy.md
 [Modal logic]: docs/logic/modal.md
+[Proof certificates]: docs/logic/proofs.md
 [Unified reasoning]: docs/logic/reasoning.md
 [Search]: docs/logic/search.md
 [Category theory]: docs/math/category.md
