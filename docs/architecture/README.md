@@ -54,7 +54,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Entry point | Calls and responsibilities |
 | --- | --- |
 | `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
-| `model dictionary` | `cli.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
+| `model dictionary` | `cli.main.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
 | `model db` | `cli.database.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
 | `model document` | `cli.documents.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
