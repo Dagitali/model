@@ -124,7 +124,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 | [Tutorials] | A first proof, package imports, interactive proof construction, and Markdown checks |
 | [Examples] | Runnable files, expected verdicts, and an example that returns `UNKNOWN` |
 | [Public API] | SDK operations, typed clients, and lower-level Python interfaces |
-| [Architecture] | Component ownership and a path for tracing editor issues |
+| [Architecture] | Component ownership, [core package boundaries], and a path for tracing editor issues |
 | [Tests Overview] | Suite selection, shared fixtures, and installed-client checks |
 | [Development documentation] | Shared Dagitali development practices and onboarding |
 | [Playbooks] | Steps for changing language features, runtime dependencies, and Popo guardrails |
@@ -165,6 +165,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [SDK benchmarks]: api/benchmarks.md
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
+[core package boundaries]: architecture/core-boundaries.md
 [coverage]: coverage-summaries.md
 [Discovery]: discovery/README.md
 [Learning]: discovery/learning.md

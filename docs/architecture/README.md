@@ -341,8 +341,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] lists current imports and test locations for the domain engines,
-ontology dictionaries, package management, and interactive and editor services.
+The [core boundary baseline] records the v0.6.0 import graph, public bindings, test paths, and
+proposed moves.  The [domain subpackage map] lists current imports and test locations for domain
+engines, ontology dictionaries, package management, and interactive and editor services.
 
 ### Possible Future Package Structure
 
@@ -375,5 +376,6 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [shared procedures]: ../engineering.md#shared-procedures
 [source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
+[core boundary baseline]: core-boundaries.md
 [domain subpackage map]: domain-subpackages.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
