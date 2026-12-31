@@ -26,6 +26,8 @@ from modellang_core import (
     dump_ir,
     encode_concepts,
     encode_modal,
+    explore,
+    explorer_html,
     parse,
     search_proofs,
     serialize,
@@ -34,7 +36,7 @@ from modellang_core import (
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
 from modellang_core.editor.server import Server
-from modellang_core.interactive import construct, repl
+from modellang_core.interactive import construct, explorer, repl
 from modellang_core.language import syntax
 from modellang_core.logic import (
     arguments,
@@ -99,7 +101,8 @@ from modellang_core.tech.computer_science import search
 
 
 assert version('modellang-core') == sys.argv[1]
-response = Server(lambda _: None).handle('initialize', {})
+server = Server(lambda _: None)
+response = server.handle('initialize', {})
 assert isinstance(response, dict)
 assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
@@ -108,6 +111,7 @@ assert (package / 'py.typed').is_file()
 assert parse is v1.parse is syntax.parse
 assert serialize is v1.serialize is syntax.serialize
 assert dump_ir is v1.dump_ir is syntax.dump_ir
+assert explore is explorer.explore and explorer_html is explorer.explorer_html
 assert Repl is repl.Repl
 assert ProofSession is construct.ProofSession
 assert compile_passage is passages.compile_passage
@@ -160,6 +164,7 @@ for domain in (
     'chemistry',
     'computer_science',
     'concepts',
+    'explorer',
     'geology',
     'meteorology',
     'physics',
@@ -230,6 +235,28 @@ assert v1.API_VERSION == 1
 propositions = Path('examples/logic/propositions.model')
 assert v1.ask('P and Q', file=propositions)['status'] == 'PROVED'
 assert v1.ask('P xor Q', file=propositions)['status'] == 'DISPROVED'
+
+# Render the same graph through all installed clients outside the checkout.
+cli = Path(sys.argv[3])
+html = explorer_html(explore(propositions))
+assert 'ModusPonens' in html and '/*DATA*/' not in html
+output = subprocess.check_output([cli, 'explore', propositions], encoding='utf-8')
+assert output == html + '\n'
+subprocess.run(
+    [cli, 'repl', propositions],
+    input=':graph shell.html\n:quit\n',
+    encoding='utf-8',
+    check=True,
+)
+assert Path('shell.html').read_text(encoding='utf-8') == html
+
+# The editor preview must reflect unsaved changes.
+document = {'uri': propositions.resolve().as_uri(), 'version': 1}
+buffer = propositions.read_text(encoding='utf-8').replace('ModusPonens', 'PreviewOnly')
+server.handle('textDocument/didOpen', {'textDocument': {**document, 'text': buffer}})
+preview = server.handle('model/graph', {'textDocument': document})
+assert preview == explorer_html(explore(propositions, source=buffer))
+assert isinstance(preview, str) and 'PreviewOnly' in preview and preview != html
 
 lesson = v1.check(file=Path('examples/sciences/chemistry.model'))
 assert lesson['valid'] and lesson['ontology'] == 'ChemistryLesson'

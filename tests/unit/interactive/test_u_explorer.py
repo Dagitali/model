@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_explorer` module.
+:mod:`tests.unit.interactive.test_u_explorer` module.
 
 Test graph projections and display labels for signed graph edges.
 """
@@ -7,7 +7,7 @@ Test graph projections and display labels for signed graph edges.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import explorer
+from modellang_core.interactive import explorer
 from modellang_core.language.syntax import parse
 from modellang_core.logic.horn import Atom
 from tests import EXAMPLES

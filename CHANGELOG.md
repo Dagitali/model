@@ -49,6 +49,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Move the graph explorer to `modellang_core.interactive.explorer`.  The public `explore` and
+  `explorer_html` imports and the bundled `modellang_core/explorer.html` template stay in place.
 - Move class definitions, exclusions, and signature checks to `modellang_core.ontology.concepts`.
   The public `encode_concepts`, `decode_concepts`, and `reasons` imports remain unchanged.
 - Move `temporal.py`, `spatial.py`, and `learning.py` into `modellang_core.logic` alongside theory

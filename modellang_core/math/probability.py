@@ -62,7 +62,7 @@ class _Mass(NamedTuple):
 class Engine:
     """Evaluate probability expressions over a finite model."""
 
-    # SECTION: MAGIC METHODS
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -96,7 +96,7 @@ class Engine:
 
     # !SECTION
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def assertion(
         self: Self,

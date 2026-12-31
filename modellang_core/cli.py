@@ -130,7 +130,7 @@ COMMAND_MODULES = {
     'sdk': '.protocol',
     'self-test': '.selftest',
     'construct': '.interactive.construct',
-    'explore': '.explorer',
+    'explore': '.interactive.explorer',
     'analogy': '.analogy_cli',
     'document': '.document_cli',
     'lean': '.interop.lean',
