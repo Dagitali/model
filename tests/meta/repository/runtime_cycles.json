@@ -1,0 +1,157 @@
+{
+  "analogy": [
+    "analogy.suggestion",
+    "analogy.transfer",
+    "analogy.verification"
+  ],
+  "analogy.mapping": [
+    "analogy.theory"
+  ],
+  "analogy.suggestion": [
+    "analogy.mapping",
+    "analogy.theory"
+  ],
+  "analogy.theory": [
+    "language.loading",
+    "language.validation"
+  ],
+  "analogy.transfer": [
+    "analogy.mapping",
+    "analogy.verification",
+    "language.validation",
+    "logic.proofs.search"
+  ],
+  "analogy.verification": [
+    "analogy.mapping",
+    "analogy.theory",
+    "language.validation",
+    "logic.proofs.search"
+  ],
+  "cli": [
+    "cli.main"
+  ],
+  "cli.arguments": [
+    "cli.registry"
+  ],
+  "cli.main": [
+    "cli.arguments",
+    "cli.registry"
+  ],
+  "cli.registry": [
+    "interactive.repl"
+  ],
+  "distribution.packages": [
+    "distribution.resolver",
+    "distribution.storage",
+    "execution",
+    "language.validation",
+    "ontology.vocabulary"
+  ],
+  "distribution.resolver": [
+    "language.module_syntax"
+  ],
+  "distribution.storage": [
+    "distribution.resolver"
+  ],
+  "execution": [
+    "language.validation",
+    "logic.proofs.search"
+  ],
+  "interactive.repl": [
+    "cli",
+    "cli.registry"
+  ],
+  "language.constraints": [
+    "science.biology",
+    "science.geology"
+  ],
+  "language.declarations": [
+    "language.domains"
+  ],
+  "language.domains": [
+    "logic.temporal",
+    "math.category",
+    "science.astronomy",
+    "science.biology",
+    "science.geology",
+    "science.meteorology",
+    "tech.computer_science"
+  ],
+  "language.loading": [
+    "distribution.packages",
+    "language.declarations",
+    "language.module_syntax"
+  ],
+  "language.module_syntax": [
+    "logic.frames"
+  ],
+  "language.resolution": [
+    "analogy",
+    "analogy.verification",
+    "language.constraints",
+    "language.loading",
+    "language.module_syntax",
+    "logic.frames",
+    "logic.fuzzy",
+    "logic.modal",
+    "logic.temporal",
+    "math.probability",
+    "natural_language.probability",
+    "science.biology"
+  ],
+  "language.syntax": [
+    "language.resolution"
+  ],
+  "language.validation": [
+    "language.constraints",
+    "language.syntax"
+  ],
+  "logic.frames": [
+    "logic.temporal"
+  ],
+  "logic.fuzzy": [
+    "language.validation"
+  ],
+  "logic.modal": [
+    "logic.frames"
+  ],
+  "logic.proofs.search": [
+    "language.validation"
+  ],
+  "logic.temporal": [
+    "language.constraints"
+  ],
+  "math.category": [
+    "language.validation"
+  ],
+  "math.information": [
+    "language.validation",
+    "math.probability"
+  ],
+  "math.probability": [
+    "logic.modal",
+    "math.information"
+  ],
+  "natural_language.probability": [
+    "language.syntax",
+    "math.probability"
+  ],
+  "ontology.vocabulary": [
+    "language.syntax"
+  ],
+  "science.astronomy": [
+    "language.validation"
+  ],
+  "science.biology": [
+    "language.validation"
+  ],
+  "science.geology": [
+    "language.validation"
+  ],
+  "science.meteorology": [
+    "language.validation"
+  ],
+  "tech.computer_science": [
+    "language.validation"
+  ]
+}
