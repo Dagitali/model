@@ -17,9 +17,18 @@ from ..kernel import require
 from ..language.source import Node, bullets
 from ..lexical import ID, VARIABLE
 from ..logic.modal import Checker, parse_formula
-from ..numeric_syntax import NUMBER, OPS, comparison, number, split
-from ..routing import FUNCTIONS as FUNCTIONS
-from ..routing import is_probabilistic as relevant
+from ..numeric_syntax import (
+    CAUSAL_FUNCTIONS,
+    EVENT_CALL,
+    MEASURES,
+    NUMBER,
+    OPS,
+    comparison,
+    number,
+    split,
+)
+from ..numeric_syntax import FUNCTIONS as FUNCTIONS
+from ..numeric_syntax import is_probabilistic as relevant
 from . import information
 
 if TYPE_CHECKING:
@@ -462,13 +471,13 @@ class Engine:
             )
             return numerator / denominator
         require(not self._rows, 'missing distribution')
-        if fn in ('causal', 'effect', 'adjusted'):
+        if fn in CAUSAL_FUNCTIONS:
             from .. import causal
 
             value, trace = causal.evaluate(self.data.get('causal', {}), fn, arg)
             self.trace.append(trace)
             return value
-        if fn in information.MEASURES:
+        if fn in MEASURES:
             return information.evaluate(self, fn, arg)
         if fn == 'posterior':
             model = self.data['bayesian'].get(arg)
@@ -561,7 +570,7 @@ class Engine:
         import z3
 
         names: set[str] = set()
-        for m in re.finditer(r'\b(probability|independent)\(', s):
+        for m in EVENT_CALL.finditer(s):
             depth = 1
             for i in range(m.end(), len(s)):
                 depth += (s[i] == '(') - (s[i] == ')')
@@ -650,11 +659,7 @@ class Engine:
         """
         self.trace = []
         method = 'exact finite enumeration'
-        if (
-            proof
-            and not self.weights
-            and re.search(r'\b(probability|independent)\(', s)
-        ):
+        if proof and not self.weights and EVENT_CALL.search(s):
             require(
                 not self.frame,
                 'probability proofs over worlds require explicit weights',

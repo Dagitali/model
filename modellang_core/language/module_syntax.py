@@ -11,7 +11,7 @@ import re
 from ..lexical import ID
 from ..logic.formulas import SECTIONS
 from ..math.expressions.parser import SECTIONS as MATH_SECTIONS
-from ..routing import is_fuzzy, is_probabilistic
+from ..numeric_syntax import is_fuzzy, is_probabilistic
 from .declarations import Module
 from .source import CURRENT_HEADERS, Node, source_header, source_level, tree
 from .syntax import compile_native

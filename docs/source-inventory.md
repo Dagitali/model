@@ -52,7 +52,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | --- | --- |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
-| Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
+| Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] binds symbols and invokes domain handlers. [resolution.py] registers induction and probability declarations. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] and discovery share [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |

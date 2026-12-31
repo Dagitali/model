@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from ...kernel import require
 from ...language.source import Node
 from ...lexical import ID, VARIABLE
-from ...routing import is_fuzzy, is_probabilistic
+from ...numeric_syntax import is_fuzzy, is_probabilistic
 from .. import integers
 from .evaluation import binary, evaluate
 from .parser import BUILTINS, NEW, OPS, SECTIONS, TYPES, Expression, natural_term

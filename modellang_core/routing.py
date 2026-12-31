@@ -10,6 +10,14 @@ from dataclasses import dataclass
 from .client_requests import valid_expression
 from .contracts import Operation, SDKError
 from .lexical import ID
+from .numeric_syntax import (
+    CAUSAL_FUNCTIONS,
+    MEASURES,
+    NUMERIC_NAMES,
+    PROBABILISTIC_CALL,
+    PROBABILITY_FUNCTIONS,
+    is_fuzzy,
+)
 
 # SECTION: CONSTANTS
 
@@ -18,75 +26,21 @@ ENGINES = ('logic', 'modal', 'probability', 'causal', 'information', 'fuzzy')
 OPERATIONS = ('prove', 'select', 'evaluate')
 
 
-MEASURES = (
-    'entropy',
-    'joint_entropy',
-    'conditional_entropy',
-    'mutual_information',
-    'information_gain',
-)
+# !SECTION
+
+
+# SECTION: PROTECTED CONSTANTS
+
+
 _NUMERIC_ENGINES = {
-    'probability': 'probability',
-    'independent': 'probability',
-    'expectation': 'probability',
-    'variance': 'probability',
-    'standard_deviation': 'probability',
-    'posterior': 'probability',
-    'causal': 'causal',
-    'adjusted': 'causal',
-    'effect': 'causal',
+    **dict.fromkeys(PROBABILITY_FUNCTIONS, 'probability'),
+    **dict.fromkeys(CAUSAL_FUNCTIONS, 'causal'),
     **dict.fromkeys(MEASURES, 'information'),
 }
-FUNCTIONS = '|'.join(_NUMERIC_ENGINES)
-NUMERIC_NAMES = frozenset((*_NUMERIC_ENGINES, 'degree'))
 _MODAL = re.compile(
     r'\b(?:knows|believes|necessarily|possibly|impossibly|contingently|actually)\b'
     r'|[□◇@]|\[\]|<>',
 )
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def is_fuzzy(
-    text: str,
-) -> bool:
-    """
-    Detect a fuzzy membership query.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    bool
-        Whether the expression refers to membership degrees.
-    """
-    return bool(re.search(r'\bdegree\(', text))
-
-
-def is_probabilistic(
-    text: str,
-) -> bool:
-    """
-    Detect a probability operation in text.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    bool
-        Whether a probability operator occurs.
-    """
-    return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
 
 
 # !SECTION
@@ -189,7 +143,7 @@ class Request:
             not isinstance(self.world, str) or not re.fullmatch(ID, self.world)
         ):
             raise SDKError('INVALID_PARAMS', 'expected a world identifier')
-        calls = re.findall(rf'\b({FUNCTIONS})\(', s)
+        calls = PROBABILISTIC_CALL.findall(s)
         engines = list(dict.fromkeys(_NUMERIC_ENGINES[fn] for fn in calls))
         if is_fuzzy(s):
             if engines:
