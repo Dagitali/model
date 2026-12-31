@@ -24,6 +24,9 @@ class TestRouting:
             (Request('prove', 'A is_a B'), ['logic']),
             (Request('select', '?x where ?x knows A'), ['logic']),
             (Request('prove', 'A knows B'), ['modal']),
+            (Request('prove', 'A knows B', engine='logic'), ['logic']),
+            (Request('evaluate', 'probability(Student(A) and B)'), ['probability']),
+            (Request('prove', 'degree(Warm or Hot, 24) = 1'), ['fuzzy']),
             (Request('prove', 'Sunny', world='Clear'), ['modal']),
             (Request('evaluate', 'degree(Warm, 24)'), ['fuzzy']),
             (
@@ -66,6 +69,33 @@ class TestRouting:
             'code': 'ENGINE_MISMATCH',
             'message': 'requested logic, expression requires information',
         }
+
+    @pytest.mark.parametrize(
+        'query',
+        [
+            Request('select', '?x where probability(A) = 1'),
+            Request('prove', 'necessarily probability(A) = 1'),
+            Request('prove', 'degree(Warm, 20) = 1 and A'),
+            Request('prove', 'probability(A) = degree(Warm, 20)'),
+            Request('evaluate', 'probability(probability(A))'),
+            Request('evaluate', 'probability(A)', world='Here'),
+        ],
+    )
+    def test_profile_mismatch(
+        self: Self,
+        query: Request,
+    ) -> None:
+        """
+        Reject unsupported combinations before loading premises.
+
+        Parameters
+        ----------
+        query : Request
+            Request spanning incompatible reasoning profiles.
+        """
+        with pytest.raises(SDKError) as failure:
+            query.route()
+        assert failure.value.as_dict()['code'] == 'ENGINE_MISMATCH'
 
 
 # !SECTION

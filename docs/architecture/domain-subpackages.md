@@ -221,7 +221,7 @@ files require separate checks.
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
-| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `math.probability`, `reasoning` |
+| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `routing`, `solver` | `database`, `natural_language.modal`, `modules`, `math.probability`, `reasoning` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy.transfer`, `analogy.verification`, `conversation`, `database`, `execution`, `explorer`, `logic.revision`, `search_cli` |

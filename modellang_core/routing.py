@@ -38,6 +38,11 @@ _NUMERIC_ENGINES = {
     **dict.fromkeys(MEASURES, 'information'),
 }
 FUNCTIONS = '|'.join(_NUMERIC_ENGINES)
+NUMERIC_NAMES = frozenset((*_NUMERIC_ENGINES, 'degree'))
+_MODAL = re.compile(
+    r'\b(?:knows|believes|necessarily|possibly|impossibly|contingently|actually)\b'
+    r'|[□◇@]|\[\]|<>',
+)
 
 
 # !SECTION
@@ -82,6 +87,47 @@ def is_probabilistic(
         Whether a probability operator occurs.
     """
     return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _check_numeric_scope(
+    text: str,
+) -> None:
+    """
+    Keep logical connectives inside event or membership arguments.
+
+    Parameters
+    ----------
+    text : str
+        Expression containing at least one numeric function.
+
+    Raises
+    ------
+    SDKError
+        If a numeric call appears inside another call or a logical claim.
+    """
+    depth = 0
+    for match in re.finditer(rf'{ID}\(|{ID}|[()¬∧∨⇒⇔→↔⊕□◇@&|]|\[\]|<>|->|=>', text):
+        token = match[0]
+        if token.endswith('(') and token[:-1] in NUMERIC_NAMES:
+            if depth:
+                raise SDKError('ENGINE_MISMATCH', 'numeric calls cannot be nested')
+            depth = 1
+        elif depth:
+            if token.endswith('('):
+                depth += 1
+            elif token == ')':
+                depth -= 1
+        elif token not in ('(', ')'):
+            raise SDKError(
+                'ENGINE_MISMATCH',
+                'use separate requests for numeric comparisons and logical claims',
+            )
 
 
 # !SECTION
@@ -143,39 +189,34 @@ class Request:
             not isinstance(self.world, str) or not re.fullmatch(ID, self.world)
         ):
             raise SDKError('INVALID_PARAMS', 'expected a world identifier')
-        if self.operation == 'select':
+        calls = re.findall(rf'\b({FUNCTIONS})\(', s)
+        engines = list(dict.fromkeys(_NUMERIC_ENGINES[fn] for fn in calls))
+        if is_fuzzy(s):
+            if engines:
+                raise SDKError(
+                    'ENGINE_MISMATCH',
+                    'membership and probability require separate expressions',
+                )
+            engines = ['fuzzy']
+        if engines:
+            if self.operation == 'select':
+                raise SDKError('ENGINE_MISMATCH', 'select requires a classical query')
+            _check_numeric_scope(s)
+        elif self.operation == 'select':
+            engines = ['logic']
+        elif (
+            self.world
+            or self.engine == 'modal'
+            or (self.engine == 'auto' and _MODAL.search(s))
+        ):
+            engines = ['modal']
+        elif self.operation == 'prove':
             engines = ['logic']
         else:
-            calls = re.findall(rf'\b({FUNCTIONS})\(', s)
-            engines = list(dict.fromkeys(_NUMERIC_ENGINES[fn] for fn in calls))
-            if is_fuzzy(s):
-                if engines:
-                    raise SDKError(
-                        'ENGINE_MISMATCH',
-                        'membership and probability require separate expressions',
-                    )
-                engines = ['fuzzy']
-            if not engines:
-                if (
-                    self.world
-                    or self.engine == 'modal'
-                    or (
-                        self.engine == 'auto'
-                        and re.search(
-                            r'\b(?:knows|believes|necessarily|possibly|'
-                            r'impossibly|contingently|actually)\b|[□◇@]|\[\]|<>',
-                            s,
-                        )
-                    )
-                ):
-                    engines = ['modal']
-                elif self.operation == 'prove':
-                    engines = ['logic']
-                else:
-                    raise SDKError(
-                        'INVALID_PARAMS',
-                        'evaluate requires a supported numeric function',
-                    )
+            raise SDKError(
+                'INVALID_PARAMS',
+                'evaluate requires a supported numeric function',
+            )
         if self.world and engines != ['modal']:
             raise SDKError('ENGINE_MISMATCH', 'world applies only to a modal proof')
         if engines == ['modal'] and self.operation != 'prove':
