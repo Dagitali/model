@@ -1,16 +1,17 @@
 """
-:mod:`tests.unit.test_u_learning` module.
+:mod:`tests.unit.logic.test_u_learning` module.
 
 Test assumption markers and learning requests.
 """
 
 from collections.abc import Callable, Iterator
+from copy import deepcopy
 from typing import Self
 
 import pytest
 
-from modellang_core import learning
 from modellang_core.language.syntax import Facts
+from modellang_core.logic import learning
 from modellang_core.logic.horn import Program, ProofRequest, Rule
 
 # SECTION: TESTS
@@ -60,8 +61,11 @@ class TestLearningRequests:
         )
         program: Program = ('Demo', facts, [rule], [])
         goal = ('isa', 'Demo.Tile', 'Demo.Square')
+        before = deepcopy(program)
         (proposal,) = learning.propose(program, ('prove', goal))
         assert proposal.statement == 'Tile has_a sides 4'
+        assert program == before
+        assert facts.schema == {'namespace': 'Demo'}
 
     def test_query(self: Self) -> None:
         """Reject projected rows as learning goals."""

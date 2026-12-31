@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.temporal` module.
+:mod:`modellang_core.logic.temporal` module.
 
 Civil-day intervals, temporal proof obligations, and dated Horn snapshots.
 """
@@ -13,16 +13,16 @@ from datetime import date
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from .language.source import Node, bullets
-from .lexical import ID
-from .logic.proofs.solver import check_claim, core_labels
+from ..language.source import Node, bullets
+from ..lexical import ID
+from .proofs.solver import check_claim, core_labels
 
 if TYPE_CHECKING:
     import z3
 
-    from .language.resolution import Module
-    from .language.syntax import Facts
-    from .logic.horn import Rule
+    from ..language.resolution import Module
+    from ..language.syntax import Facts
+    from .horn import Rule
 
 # SECTION: CONSTANTS
 
@@ -72,23 +72,37 @@ def day(
     return date.fromisoformat(s).toordinal()
 
 
-def iso(
-    i: int,
-) -> str:
+def install(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
-    Format an ordinal or the open-ended present boundary.
+    Register timelines, interval constraints, and dated statements.
 
     Parameters
     ----------
-    i : int
-        Calendar ordinal or the open-ended sentinel.
-
-    Returns
-    -------
-    str
-        ISO date or the present marker.
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
     """
-    return 'present' if i == END else date.fromordinal(i).isoformat()
+    module.events = {}
+    module.periods = {}
+    if 'intervals' in blocks:
+        for name, _, node in blocks['intervals'].mapping():
+            node.check(re.fullmatch(ID, name), 'expected interval name')
+            module.periods[name] = interval(node)
+    if 'timeline' in blocks:
+        for who, _, roles in blocks['timeline'].mapping():
+            module.declare(who, 'individual')
+            for role, _, node in roles.mapping():
+                module.declare(role, 'class')
+                module.program[1].declared.add(role)
+                label = who + '.' + role
+                if len(node.children) == 1 and node.children[0].leaf() == 'undated':
+                    module.events[label] = None
+                else:
+                    module.events[label] = module.periods[label] = interval(node)
 
 
 def interval(
@@ -123,37 +137,126 @@ def interval(
     return start, end
 
 
-def install(
-    module: Module,
-    blocks: dict[str, Node],
-) -> None:
+def iso(
+    i: int,
+) -> str:
     """
-    Register timelines, interval constraints, and dated statements.
+    Format an ordinal or the open-ended present boundary.
 
     Parameters
     ----------
-    module : Module
-        Module whose declarations are in scope.
-    blocks : dict
-        Source sections indexed by header.
+    i : int
+        Calendar ordinal or the open-ended sentinel.
+
+    Returns
+    -------
+    str
+        ISO date or the present marker.
     """
-    module.events = {}
-    module.periods = {}
-    if 'intervals' in blocks:
-        for name, _, node in blocks['intervals'].mapping():
-            node.check(re.fullmatch(ID, name), 'expected interval name')
-            module.periods[name] = interval(node)
-    if 'timeline' in blocks:
-        for who, _, roles in blocks['timeline'].mapping():
-            module.declare(who, 'individual')
-            for role, _, node in roles.mapping():
-                module.declare(role, 'class')
-                module.program[1].declared.add(role)
-                label = who + '.' + role
-                if len(node.children) == 1 and node.children[0].leaf() == 'undated':
-                    module.events[label] = None
-                else:
-                    module.events[label] = module.periods[label] = interval(node)
+    return 'present' if i == END else date.fromordinal(i).isoformat()
+
+
+def link(
+    entry: Module,
+    modules: list[Module],
+    facts: Facts,
+    rules: list[Rule],
+) -> None:
+    """
+    Link dated facts and compute the affected snapshots.
+
+    Parameters
+    ----------
+    entry : Module
+        Root module of the linked program.
+    modules : sequence
+        Modules reachable from the entry point.
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+
+    Raises
+    ------
+    ValueError
+        If a temporal goal or interval is invalid.
+    """
+    events = []
+    meta = {}
+    spatial: list[str] = []
+    for m in modules:
+        if m.minor < 19:
+            continue
+        if 'spatial' in m.graph_blocks:
+            spatial.extend(
+                m.namespace + '.' + r.name[8:-1]
+                for r in m.program[2]
+                if r.name.startswith('inverse(')
+            )
+        edges = ordering(m)
+        if edges or 'temporal' in m.graph_blocks:
+            m.interval_goal = temporal_theory(m, edges)
+        meta[m.namespace] = dict(
+            intervals=m.periods,
+            events=m.events,
+            ordering=edges,
+            contexts=m.contexts,
+        )
+        for key, bounds in m.events.items():
+            if bounds:
+                who, role = key.split('.')
+                events.append(
+                    (
+                        bounds,
+                        ('isa', m.resolve(who, 'individual'), m.resolve(role, 'class')),
+                        m.namespace + ' timeline ' + key,
+                    ),
+                )
+    facts.schema['spatial'] = sorted(spatial)
+    facts.schema['scope_data'] = meta
+    checks = []
+    if 'temporal' in entry.graph_blocks:
+        block = entry.graph_blocks['temporal']
+        for row, goal in zip(block.children, bullets(block), strict=True):
+            parts = goal.split()
+            if len(parts) != 3 or parts[1] not in RELATIONS:
+                row.fail('invalid temporal goal ' + goal)
+            x, op, y = parts
+            with row.locate_errors():
+                result, support = entry.interval_goal(x, op, y)
+            checks.append((result, goal, support))
+    facts.temporal_results = checks
+    facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
+    if not events:
+        return
+    from ..language.resolution import validate
+    from .horn import close, verify
+    from .proofs.prover import Prover
+
+    cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
+    slices = []
+    for a, b in pairwise(cuts):
+        local = copy(facts)
+        for (start, end), atom, label in events:
+            if start <= a < end:
+                local.setdefault(atom, label)
+        proof, _ = close(local, rules)
+        verify(proof, local, rules)
+        try:
+            validate(local, proof)
+            Prover(local, rules).consistent()
+        except ValueError as exc:
+            raise ValueError(f'valid [{iso(a)}, {iso(b)}): {exc}') from None
+        slices.append(
+            dict(
+                start=a,
+                end=b,
+                proof=[
+                    [*atom, label, parents] for atom, (label, parents) in proof.items()
+                ],
+            ),
+        )
+    facts.schema['slices'] = slices
 
 
 def ordering(
@@ -304,109 +407,6 @@ def temporal_theory(
         return check_claim(solver, labels, claim)
 
     return prove
-
-
-def link(
-    entry: Module,
-    modules: list[Module],
-    facts: Facts,
-    rules: list[Rule],
-) -> None:
-    """
-    Link dated facts and compute the affected snapshots.
-
-    Parameters
-    ----------
-    entry : Module
-        Root module of the linked program.
-    modules : sequence
-        Modules reachable from the entry point.
-    facts : dict
-        Ground assertions and associated schema metadata.
-    rules : sequence
-        Horn clauses available for inference.
-
-    Raises
-    ------
-    ValueError
-        If a temporal goal or interval is invalid.
-    """
-    events = []
-    meta = {}
-    spatial: list[str] = []
-    for m in modules:
-        if m.minor < 19:
-            continue
-        if 'spatial' in m.graph_blocks:
-            spatial.extend(
-                m.namespace + '.' + r.name[8:-1]
-                for r in m.program[2]
-                if r.name.startswith('inverse(')
-            )
-        edges = ordering(m)
-        if edges or 'temporal' in m.graph_blocks:
-            m.interval_goal = temporal_theory(m, edges)
-        meta[m.namespace] = dict(
-            intervals=m.periods,
-            events=m.events,
-            ordering=edges,
-            contexts=m.contexts,
-        )
-        for key, bounds in m.events.items():
-            if bounds:
-                who, role = key.split('.')
-                events.append(
-                    (
-                        bounds,
-                        ('isa', m.resolve(who, 'individual'), m.resolve(role, 'class')),
-                        m.namespace + ' timeline ' + key,
-                    ),
-                )
-    facts.schema['spatial'] = sorted(spatial)
-    facts.schema['scope_data'] = meta
-    checks = []
-    if 'temporal' in entry.graph_blocks:
-        block = entry.graph_blocks['temporal']
-        for row, goal in zip(block.children, bullets(block), strict=True):
-            parts = goal.split()
-            if len(parts) != 3 or parts[1] not in RELATIONS:
-                row.fail('invalid temporal goal ' + goal)
-            x, op, y = parts
-            with row.locate_errors():
-                result, support = entry.interval_goal(x, op, y)
-            checks.append((result, goal, support))
-    facts.temporal_results = checks
-    facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
-    if not events:
-        return
-    from .language.resolution import validate
-    from .logic.horn import close, verify
-    from .logic.proofs.prover import Prover
-
-    cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
-    slices = []
-    for a, b in pairwise(cuts):
-        local = copy(facts)
-        for (start, end), atom, label in events:
-            if start <= a < end:
-                local.setdefault(atom, label)
-        proof, _ = close(local, rules)
-        verify(proof, local, rules)
-        try:
-            validate(local, proof)
-            Prover(local, rules).consistent()
-        except ValueError as exc:
-            raise ValueError(f'valid [{iso(a)}, {iso(b)}): {exc}') from None
-        slices.append(
-            dict(
-                start=a,
-                end=b,
-                proof=[
-                    [*atom, label, parents] for atom, (label, parents) in proof.items()
-                ],
-            ),
-        )
-    facts.schema['slices'] = slices
 
 
 # !SECTION

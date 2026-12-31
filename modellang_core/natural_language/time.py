@@ -18,7 +18,7 @@ from pathlib import Path
 from ..language.source import bullets
 from ..language.syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from ..lexical import ID
-from ..temporal import END, day, iso
+from ..logic.temporal import END, day, iso
 
 # SECTION: CONSTANTS
 

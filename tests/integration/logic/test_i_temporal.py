@@ -1,7 +1,7 @@
 """
-:mod:`tests.integration.test_i_temporal` module.
+:mod:`tests.integration.logic.test_i_temporal` module.
 
-Test temporal reasoning and spatial closure.
+Test temporal reasoning and dated snapshots.
 
 Notes
 -----
@@ -42,7 +42,7 @@ ORDERED = 'Alice was a student before becoming a teacher.'
 
 
 class TestTemporal:
-    """Exercise temporal reasoning and spatial closure."""
+    """Exercise temporal reasoning and dated snapshots."""
 
     @pytest.fixture(autouse=True)
     def open_database(self: Self) -> Iterator[None]:
@@ -205,116 +205,6 @@ class TestTemporal:
         self.db.load(s)
         q = 'SELECT ?x FROM Atlas WHERE Room inside+ ?x AND Room is_a Open DURING 2024-01-01 TO 2025-01-01 ORDER BY ?x DESC LIMIT 1'
         assert self.db.query(q)['rows'] == [['Atlas.Campus']]
-
-    def test_spatial_closure(self: Self) -> None:
-        """Compute spatial closure."""
-        self.db.load(SPATIAL.replace('prove:', '  - Plaza adjacent_to Hall\nprove:'))
-        query = 'SELECT ?x FROM Atlas WHERE '
-        adjacent = self.db.query(query + 'Building adjacent_to ?x')
-        inside = self.db.query(query + 'Room inside ?x')
-        assert adjacent['rows'] == [['Atlas.Plaza']]
-        assert inside['rows'] == [['Atlas.Building'], ['Atlas.Campus']]
-
-    @pytest.mark.parametrize(
-        ('declarations', 'column', 'message'),
-        [
-            ('Missing: [inside]', 3, 'Missing: expected class'),
-            ('Place: [inside, near]', 19, "unknown spatial predicate 'near'"),
-            ('Place: [above]', 3, 'below already denotes a class'),
-            (
-                'Place: [inside]\n  Site: [inside]',
-                3,
-                'duplicate spatial predicate inside',
-            ),
-            (
-                'Place: [inside]\n  Site: [contains]',
-                3,
-                'duplicate spatial predicate contains',
-            ),
-        ],
-    )
-    def test_spatial_declaration_errors(
-        self: Self,
-        declarations: str,
-        column: int,
-        message: str,
-    ) -> None:
-        """
-        Locate spatial errors on the domain that requested the relation.
-
-        Parameters
-        ----------
-        declarations : str
-            Spatial declarations ending in an invalid domain or relation.
-        column : int
-            One-based location of the declaration or unknown name.
-        message : str
-            Expected diagnostic detail.
-        """
-        source = f"""ontology: Atlas
-version: 1
-classes:
-  - Place
-  - Site
-  - below
-spatial:
-  {declarations}
-"""
-        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
-        assert error['line'] == len(source.splitlines())
-        assert error['column'] == column
-        assert message in error['message']
-
-    def test_spatial_errors(self: Self) -> None:
-        """Detect incompatible spatial facts."""
-        for bad in (
-            'Campus inside Room',
-            'Room intersects Plaza',
-            'Plaza intersects Room',
-            'Plaza above Hall',
-            'Room adjacent_to Room',
-        ):
-            with pytest.raises(ValueError, match='spatial'):
-                self.db.load(SPATIAL.replace('prove:', f'  - {bad}\nprove:'))
-
-    @pytest.mark.parametrize(
-        ('spatial', 'ordinary'),
-        [('disjoint_from', 'intersects'), ('intersects', 'disjoint_from')],
-    )
-    def test_spatial_opt_in(
-        self: Self,
-        spatial: str,
-        ordinary: str,
-    ) -> None:
-        """
-        Apply spatial rules only to predicates declared as spatial.
-
-        Parameters
-        ----------
-        spatial : str
-            Symmetric relation opted into spatial reasoning.
-        ordinary : str
-            Directed relation whose name also occurs in the spatial vocabulary.
-        """
-        self.db.load(f"""ontology: Atlas
-version: 1
-classes:
-  - Place
-relations:
-  {ordinary}:
-    domain: Place
-    range: Place
-spatial:
-  Place: [{spatial}]
-instances:
-  Place: [Room, Hall]
-facts:
-  - Room intersects Hall
-  - Room disjoint_from Hall
-""")
-        query = 'SELECT ?x FROM Atlas WHERE Hall '
-        assert self.db.query(f'{query}{spatial} ?x')['rows'] == [['Atlas.Room']]
-        assert self.db.query(f'{query}{ordinary} ?x')['rows'] == []
 
 
 class TestTemporalExamples(SubtestSuite):

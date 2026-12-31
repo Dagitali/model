@@ -11,42 +11,6 @@ from collections.abc import Sequence
 
 from .horn import Atom, Bindings, Proof, Rule, _verify_steps, substitute, verify
 
-# SECTION: FUNCTIONS
-
-
-def extend(
-    facts: dict[Atom, str],
-    rules: list[Rule],
-    previous: Proof | None = None,
-) -> tuple[Proof, int]:
-    """
-    Extend a Horn closure from previously derived facts.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-    rules : sequence
-        Horn clauses available for inference.
-    previous : dict, optional
-        Previously checked proof indexed by atom.
-
-    Returns
-    -------
-    tuple
-        Proof mapping and number of processed rows.
-
-    Raises
-    ------
-    ValueError
-        If the resulting proof fails verification.
-    """
-    return _extend(facts, rules, previous, False)
-
-
-# !SECTION
-
-
 # SECTION: PROTECTED FUNCTIONS
 
 
@@ -84,47 +48,6 @@ def _extend(
     )
     triggers = defaultdict(list)
 
-    def index(
-        row: Atom,
-    ) -> None:
-        """
-        Index a derived fact by its bound argument positions.
-
-        Parameters
-        ----------
-        row : tuple
-            Ground predicate and its bound arguments.
-        """
-        p, x, y = row
-        for key in ((p, None, None), (p, x, None), (p, None, y)):
-            indexes[key].append(row)
-
-    def candidates(
-        pattern: Atom,
-        env: Bindings,
-    ) -> Sequence[Atom]:
-        """
-        Select proof rows compatible with the bound arguments.
-
-        Parameters
-        ----------
-        pattern : tuple
-            Rule premise with possible variable arguments.
-        env : dict
-            Bindings already established by earlier premises.
-
-        Returns
-        -------
-        sequence
-            Compatible rows from the argument indexes.
-        """
-        p, left, right = substitute(pattern, env)
-        x = None if left.startswith('?') else left
-        y = None if right.startswith('?') else right
-        if x is not None and y is not None:
-            return [(p, x, y)] if (p, x, y) in proof else []
-        return indexes.get((p, x, y), ())
-
     def bind(
         pattern: Atom,
         row: Atom,
@@ -154,6 +77,47 @@ def _extend(
             ) != value:
                 return None
         return values
+
+    def candidates(
+        pattern: Atom,
+        env: Bindings,
+    ) -> Sequence[Atom]:
+        """
+        Select proof rows compatible with the bound arguments.
+
+        Parameters
+        ----------
+        pattern : tuple
+            Rule premise with possible variable arguments.
+        env : dict
+            Bindings already established by earlier premises.
+
+        Returns
+        -------
+        sequence
+            Compatible rows from the argument indexes.
+        """
+        p, left, right = substitute(pattern, env)
+        x = None if left.startswith('?') else left
+        y = None if right.startswith('?') else right
+        if x is not None and y is not None:
+            return [(p, x, y)] if (p, x, y) in proof else []
+        return indexes.get((p, x, y), ())
+
+    def index(
+        row: Atom,
+    ) -> None:
+        """
+        Index a derived fact by its bound argument positions.
+
+        Parameters
+        ----------
+        row : tuple
+            Ground predicate and its bound arguments.
+        """
+        p, x, y = row
+        for key in ((p, None, None), (p, x, None), (p, None, y)):
+            indexes[key].append(row)
 
     for a in proof:
         index(a)
@@ -202,6 +166,42 @@ def _extend(
     else:
         verify(proof, facts, rules)
     return proof, processed
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def extend(
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    previous: Proof | None = None,
+) -> tuple[Proof, int]:
+    """
+    Extend a Horn closure from previously derived facts.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    previous : dict, optional
+        Previously checked proof indexed by atom.
+
+    Returns
+    -------
+    tuple
+        Proof mapping and number of processed rows.
+
+    Raises
+    ------
+    ValueError
+        If the resulting proof fails verification.
+    """
+    return _extend(facts, rules, previous, False)
 
 
 # !SECTION

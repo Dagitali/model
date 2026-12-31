@@ -14,7 +14,7 @@ from ..kernel import require
 from ..language.source import Node, bullets, fields
 from ..lexical import ID
 from ..parsing import MODAL_ALIASES, MODAL_PREFIX
-from ..temporal import day
+from .temporal import day
 
 if TYPE_CHECKING:
     from ..language.resolution import Module

@@ -105,9 +105,12 @@ DOMAINS = {
         'fuzzy': 'grade',
         'horn': 'close',
         'inference': 'extend',
+        'learning': 'propose',
         'modal': 'Checker',
         'proofs': None,
         'revision': 'Snapshot',
+        'spatial': 'check',
+        'temporal': 'day',
         'truth_tables': 'truth_table',
     },
     'logic.proofs': {
@@ -338,7 +341,7 @@ def check_boundaries(root: Path) -> None:
             'discovery',
             'logic.modal',
             'math.probability',
-            'temporal',
+            'logic.temporal',
             'natural_language.time',
         )
     )
@@ -395,7 +398,17 @@ def check_boundaries(root: Path) -> None:
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
     engine_graph.pop(f'{root.name}.language.resolution', None)
-    for engine in ('concepts', 'logic.modal', 'math.probability', 'temporal'):
+    for source, target in (
+        ('logic.learning', 'discovery'),
+        ('discovery', 'logic.learning'),
+    ):
+        for route in dependency_paths(engine_graph, [f'{root.name}.{source}']):
+            if route[-1] == f'{root.name}.{target}':
+                raise AssertionError(
+                    'Learning and discovery coupled: ' + ' -> '.join(route),
+                )
+
+    for engine in ('concepts', 'logic.modal', 'math.probability', 'logic.temporal'):
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
                 raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
@@ -973,6 +986,23 @@ class TestArchitecture:
             ),
             (
                 {
+                    'logic/learning': 'from .helper import suggest',
+                    'logic/helper': 'def suggest():\n    from ..discovery import analyze',
+                    'discovery': '',
+                },
+                'Learning and discovery coupled: modellang_core.logic.learning -> '
+                'modellang_core.logic.helper -> modellang_core.discovery',
+            ),
+            (
+                {
+                    'discovery': 'from .logic.learning import propose',
+                    'logic/learning': '',
+                },
+                'Learning and discovery coupled: modellang_core.discovery -> '
+                'modellang_core.logic.learning',
+            ),
+            (
+                {
                     'math/__init__': '',
                     'math/induction': 'from .helper import fit',
                     'math/helper': 'def fit():\n    from ..discovery import prepare',
@@ -1173,6 +1203,8 @@ class TestArchitecture:
             'proof-sdk-client',
             'indirect-symbolic-prover',
             'indirect-solver-prover',
+            'indirect-learning-discovery',
+            'discovery-learning',
             'indirect-induction-discovery',
             'sequence-database',
             'induction-query',

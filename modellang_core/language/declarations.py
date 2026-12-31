@@ -549,8 +549,7 @@ def bind(
 
         concepts.signatures(module)
     if module.minor >= 19:
-        from .. import spatial, temporal
-        from ..logic import contexts
+        from ..logic import contexts, spatial, temporal
 
         locations: dict[tuple[str, str], Node] = {}
         module.contexts = contexts.collect(blocks, locations=locations)

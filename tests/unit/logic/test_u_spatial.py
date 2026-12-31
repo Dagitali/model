@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_spatial` module.
+:mod:`tests.unit.logic.test_u_spatial` module.
 
 Test self-containment cycles in spatial reasoning.
 """
@@ -10,7 +10,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import spatial
+from modellang_core.logic import spatial
 from modellang_core.logic.horn import Atom
 
 # SECTION: TESTS

@@ -326,7 +326,7 @@ def execute(
         sql += ' LIMIT :cap'
     result = {'scope': scope, 'version': rev['version']}
     if span:
-        from ..temporal import iso
+        from ..logic.temporal import iso
 
         result.update(
             recorded=rev['created'],
@@ -410,7 +410,7 @@ def why(
     )
     metadata = json.loads(rev['ir'])
     if span:
-        from ..temporal import iso
+        from ..logic.temporal import iso
 
         slices = snapshots(metadata, span)
         if slices:
@@ -510,7 +510,7 @@ def window(
     tuple
         Query body and optional date bounds.
     """
-    from ..temporal import day
+    from ..logic.temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
 
