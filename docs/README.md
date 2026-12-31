@@ -62,6 +62,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | Python subpackage | Guides |
 | --- | --- |
 | `analogy` | [Analogy] |
+| `cli` | [Command dispatch] |
 | `discovery` | [Discovery], [Learning] |
 | `distribution` | [Packages] |
 | `documents` | [Documents] |
@@ -69,10 +70,11 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `interactive` | [REPL], [Proof construction], [Explorer] |
 | `interop` | [Interoperability], [Lean interchange] |
 | `language` | [Language], [modules], [Period-terminated statements] |
-| `logic` | [Logic], [Advanced logic prototypes], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [reasoning], [search], [Time and context] |
+| `logic` | [Logic], [Advanced logic prototypes], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [Reasoning profiles], [search], [Time and context] |
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability], [Causal inference] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
+| `reasoning` | [reasoning] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
 | `storage` | [Database] |
 | `tech` | [Computer science] |
@@ -167,6 +169,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [core package boundaries]: architecture/core-boundaries.md
+[Command dispatch]: cli/README.md
 [coverage]: coverage-summaries.md
 [Discovery]: discovery/README.md
 [Learning]: discovery/learning.md
@@ -203,7 +206,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Fuzzy logic]: logic/fuzzy.md
 [Modal logic]: logic/modal.md
 [proofs]: logic/proofs.md
-[reasoning]: logic/reasoning.md
+[Reasoning profiles]: logic/reasoning.md
 [search]: logic/search.md
 [Time and context]: logic/temporal.md
 [Mathematics]: math/README.md
@@ -224,6 +227,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [PyPI publication guide]: publishing.md
 [Retry instructions]: publishing.md#retrying-a-delivery-job
 [Python style]: python-style.md
+[reasoning]: reasoning/README.md
 [Release contracts]: release-contracts.md
 [releases]: releases/README.md
 [Release checklist]: releases/README.md#release-checklist

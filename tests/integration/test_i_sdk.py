@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 import modellang_core
 from modellang_core import v1
 from modellang_core.protocol import METHODS, dispatch, serve
-from modellang_core.routing import ENGINES, OPERATIONS
+from modellang_core.reasoning.routing import ENGINES, OPERATIONS
 from tests import EXAMPLES, ROOT
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json

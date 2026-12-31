@@ -4,10 +4,7 @@
 Use the same command entries for the overview and topic lookup.
 """
 
-from ..conversation import ENGLISH_HELP
-
 # SECTION: CONSTANTS
-
 
 COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retract
 :modal OPERATION  inspect agents and evaluate formulas at a world
@@ -66,6 +63,23 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :reload  reread the current file
 :save NEW.model  save to a new file
 :quit  exit without automatic saving"""
+
+ENGLISH_HELP = """# Add class and property rules, facts, and explicit denials.
+Every square is a rectangle.
+Every rectangle has 4 sides.
+Tile is a square.
+Tile is not a triangle.
+No square is a circle.
+Tile does not have 3 sides.
+# Ask yes/no questions. Use Why? immediately after the answer to explain it.
+Is Tile not a circle?
+Is Tile a rectangle?
+Does Tile have 4 sides?
+Why?
+Is every square a rectangle?
+# Retrieve property values and list matching objects.
+How many sides does Tile have?
+Which objects are rectangles?"""
 
 TOPICS = {
     'dictionaries': """:dictionary square

@@ -17,7 +17,7 @@ from ..ontology.vocabulary import clean, key, validate_dictionary
 from ..rendering import complement
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
+    from ..language.records import Module
 
 # SECTION: TYPE ALIASES
 
@@ -33,6 +33,10 @@ type Statement = tuple[str, str, str, str]
 
 DEFAULT = DEFAULT_VOCABULARY
 LANGS = ('en', 'es')
+NUMBERS = {
+    'en': 'zero one two three four five six seven eight nine ten eleven twelve'.split(),
+    'es': 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce'.split(),
+}
 PRONOUNS = {
     'it',
     'he',
@@ -50,10 +54,6 @@ PRONOUNS = {
     'ellas',
     'eso',
     'esto',
-}
-NUMBERS = {
-    'en': 'zero one two three four five six seven eight nine ten eleven twelve'.split(),
-    'es': 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce'.split(),
 }
 
 

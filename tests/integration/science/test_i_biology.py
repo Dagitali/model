@@ -14,9 +14,9 @@ from typing import Self
 
 import pytest
 
-from modellang_core.conversation import answer
 from modellang_core.language.validation import checked
 from modellang_core.logic.horn import Program
+from modellang_core.reasoning.answers import answer
 from modellang_core.science import biology
 from modellang_core.science.biology import RANKS
 from tests import EXAMPLES

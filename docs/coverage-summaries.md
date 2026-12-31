@@ -38,7 +38,7 @@ the whole package, including fully covered modules.
 
 ```sh
 . .venv/bin/activate
-coverage report --format=markdown --include='modellang_core/cli.py'
+coverage report --format=markdown --include='modellang_core/cli/main.py'
 coverage report --no-skip-covered
 ```
 

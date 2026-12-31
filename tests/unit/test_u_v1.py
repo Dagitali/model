@@ -8,7 +8,7 @@ from typing import Any, Self
 
 import pytest
 
-from modellang_core.reasoning import SDKError
+from modellang_core.contracts import SDKError
 from modellang_core.v1 import check
 
 # SECTION: TESTS

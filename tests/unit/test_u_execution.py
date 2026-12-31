@@ -7,7 +7,8 @@ Check request-local validation and shared command execution.
 from typing import Self
 from unittest.mock import patch
 
-from modellang_core import cli, execution, run, v1
+from modellang_core import execution, run, v1
+from modellang_core.cli.main import execute_commands
 from modellang_core.editor.document import Doc
 from modellang_core.language import validation
 from tests import EXAMPLES
@@ -35,8 +36,8 @@ class TestExecution:
 
     def test_exports(self: Self) -> None:
         """Retain existing public and CLI imports."""
-        assert run is cli.run is execution.run
-        assert cli.execute_commands is execution.execute_commands
+        assert run is execution.run
+        assert execute_commands is execution.execute_commands
 
     def test_projection(self: Self) -> None:
         """Use the same validated Horn index for each projection."""
@@ -50,6 +51,12 @@ class TestExecution:
             close.assert_called_once()
             assert v1.infer('select', query, source=source)['rows'] == [['Tile']]
             assert close.call_count == 2
+
+    def test_query_name(self: Self) -> None:
+        """Avoid overwriting existing queries with a temporary selection."""
+        source = 'queries:\n  repl_query:\n  repl_query_:'
+        result = execution.temporary(source, 'select', '?x where ?x is_a Square')
+        assert result.splitlines()[1] == '  repl_query__:'
 
 
 # !SECTION

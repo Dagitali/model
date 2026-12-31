@@ -14,7 +14,7 @@ from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
 from ..parsing import LOGICAL_ALIASES, TreeParser
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module, Signature
+    from ..language.records import Module, Signature
 
 # SECTION: CONSTANTS
 

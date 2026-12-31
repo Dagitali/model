@@ -59,22 +59,24 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
-| `analogy` | Theory loading, symbol mapping, suggestions, verification, and theorem transfer | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/test_u_analogy_cli.py` |
-| `discovery` | Candidate generation, observations, solver outcomes, and stored results | `python -m pytest tests/unit/discovery tests/integration/discovery tests/unit/test_u_discovery_cli.py tests/integration/test_i_discovery_cli.py` |
+| `analogy` | Theory loading, symbol mapping, suggestions, verification, and theorem transfer | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/cli/test_u_analogy.py` |
+| `cli` | Entry points, lazy dispatch, diagnostics, and terminal adapters | `python -m pytest tests/unit/cli tests/integration/cli tests/integration/test_i_release.py` |
+| `discovery` | Candidate generation, observations, solver outcomes, and stored results | `python -m pytest tests/unit/discovery tests/integration/discovery tests/unit/cli/test_u_discovery.py tests/integration/cli/test_i_discovery.py` |
 | `distribution` | Local and Git packages, frozen locks, standard-library hashes, and archive integrity | `python -m pytest tests/unit/distribution tests/integration/distribution` |
-| `documents` | Extraction, citation targets, review decisions, and source tracing | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` |
+| `documents` | Extraction, citation targets, review decisions, and source tracing | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/cli/test_u_documents.py tests/integration/cli/test_i_documents.py` |
 | `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
 | `interactive` | Shell scripts, help examples, discourse resolution, undo, graph exploration, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `interop` | RDF and TOON round trips, graph comparisons, and Lean translation | `python -m pytest tests/unit/interop tests/integration/interop` |
-| `language` | Native parsing, import resolution, diagnostics, and round trips | `python -m pytest tests/unit/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
+| `language` | Native parsing, import resolution, diagnostics, and round trips | `python -m pytest tests/unit/language tests/integration/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, assumption proposals, contexts, modal logic, fuzzy grades, spatial constraints, and temporal reasoning | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, causal inference, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
-| `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
+| `natural_language` | Conversational input, bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Class definitions, exclusions, signatures, identity, multilingual labels, and standard dictionaries | `python -m pytest tests/unit/ontology tests/integration/ontology` |
+| `reasoning` | Ground answers, engine selection, execution, and evidence across clients | `python -m pytest tests/unit/reasoning tests/integration/reasoning` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
-| `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/integration/discovery/test_i_analysis.py` |
+| `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/cli/test_u_database.py tests/integration/discovery/test_i_analysis.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
-| `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py` |
+| `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py` |
 
 The analogy, discovery, document, and storage commands also select related tests outside the package
 directories.  Analogy CLI scenarios run alongside the corresponding operations in

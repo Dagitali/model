@@ -86,47 +86,6 @@ def grammar(
     return len(graph)
 
 
-def run_case(
-    case: dict[str, Any],
-) -> None:
-    """
-    Check one portable case against its expected result or error.
-
-    Parameters
-    ----------
-    case : dict
-        Contract input with its expected outcome.
-
-    Raises
-    ------
-    AssertionError
-        If the actual outcome differs from the contract.
-    """
-    params = dict(case['params'])
-    if 'file' in params:
-        params['file'] = ROOT / params['file']
-    try:
-        operations: dict[str, Callable[..., Mapping[str, object]]] = {
-            'check': v1.check,
-            'infer': v1.infer,
-            'ask': v1.ask,
-            'select': v1.select,
-        }
-        result = operations[case['method']](**params)
-    except v1.SDKError as exc:
-        if (
-            exc.code != case.get('error')
-            or case.get('contains', '').lower() not in str(exc).lower()
-        ):
-            raise AssertionError(f'{case.get('name')}: {exc.code} {exc}') from exc
-    else:
-        want = case.get('expected')
-        if not want or any(k not in result or result[k] != v for k, v in want.items()):
-            raise AssertionError(
-                f'{case.get('name')}: expected {want or case.get('error')}, got {result}',
-            )
-
-
 def run() -> dict[str, int | dict[str, int]]:
     """
     Run the compatibility, grammar, and SDK checks and summarize outcomes.
@@ -179,6 +138,47 @@ def run() -> dict[str, int | dict[str, int]]:
     summary['verdicts'] = dict(verdicts)
     summary['compatibility'] = len(baseline)
     return summary
+
+
+def run_case(
+    case: dict[str, Any],
+) -> None:
+    """
+    Check one portable case against its expected result or error.
+
+    Parameters
+    ----------
+    case : dict
+        Contract input with its expected outcome.
+
+    Raises
+    ------
+    AssertionError
+        If the actual outcome differs from the contract.
+    """
+    params = dict(case['params'])
+    if 'file' in params:
+        params['file'] = ROOT / params['file']
+    try:
+        operations: dict[str, Callable[..., Mapping[str, object]]] = {
+            'check': v1.check,
+            'infer': v1.infer,
+            'ask': v1.ask,
+            'select': v1.select,
+        }
+        result = operations[case['method']](**params)
+    except v1.SDKError as exc:
+        if (
+            exc.code != case.get('error')
+            or case.get('contains', '').lower() not in str(exc).lower()
+        ):
+            raise AssertionError(f'{case.get('name')}: {exc.code} {exc}') from exc
+    else:
+        want = case.get('expected')
+        if not want or any(k not in result or result[k] != v for k, v in want.items()):
+            raise AssertionError(
+                f'{case.get('name')}: expected {want or case.get('error')}, got {result}',
+            )
 
 
 # !SECTION

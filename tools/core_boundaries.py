@@ -11,18 +11,20 @@ The scan reuses the architecture suite's import resolution rules.
 
 import ast
 from collections import defaultdict
-from importlib.util import resolve_name
 from types import ModuleType
 
 import modellang_core
-from modellang_core import cli, v1
+from modellang_core import v1
 from tests.meta.repository import ROOT
 from tests.meta.repository.test_m_architecture import (
     Graph,
     dependency_paths,
     imports,
     loaders,
+    resolve_loader,
+    suite_path,
     targets,
+    typing_sites,
 )
 
 # SECTION: FUNCTIONS
@@ -80,14 +82,7 @@ def inventory() -> None:
     for name, path in sorted(files.items()):
         package = name if name in packages else name.rpartition('.')[0]
         tree = ast.parse(path.read_bytes())
-        typing = {
-            child
-            for node in ast.walk(tree)
-            if isinstance(node, ast.If)
-            and ast.unparse(node.test) in {'TYPE_CHECKING', 'typing.TYPE_CHECKING'}
-            for item in node.body
-            for child in ast.walk(item)
-        }
+        typing = typing_sites(tree)
         edges: Graph = defaultdict(set)
         for site, immediate in imports(tree, loaders(tree)):
             kind = 'typing' if site in typing else 'eager' if immediate else 'deferred'
@@ -116,7 +111,7 @@ def inventory() -> None:
         columns = [labels(edges[k]) for k in ('eager', 'deferred', 'dynamic', 'typing')]
         relative = path.relative_to(ROOT / 'modellang_core')
         for folder, prefix in [('unit', 'u'), ('integration', 'i')]:
-            suite = relative.with_name(f'test_{prefix}_{path.stem.strip('_')}.py')
+            suite = suite_path(relative, prefix)
             exists = (ROOT / 'tests' / folder / suite).is_file()
             columns.append(f'`{suite.as_posix()}`' if exists else '—')
         print('|', labels([name]), '|', ' | '.join(columns), '|')
@@ -183,48 +178,6 @@ def print_exports(
         obj = getattr(module, name)
         origin = f'{obj.__module__}.{obj.__qualname__}' if callable(obj) else repr(obj)
         print(f'| `{name}` | `{origin}` |')
-
-
-def resolve_loader(
-    site: ast.Call,
-    tree: ast.Module,
-    package: str,
-) -> dict[str, str]:
-    """
-    Resolve the command registry and self-test dependency loop.
-
-    Parameters
-    ----------
-    site : ast.Call
-        Nonliteral loader call.
-    tree : ast.Module
-        Containing module.
-    package : str
-        Package for relative registry entries.
-
-    Returns
-    -------
-    dict
-        Selectors mapped to absolute imports.
-
-    Raises
-    ------
-    ValueError
-        If a new dynamic import requires review.
-    """
-    if ast.unparse(site.args[0]) == 'COMMAND_MODULES[action]':
-        return {
-            f'cli: {action}': resolve_name(target, package)
-            for action, target in cli.COMMAND_MODULES.items()
-        }
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.For)
-            and site in ast.walk(node)
-            and ast.unparse(node.target) == ast.unparse(site.args[0])
-        ):
-            return {f'selftest: {dep}': dep for dep in ast.literal_eval(node.iter)}
-    raise ValueError(f'Unresolved loader: {ast.unparse(site)}')
 
 
 # !SECTION

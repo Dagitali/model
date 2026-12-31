@@ -10,13 +10,13 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
 from ...kernel import require
-from ...language.syntax import Node
+from ...language.source import Node
 from ...math.expressions import Expression
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
 
-    from ...language.resolution import Module
+    from ...language.records import Module
 
 # SECTION: TYPE ALIASES
 

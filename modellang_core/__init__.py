@@ -12,17 +12,17 @@ The package exports the parser, reasoning tools, and proof sessions. Use
 from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
-from .cli import decode, encode, run
 from .documents.review import build_document, review_document
 from .documents.tracing import trace_document
+from .execution import run
 from .interactive.construct import ProofSession
 from .interactive.explorer import explore, explorer_html
-from .interactive.repl import Repl
 from .interop.lean import export_lean, import_lean, verify_lean
 from .interop.lean import roundtrip as lean_roundtrip
 from .language.syntax import dump_ir, parse, serialize
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
+from .natural_language.basic import decode, encode
 from .natural_language.concepts import (
     decode as decode_concepts,
 )
@@ -55,6 +55,7 @@ from .natural_language.translation import (
 
 if TYPE_CHECKING:
     from .discovery.analysis import analyze as discover
+    from .interactive.repl import Repl
     from .storage.database import Database
 
 # SECTION: EXPORTS / PACKAGE API
@@ -126,7 +127,7 @@ if not TYPE_CHECKING:
         name: str,
     ) -> object:
         """
-        Load database and discovery exports only when requested.
+        Load database, discovery, and REPL exports only when requested.
 
         Parameters
         ----------
@@ -148,6 +149,11 @@ if not TYPE_CHECKING:
 
             globals()[name] = Database
             return Database
+        if name == 'Repl':
+            from .interactive.repl import Repl
+
+            globals()[name] = Repl
+            return Repl
         if name == 'discover':
             from .discovery.analysis import analyze
 

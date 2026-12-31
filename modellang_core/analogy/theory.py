@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, Literal, Self
 
 from ..kernel import require
+from ..language.records import Facts
 from ..language.source import tree
-from ..language.syntax import Facts
 from ..logic.formulas import normalized
 from ..logic.horn import Rule
 

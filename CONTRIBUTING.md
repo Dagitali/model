@@ -173,6 +173,19 @@ integration suite under `tests/integration`.  Update the qualified `:mod:` names
 docstrings and the directory in each moved Markdown header.  Run the [domain suites] for the
 affected package, then `make docs test-meta` to check navigation and package boundaries.
 
+For changes spanning parsing, reasoning, and command dispatch, inspect the import paths and run the
+focused suites from the repository root.
+
+```bash
+python -m tools.core_boundaries
+python -m pytest tests/unit/language tests/unit/reasoning tests/unit/cli
+python -m pytest tests/integration/language tests/integration/reasoning tests/integration/cli tests/integration/test_i_release.py
+make test-meta
+```
+
+When breaking an existing cycle, remove the retired edges reported by the architecture check from
+`tests/meta/repository/runtime_cycles.json`.  Resolve new cycles in the implementation.
+
 ### Distribution Validation
 
 Run `make check-release` for packaging or typing changes.  This builds the artifacts and tests the
@@ -225,7 +238,7 @@ Check each claim against the source for the revision you are documenting.  Use t
 | --- | --- | --- |
 | Installation and supported Python versions | `pyproject.toml`, `requirements.txt`, `.python-version` | [README], [development setup] |
 | Contributor commands and test selection | `Makefile`, `tests/` | [Repository tools], [test layout], [agent instructions] |
-| CLI options, diagnostics, and exit codes | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | [Command reference], [manual] |
+| CLI options, diagnostics, and exit codes | `modellang_core/cli/main.py`, `tests/integration/test_i_release.py` | [Command reference], [manual] |
 | Ontology syntax and semantics | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/language/syntax.py` | [Language specification], [compatibility policy], [examples] |
 | SDK v1 requests and results | `spec/sdk-v1.json`, `spec/sdk-v1-cases.json`, `modellang_core/v1.py` | [SDK guide], [API guide][public interfaces] |
 | Markdown headers and generated headings | `pyproject.toml`, `tests/meta/repository/test_m_documentation.py` | [File policies], [guardrails guide] |

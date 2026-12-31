@@ -11,7 +11,8 @@ The distribution checks run this example outside the source checkout.
 import json
 import subprocess
 import sys
-from importlib.metadata import version
+from importlib import import_module
+from importlib.metadata import distribution, version
 from importlib.resources import files
 from importlib.util import find_spec
 from pathlib import Path
@@ -251,6 +252,7 @@ assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+assert 'modellang_core.cli' not in sys.modules
 
 propositions = Path('examples/logic/propositions.model')
 assert v1.ask('P and Q', file=propositions)['status'] == 'PROVED'
@@ -293,6 +295,23 @@ rows: SelectResult = v1.select('?x where ?x is_a Shape', source=source)
 result: InferResult = v1.infer('prove', 'A is_a Shape', source=source)
 assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
+
+# SDK calls must leave command adapters unloaded in both installations.
+assert 'modellang_core.cli' not in sys.modules
+scripts = {
+    entry.name: entry
+    for entry in distribution('modellang-core').entry_points
+    if entry.group == 'console_scripts'
+}
+assert scripts['model'].value == 'modellang_core.cli:main'
+assert scripts['model'].load() is import_module('modellang_core.cli.main').main
+assert scripts['model-lsp'].value == 'modellang_core.editor.server:serve'
+assert (
+    scripts['model-lsp'].load() is import_module('modellang_core.editor.server').serve
+)
+assert not {name for name in sys.modules if name.startswith('modellang_core.cli.')} - {
+    f'modellang_core.cli.{part}' for part in ('main', 'arguments', 'help', 'registry')
+}
 
 # Replay the installed file without site packages or checkout imports.
 proofs = Path('examples/proofs')

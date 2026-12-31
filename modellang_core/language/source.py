@@ -51,6 +51,8 @@ class Node:
     text: str
     children: list[Node] = field(default_factory=list)
 
+    # SECTION: Instance Methods
+
     def check(
         self: Self,
         condition: object,
@@ -159,6 +161,8 @@ class Node:
                 child.fail(f'duplicate key {key} (first declared on line {seen[key]})')
             seen[key] = child.line
             yield key, value, child
+
+    # !SECTION
 
 
 # !SECTION
@@ -299,6 +303,28 @@ def fields(
         Column names in source order.
     """
     return [s.strip() for s in text.split(',')]
+
+
+def is_legacy(
+    source: str,
+) -> bool:
+    """
+    Recognize a period-terminated ontology header on the first code line.
+
+    Parameters
+    ----------
+    source : str
+        Source with comments and blank lines retained.
+
+    Returns
+    -------
+    bool
+        Whether the first statement selects the legacy grammar.
+    """
+    for raw in source.splitlines():
+        if line := raw.partition('#')[0].strip():
+            return re.match(r'ontology\s+\w+\s*\.', line) is not None
+    return False
 
 
 def normalize_newlines(

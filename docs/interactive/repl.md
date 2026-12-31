@@ -542,11 +542,11 @@ shell.  See [proof construction] for resume and replay.
 [Interactive learning]: ../discovery/learning.md
 [knowledge and belief guide]: ../logic/agents.md
 [inclusive cut]: ../logic/fuzzy.md
-[Unified reasoning]: ../logic/reasoning.md
 [Category theory]: ../math/category.md
 [Causal inference]: ../math/causal.md
 [group Boolean events]: ../math/information.md#group-boolean-events
 [advanced English]: ../natural-language/advanced.md
+[Unified reasoning]: ../reasoning/README.md
 [astronomy guide]: ../science/astronomy.md
 [biology guide]: ../science/biology.md
 [chemistry guide]: ../science/chemistry.md

@@ -20,8 +20,7 @@ from .proofs.solver import check_claim, core_labels
 if TYPE_CHECKING:
     import z3
 
-    from ..language.resolution import Module
-    from ..language.syntax import Facts
+    from ..language.records import Facts, Module
     from .horn import Rule
 
 # SECTION: CONSTANTS
@@ -229,7 +228,7 @@ def link(
     facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
     if not events:
         return
-    from ..language.resolution import validate
+    from ..language.constraints import validate
     from .horn import close, verify
     from .proofs.prover import Prover
 

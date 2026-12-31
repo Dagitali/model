@@ -16,8 +16,9 @@ from ..diagnostics import SourceError
 from ..lexical import ID
 from ..ontology import STD
 from ..ontology.standard_library import STANDARD_LEVELS as STANDARD_LEVELS
-from .declarations import Module, bind
+from .declarations import bind
 from .module_syntax import split
+from .records import Module
 from .source import CURRENT_HEADERS, Node, normalize_newlines, tree
 
 # SECTION: CONSTANTS

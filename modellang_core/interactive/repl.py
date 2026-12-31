@@ -10,15 +10,15 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Self
 
-from ..conversation import answer
 from ..execution import bind, execute_commands
 from ..execution import merge as merge
 from ..kernel import require
-from ..language.syntax import compact
+from ..language.serialization import compact
 from ..language.validation import checked
 from ..logic.horn import Command, Program
 from ..logic.learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.revision import Snapshot, conflict_report, without
+from ..reasoning.answers import answer
 from . import discourse
 from .construct import ProofSession, execute, show
 from .repl_help import HELP, lookup
@@ -293,7 +293,7 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from ..cli import command_module
+        from ..cli.registry import command_module
         from ..execution import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
@@ -350,7 +350,7 @@ class Repl:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return None
         if op == ':infer':
-            from ..reasoning import command as infer_command
+            from ..cli.reasoning import command as infer_command
 
             infer_command(arg.split(), self)
             return None

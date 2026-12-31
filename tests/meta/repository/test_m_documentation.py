@@ -24,7 +24,9 @@ from urllib.parse import unquote
 import pytest
 
 import modellang_core
-from modellang_core import cli, v1
+from modellang_core import v1
+from modellang_core.cli.help import HELP_TOPICS
+from modellang_core.cli.registry import SUBCOMMANDS
 from modellang_core.distribution import packages
 from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
@@ -77,7 +79,14 @@ def check_domain_inventory(
                 f'{domain}.{name}'
                 if len(relative.parts) > 1
                 or domain
-                in {'discovery', 'natural_language', 'storage', 'verification'}
+                in {
+                    'cli',
+                    'discovery',
+                    'natural_language',
+                    'reasoning',
+                    'storage',
+                    'verification',
+                }
                 else name
             )
             links.append(f'[{name}][{key}]' if key != name else f'[{name}]')
@@ -196,11 +205,11 @@ class TestDocumentation(SubtestSuite):
         reason='Tracked documents require a Git checkout',
     )
     def test_code_examples(self: Self) -> None:
-        """Parse code samples and check direct MODEL command names safely."""
+        """Check code samples, MODEL commands, and pytest selectors safely."""
         from markdown_it import MarkdownIt
 
         parser = MarkdownIt('commonmark')
-        commands = {*cli.HELP_TOPICS, *cli.SUBCOMMANDS, *packages.COMMANDS}
+        commands = {*HELP_TOPICS, *SUBCOMMANDS, *packages.COMMANDS}
         invocation = re.compile(
             r'^(?:uv run )?(?:model|python3? model\.py) ([a-z][\w-]*)\b',
             re.MULTILINE,
@@ -220,6 +229,22 @@ class TestDocumentation(SubtestSuite):
                             tomllib.loads(token.content)
                         case 'sh' | 'bash':
                             assert set(invocation.findall(token.content)) <= commands
+                            for path, suite, method in re.findall(
+                                r'\b(tests/[\w/]+\.py)::(\w+)::(test_\w+)',
+                                token.content,
+                            ):
+                                tree = ast.parse((ROOT / path).read_bytes())
+                                methods = {
+                                    (cls.name, item.name)
+                                    for cls in tree.body
+                                    if isinstance(cls, ast.ClassDef)
+                                    for item in cls.body
+                                    if isinstance(
+                                        item,
+                                        ast.FunctionDef | ast.AsyncFunctionDef,
+                                    )
+                                }
+                                assert (suite, method) in methods, path
 
     @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),

@@ -22,7 +22,7 @@ from ..ontology import STD
 from . import si
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: CONSTANTS
 

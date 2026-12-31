@@ -5,6 +5,7 @@ Test MODEL installations independently outside the checkout.
 """
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -166,6 +167,10 @@ for module in (modellang_core, v1):
                 if fragment not in output:
                     raise ValueError(f'{package.name}: {example} expected {fragment!r}')
             expected = 'MODEL ' + public
+            source_text = (
+                'ontology: Status\nversion: 1\npropositions:\n  - P\n  - Q\n'
+                'axioms:\n  fact: P\n'
+            )
             for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
                 result = subprocess.check_output(
                     [*command, '--version'],
@@ -187,6 +192,34 @@ for module in (modellang_core, v1):
                     raise ValueError(
                         f'{package.name}: unexpected help version from {command}',
                     )
+                for query, text, code, verdict in (
+                    ('P', source_text, 0, 'PROVED'),
+                    ('Q', source_text, 1, 'UNKNOWN'),
+                    ('P', 'broken\n', 2, 'MODEL_ERROR'),
+                ):
+                    response = subprocess.run(
+                        [*command, 'infer', 'prove', '-', query, '--json'],
+                        input=text,
+                        capture_output=True,
+                        encoding='utf-8',
+                        cwd=root,
+                        env=environment,
+                    )
+                    stdout, stderr = response.stdout, response.stderr
+                    unexpected = stdout if code == 2 else stderr
+                    if response.returncode != code or unexpected:
+                        raise ValueError(
+                            f'{package.name}: {command} expected exit {code}, '
+                            f'got {response.returncode}, '
+                            f'stdout={stdout!r}, stderr={stderr!r}',
+                        )
+                    data = json.loads(stderr if code == 2 else stdout)
+                    actual = data['error']['code'] if code == 2 else data['status']
+                    if actual != verdict:
+                        raise ValueError(
+                            f'{package.name}: {command} expected {verdict}, '
+                            f'got {actual}',
+                        )
             print(package.name, expected)
 
 

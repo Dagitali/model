@@ -23,12 +23,24 @@ from .lexicon import LANGS, Lexicon, Statement, dictionary, local_name
 from .semantics import canonical, check_proposal, parse_sentence, read, say
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
+    from ..language.records import Module
     from ..logic.horn import Program
 
-# SECTION: CONSTANTS
+# SECTION: PROTECTED CONSTANTS
 
 
+_SEMANTIC_TEMPLATES = {
+    'en': (
+        'Bea might be a teacher.',
+        'Every student except Bea is a teacher.',
+        'A occurs before B.',
+    ),
+    'es': (
+        'Bea podría ser un docente.',
+        'Cada estudiante excepto Bea es un docente.',
+        'A ocurre antes de B.',
+    ),
+}
 _TEMPLATES = {
     'en': (
         'Every square is a rectangle.',
@@ -45,24 +57,12 @@ _TEMPLATES = {
         'Ningún cuadrado es un círculo.',
     ),
 }
-_SEMANTIC_TEMPLATES = {
-    'en': (
-        'Bea might be a teacher.',
-        'Every student except Bea is a teacher.',
-        'A occurs before B.',
-    ),
-    'es': (
-        'Bea podría ser un docente.',
-        'Cada estudiante excepto Bea es un docente.',
-        'A ocurre antes de B.',
-    ),
-}
 
 
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: PROTECTED TYPED DICTIONARIES
 
 
 class _Proposal(TypedDict):
@@ -79,125 +79,115 @@ class _Proposal(TypedDict):
 # SECTION: FUNCTIONS
 
 
-def is_sentence_line(
-    value: object,
-) -> TypeGuard[str]:
+def adapter(
+    path: Path,
+) -> Callable[[dict[str, object]], object]:
     """
-    Check that an adapter field contains text without line breaks.
+    Prepare an external translation adapter for JSON requests.
 
     Parameters
     ----------
-    value : object
-        Untrusted field from a proposal or review.
+    path : Path
+        Local adapter executable or script.
 
     Returns
     -------
-    bool
-        Whether the field is one nonblank line with no terminator.
-    """
-    return (
-        isinstance(value, str) and bool(value.strip()) and value.splitlines() == [value]
-    )
-
-
-def statements(
-    text: str,
-    lex: Lexicon,
-) -> list[Statement]:
-    """
-    Parse controlled sentences into a stable statement order.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-    lex : Lexicon
-        Vocabulary for the selected language.
-
-    Returns
-    -------
-    list
-        Statements in canonical order.
+    callable
+        Function accepting one structured request.
 
     Raises
     ------
     ValueError
-        If a sentence has no valid interpretation.
+        If the path does not identify a trusted adapter.
     """
-    result = set()
-    for i, line in enumerate(text.splitlines(), 1):
-        if not line.strip():
-            continue
+    import subprocess
+    import sys
+
+    target = Path(path).resolve(strict=True)
+    if not target.is_file():
+        raise ValueError('expected a trusted adapter file')
+
+    def send(
+        payload: dict[str, object],
+    ) -> object:
+        """
+        Send one JSON request and decode the adapter response.
+
+        Parameters
+        ----------
+        payload : dict
+            Structured request or proof data.
+
+        Returns
+        -------
+        object
+            Decoded JSON reply for validation by the caller.
+
+        Raises
+        ------
+        ValueError
+            If the adapter times out or returns an invalid response.
+        """
+        cmd = [str(target)]
+        if target.suffix == '.py':
+            cmd.insert(0, sys.executable)
         try:
-            result.add(lex.sentence(line))
-        except ValueError as exc:
-            raise ValueError(f'line {i}: {exc}') from None
-    if not result:
-        raise ValueError('no sentences')
-    return sorted(result)
+            proc = subprocess.run(
+                cmd,
+                input=json.dumps(payload, ensure_ascii=False),
+                capture_output=True,
+                encoding='utf-8',
+                timeout=60,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            raise ValueError('adapter timed out') from None
+        if proc.returncode:
+            raise ValueError(f'adapter failed with exit code {proc.returncode}')
+        return json.loads(proc.stdout)
+
+    return send
 
 
-def validate_program(
-    program: Program,
-) -> None:
-    """
-    Check that the compiled program fits the translation fragment.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    """
-    _, facts, rules, _ = program
-    validated_closure(facts, rules)
-    Prover(facts, rules).consistent()
-
-
-def compile_text(
-    source: str,
+def compare(
+    left: str,
+    right: str,
     lang: str = 'en',
-    name: str = 'Example',
+    to: str | None = None,
     vocab: str | Path | None = None,
-    table: bool = False,
-    *,
-    semantic: bool = False,
-) -> str:
+) -> dict[str, object]:
     """
-    Compile controlled language against a vocabulary.
+    Compare normalized statement sets across languages.
 
     Parameters
     ----------
-    source : str
-        Passage to compile.
+    left : str
+        First passage.
+    right : str
+        Second passage.
     lang : str
         Language code for the input vocabulary.
-    name : str, optional
-        Identifier for the generated ontology.
+    to : str, optional
+        Language of the second passage. Defaults to lang.
     vocab : str or Path, optional
         Vocabulary file. Omit to use the bundled vocabulary.
-    table : bool, optional
-        Prefer a tabular representation.
-    semantic : bool, optional
-        Enable discourse resolution and semantic templates.
 
     Returns
     -------
-    str
-        Checked MODEL source.
+    dict[str, object]
+        Equivalence flag and statements unique to either side.
 
     Raises
     ------
     ValueError
-        If parsing or vocabulary lookup fails.
+        If either passage cannot be normalized.
     """
-    ontology, _ = compile_passage(
-        source,
-        dictionary(vocab, lang),
-        name,
-        table,
-        semantic=semantic,
-    )
-    return ontology
+    lex = dictionary(vocab, lang)
+    _, first = compile_passage(left, lex, semantic=True)
+    other = Lexicon(lex.module, to) if to and to != lang else lex
+    _, second = compile_passage(right, other, semantic=True)
+    a, b = set(first), set(second)
+    return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
 
 
 def compile_passage(
@@ -342,6 +332,105 @@ def compile_passage(
 
         raise SourceError('<generated>', formatted, str(exc)) from None
     return formatted, items
+
+
+def compile_text(
+    source: str,
+    lang: str = 'en',
+    name: str = 'Example',
+    vocab: str | Path | None = None,
+    table: bool = False,
+    *,
+    semantic: bool = False,
+) -> str:
+    """
+    Compile controlled language against a vocabulary.
+
+    Parameters
+    ----------
+    source : str
+        Passage to compile.
+    lang : str
+        Language code for the input vocabulary.
+    name : str, optional
+        Identifier for the generated ontology.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+    table : bool, optional
+        Prefer a tabular representation.
+    semantic : bool, optional
+        Enable discourse resolution and semantic templates.
+
+    Returns
+    -------
+    str
+        Checked MODEL source.
+
+    Raises
+    ------
+    ValueError
+        If parsing or vocabulary lookup fails.
+    """
+    ontology, _ = compile_passage(
+        source,
+        dictionary(vocab, lang),
+        name,
+        table,
+        semantic=semantic,
+    )
+    return ontology
+
+
+def is_sentence_line(
+    value: object,
+) -> TypeGuard[str]:
+    """
+    Check that an adapter field contains text without line breaks.
+
+    Parameters
+    ----------
+    value : object
+        Untrusted field from a proposal or review.
+
+    Returns
+    -------
+    bool
+        Whether the field is one nonblank line with no terminator.
+    """
+    return (
+        isinstance(value, str) and bool(value.strip()) and value.splitlines() == [value]
+    )
+
+
+def normalize(
+    source: str,
+    lang: str = 'en',
+    vocab: str | Path | None = None,
+) -> list[list[str]]:
+    """
+    Resolve discourse and validate a controlled passage.
+
+    Parameters
+    ----------
+    source : str
+        Text to normalize.
+    lang : str
+        Language code for the input vocabulary.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    list[list[str]]
+        Normalized statement tokens.
+
+    Raises
+    ------
+    ValueError
+        If discourse or vocabulary resolution fails.
+    """
+    _, items = compile_passage(source, dictionary(vocab, lang), semantic=True)
+    return [list(t) for t in items]
 
 
 def recover(
@@ -556,51 +645,108 @@ def render_text(
     return '\n'.join(lines)
 
 
-def translate(
-    source: str,
-    lang: str,
-    to: str,
+def review(
+    src: str,
+    accept: str,
+    name: str,
     vocab: str | Path | None = None,
-    *,
-    semantic: bool = False,
 ) -> str:
     """
-    Translate through MODEL and verify recovery of meaning.
+    Compile explicitly accepted proposal numbers.
 
     Parameters
     ----------
-    source : str
-        Controlled passage.
-    lang : str
-        Language code for the input vocabulary.
-    to : str
-        Target language code.
+    src : str
+        JSON proposal document.
+    accept : str
+        Comma-separated one-based numbers.
+    name : str
+        Ontology identifier.
     vocab : str or Path, optional
         Vocabulary file. Omit to use the bundled vocabulary.
-    semantic : bool, optional
-        Enable discourse resolution and semantic templates.
 
     Returns
     -------
     str
-        Checked target-language passage.
+        Checked MODEL source for the selected sentences.
 
     Raises
     ------
     ValueError
-        If the translation changes the represented statements.
+        If the proposal document or selection is invalid.
     """
+    doc = json.loads(src)
+    if (
+        not isinstance(doc, dict)
+        or doc.get('status') != 'review_required'
+        or doc.get('language') not in LANGS
+        or not isinstance(doc.get('items'), list)
+    ):
+        raise ValueError('expected a review_required proposal')
+    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
+        raise ValueError('select proposal numbers with --accept 1,2')
+    picks = list(map(int, accept.split(',')))
+    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
+        raise ValueError('invalid selection')
+    lang = doc['language']
     lex = dictionary(vocab, lang)
-    ontology, original = compile_passage(source, lex, semantic=semantic)
-    result = render_text(ontology, to)
-    target = Lexicon(lex.module, to)
-    if semantic:
-        _, translated = compile_passage(result, target, semantic=True)
-    else:
-        translated = statements(result, target)
-    if original != translated:
-        raise ValueError('target wording changes meaning')
-    return result
+    selected = []
+    for line, n in enumerate(sorted(picks), 1):
+        row = doc['items'][n - 1]
+        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
+            raise ValueError('invalid review row')
+        original, proposal = row['original'], row.get('proposal')
+        if not isinstance(proposal, str):
+            raise ValueError('invalid review row')
+        if not is_sentence_line(proposal):
+            raise ValueError('proposal meaning changed')
+        parsed = parse_sentence(proposal, lex)
+        if list(parsed) != row.get('normalized'):
+            raise ValueError('proposal meaning changed')
+        try:
+            check_proposal(clean(original), proposal, parsed, lex)
+        except ValueError as exc:
+            raise ValueError(f'line {line}: {exc}') from None
+        selected.append(proposal)
+    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
+    return ontology
+
+
+def statements(
+    text: str,
+    lex: Lexicon,
+) -> list[Statement]:
+    """
+    Parse controlled sentences into a stable statement order.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+
+    Returns
+    -------
+    list
+        Statements in canonical order.
+
+    Raises
+    ------
+    ValueError
+        If a sentence has no valid interpretation.
+    """
+    result = set()
+    for i, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            result.add(lex.sentence(line))
+        except ValueError as exc:
+            raise ValueError(f'line {i}: {exc}') from None
+    if not result:
+        raise ValueError('no sentences')
+    return sorted(result)
 
 
 def suggest(
@@ -686,213 +832,67 @@ def suggest(
     return {'status': 'review_required', 'language': lang, 'items': rows}
 
 
-def adapter(
-    path: Path,
-) -> Callable[[dict[str, object]], object]:
-    """
-    Prepare an external translation adapter for JSON requests.
-
-    Parameters
-    ----------
-    path : Path
-        Local adapter executable or script.
-
-    Returns
-    -------
-    callable
-        Function accepting one structured request.
-
-    Raises
-    ------
-    ValueError
-        If the path does not identify a trusted adapter.
-    """
-    import subprocess
-    import sys
-
-    target = Path(path).resolve(strict=True)
-    if not target.is_file():
-        raise ValueError('expected a trusted adapter file')
-
-    def send(
-        payload: dict[str, object],
-    ) -> object:
-        """
-        Send one JSON request and decode the adapter response.
-
-        Parameters
-        ----------
-        payload : dict
-            Structured request or proof data.
-
-        Returns
-        -------
-        object
-            Decoded JSON reply for validation by the caller.
-
-        Raises
-        ------
-        ValueError
-            If the adapter times out or returns an invalid response.
-        """
-        cmd = [str(target)]
-        if target.suffix == '.py':
-            cmd.insert(0, sys.executable)
-        try:
-            proc = subprocess.run(
-                cmd,
-                input=json.dumps(payload, ensure_ascii=False),
-                capture_output=True,
-                encoding='utf-8',
-                timeout=60,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            raise ValueError('adapter timed out') from None
-        if proc.returncode:
-            raise ValueError(f'adapter failed with exit code {proc.returncode}')
-        return json.loads(proc.stdout)
-
-    return send
-
-
-def normalize(
+def translate(
     source: str,
-    lang: str = 'en',
+    lang: str,
+    to: str,
     vocab: str | Path | None = None,
-) -> list[list[str]]:
+    *,
+    semantic: bool = False,
+) -> str:
     """
-    Resolve discourse and validate a controlled passage.
+    Translate through MODEL and verify recovery of meaning.
 
     Parameters
     ----------
     source : str
-        Text to normalize.
+        Controlled passage.
     lang : str
         Language code for the input vocabulary.
+    to : str
+        Target language code.
     vocab : str or Path, optional
         Vocabulary file. Omit to use the bundled vocabulary.
-
-    Returns
-    -------
-    list[list[str]]
-        Normalized statement tokens.
-
-    Raises
-    ------
-    ValueError
-        If discourse or vocabulary resolution fails.
-    """
-    _, items = compile_passage(source, dictionary(vocab, lang), semantic=True)
-    return [list(t) for t in items]
-
-
-def compare(
-    left: str,
-    right: str,
-    lang: str = 'en',
-    to: str | None = None,
-    vocab: str | Path | None = None,
-) -> dict[str, object]:
-    """
-    Compare normalized statement sets across languages.
-
-    Parameters
-    ----------
-    left : str
-        First passage.
-    right : str
-        Second passage.
-    lang : str
-        Language code for the input vocabulary.
-    to : str, optional
-        Language of the second passage. Defaults to lang.
-    vocab : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
-
-    Returns
-    -------
-    dict[str, object]
-        Equivalence flag and statements unique to either side.
-
-    Raises
-    ------
-    ValueError
-        If either passage cannot be normalized.
-    """
-    lex = dictionary(vocab, lang)
-    _, first = compile_passage(left, lex, semantic=True)
-    other = Lexicon(lex.module, to) if to and to != lang else lex
-    _, second = compile_passage(right, other, semantic=True)
-    a, b = set(first), set(second)
-    return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
-
-
-def review(
-    src: str,
-    accept: str,
-    name: str,
-    vocab: str | Path | None = None,
-) -> str:
-    """
-    Compile explicitly accepted proposal numbers.
-
-    Parameters
-    ----------
-    src : str
-        JSON proposal document.
-    accept : str
-        Comma-separated one-based numbers.
-    name : str
-        Ontology identifier.
-    vocab : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
+    semantic : bool, optional
+        Enable discourse resolution and semantic templates.
 
     Returns
     -------
     str
-        Checked MODEL source for the selected sentences.
+        Checked target-language passage.
 
     Raises
     ------
     ValueError
-        If the proposal document or selection is invalid.
+        If the translation changes the represented statements.
     """
-    doc = json.loads(src)
-    if (
-        not isinstance(doc, dict)
-        or doc.get('status') != 'review_required'
-        or doc.get('language') not in LANGS
-        or not isinstance(doc.get('items'), list)
-    ):
-        raise ValueError('expected a review_required proposal')
-    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
-        raise ValueError('select proposal numbers with --accept 1,2')
-    picks = list(map(int, accept.split(',')))
-    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
-        raise ValueError('invalid selection')
-    lang = doc['language']
     lex = dictionary(vocab, lang)
-    selected = []
-    for line, n in enumerate(sorted(picks), 1):
-        row = doc['items'][n - 1]
-        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
-            raise ValueError('invalid review row')
-        original, proposal = row['original'], row.get('proposal')
-        if not isinstance(proposal, str):
-            raise ValueError('invalid review row')
-        if not is_sentence_line(proposal):
-            raise ValueError('proposal meaning changed')
-        parsed = parse_sentence(proposal, lex)
-        if list(parsed) != row.get('normalized'):
-            raise ValueError('proposal meaning changed')
-        try:
-            check_proposal(clean(original), proposal, parsed, lex)
-        except ValueError as exc:
-            raise ValueError(f'line {line}: {exc}') from None
-        selected.append(proposal)
-    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
-    return ontology
+    ontology, original = compile_passage(source, lex, semantic=semantic)
+    result = render_text(ontology, to)
+    target = Lexicon(lex.module, to)
+    if semantic:
+        _, translated = compile_passage(result, target, semantic=True)
+    else:
+        translated = statements(result, target)
+    if original != translated:
+        raise ValueError('target wording changes meaning')
+    return result
+
+
+def validate_program(
+    program: Program,
+) -> None:
+    """
+    Check that the compiled program fits the translation fragment.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    """
+    _, facts, rules, _ = program
+    validated_closure(facts, rules)
+    Prover(facts, rules).consistent()
 
 
 # !SECTION

@@ -38,205 +38,6 @@ else:
 # SECTION: FUNCTIONS
 
 
-def read_version(
-    root: Path,
-) -> str:
-    """
-    Read the static version and normalize release candidates.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root.
-
-    Returns
-    -------
-    str
-        Version used in public release notes.
-
-    Raises
-    ------
-    ValueError
-        If the project version is missing.
-    """
-    return public_version(project_version(root))
-
-
-def records(
-    root: Path,
-    branch: str = '',
-    release_version: str | None = None,
-    *,
-    tag: str = '',
-) -> str:
-    """
-    Validate release notes, dates, roadmap, and branch identity.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root.
-    branch : str, optional
-        Source branch for GitFlow version matching.
-    release_version : str, optional
-        Additional stable or candidate version to require in the changelog.
-    tag : str, optional
-        Exact Git release tag supplied by the caller.
-
-    Returns
-    -------
-    str
-        Validated public version.
-
-    Raises
-    ------
-    ValueError
-        If records disagree or a release branch is invalid.
-    """
-    version = project_version(root)
-    current = public_version(version)
-    if not re.fullmatch(VERSION, current):
-        raise ValueError(f'pyproject.toml: invalid release version {version!r}')
-    require_version('pyproject.toml', version, current.replace('-rc.', 'rc'))
-    if tag:
-        require_version('Git tag', tag, 'v' + current)
-    verify_manifests(root, version)
-    validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
-    seen = set()
-    changelog = (root / 'CHANGELOG.md').read_text(encoding='utf8')
-    for line in visible_markdown(changelog).splitlines():
-        if not line.startswith('## [') or line == '## [Unreleased]':
-            continue
-        match = re.fullmatch(rf'## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})', line)
-        if not match or match[1] in seen:
-            raise ValueError(f'Invalid or duplicate release heading {line}')
-        date.fromisoformat(match[2])
-        version = match[1]
-        record = root / 'docs' / 'releases' / f'v{version}.md'
-        if (
-            not record.resolve().is_relative_to(root.resolve())
-            or not record.is_file()
-            or f'# MODEL v{version}'
-            not in record.read_text(encoding='utf8').splitlines()
-        ):
-            raise ValueError(f'Missing or invalid {record}')
-        seen.add(version)
-    render_records(root, current, check=True)
-    if current not in seen:
-        raise ValueError(f'Missing dated section for {current}')
-    if release_version is not None and release_version.removeprefix('v') not in seen:
-        raise ValueError(f'Missing dated section for {release_version}')
-    if branch.startswith(('release/', 'hotfix/')):
-        candidate = branch.split('/', 1)[1]
-        if branch.startswith('release/'):
-            candidate = candidate.removeprefix('prepare-')
-        if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
-            raise ValueError(
-                f'Branch {branch!r} must match stable pyproject.toml version {current}',
-            )
-    return current
-
-
-def git(
-    *args: str,
-) -> str:
-    """
-    Read a Git command result from the current checkout.
-
-    Parameters
-    ----------
-    *args : str
-        Git subcommand and arguments.
-
-    Returns
-    -------
-    str
-        Standard output without surrounding whitespace.
-
-    Raises
-    ------
-    subprocess.CalledProcessError
-        If Git exits unsuccessfully.
-    """
-    return subprocess.check_output(['git', *args], text=True).strip()
-
-
-def select(
-    ref: str,
-    sha: str,
-    requested: str = '',
-    *,
-    event: str = 'push',
-) -> tuple[str, str]:
-    """
-    Resolve the permitted delivery route for a GitHub event.
-
-    Parameters
-    ----------
-    ref : str
-        Fully qualified event reference.
-    sha : str
-        Checked out event commit.
-    requested : str, optional
-        Annotated tag requested by a manual dispatch.
-    event : str, optional
-        GitHub event name, either push or workflow_dispatch.
-
-    Returns
-    -------
-    tuple
-        Delivery mode and tag, empty when no tag is needed.
-
-    Raises
-    ------
-    ValueError
-        If the route, tag, or commit is invalid.
-    subprocess.CalledProcessError
-        If Git cannot verify release ancestry.
-    """
-    if event == 'workflow_dispatch':
-        if ref != 'refs/heads/main' or not requested:
-            raise ValueError(
-                'Manual delivery requires main and an explicit release tag',
-            )
-        tag = requested
-    elif event != 'push':
-        raise ValueError('Unsupported delivery event')
-    elif requested:
-        raise ValueError('Push events cannot supply a manual release tag')
-    elif ref == 'refs/heads/develop':
-        return 'develop', ''
-    elif ref == 'refs/heads/main':
-        tags = [
-            t
-            for t in git('tag', '--points-at', sha).splitlines()
-            if re.fullmatch('v' + STABLE, t)
-            and git('cat-file', '-t', 'refs/tags/' + t) == 'tag'
-        ]
-        if not tags:
-            return 'skip', ''
-        if len(tags) != 1:
-            raise ValueError('Expected one annotated stable tag')
-        tag = tags[0]
-    elif ref.startswith('refs/tags/'):
-        tag = ref.removeprefix('refs/tags/')
-    else:
-        raise ValueError('Use develop for development builds or main for a release')
-    if not re.fullmatch('v' + STABLE, tag):
-        raise ValueError('Expected vMAJOR.MINOR.PATCH')
-    target = 'refs/tags/' + tag
-    if (
-        git('cat-file', '-t', target) != 'tag'
-        or git('rev-parse', target + '^{commit}') != sha
-    ):
-        raise ValueError('Tag must be annotated and point at the triggering commit')
-    subprocess.run(
-        ['git', 'merge-base', '--is-ancestor', sha, 'refs/remotes/origin/main'],
-        check=True,
-    )
-    return 'release', tag
-
-
 def development_version(
     version: str,
     run: str,
@@ -272,6 +73,30 @@ def development_version(
         raise ValueError('Invalid version or workflow run identity')
     target = version.partition('-rc.')[0]
     return f'{target}.dev{run}{int(attempt):04d}'
+
+
+def git(
+    *args: str,
+) -> str:
+    """
+    Read a Git command result from the current checkout.
+
+    Parameters
+    ----------
+    *args : str
+        Git subcommand and arguments.
+
+    Returns
+    -------
+    str
+        Standard output without surrounding whitespace.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If Git exits unsuccessfully.
+    """
+    return subprocess.check_output(['git', *args], text=True).strip()
 
 
 def main() -> None:
@@ -405,6 +230,181 @@ def main() -> None:
         )
     with open(env['GITHUB_OUTPUT'], 'a', encoding='utf8') as out:
         print(f'mode={mode}\ntag={tag}\nversion={version}', file=out)
+
+
+def read_version(
+    root: Path,
+) -> str:
+    """
+    Read the static version and normalize release candidates.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+
+    Returns
+    -------
+    str
+        Version used in public release notes.
+
+    Raises
+    ------
+    ValueError
+        If the project version is missing.
+    """
+    return public_version(project_version(root))
+
+
+def records(
+    root: Path,
+    branch: str = '',
+    release_version: str | None = None,
+    *,
+    tag: str = '',
+) -> str:
+    """
+    Validate release notes, dates, roadmap, and branch identity.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+    branch : str, optional
+        Source branch for GitFlow version matching.
+    release_version : str, optional
+        Additional stable or candidate version to require in the changelog.
+    tag : str, optional
+        Exact Git release tag supplied by the caller.
+
+    Returns
+    -------
+    str
+        Validated public version.
+
+    Raises
+    ------
+    ValueError
+        If records disagree or a release branch is invalid.
+    """
+    version = project_version(root)
+    current = public_version(version)
+    if not re.fullmatch(VERSION, current):
+        raise ValueError(f'pyproject.toml: invalid release version {version!r}')
+    require_version('pyproject.toml', version, current.replace('-rc.', 'rc'))
+    if tag:
+        require_version('Git tag', tag, 'v' + current)
+    verify_manifests(root, version)
+    validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
+    seen = set()
+    changelog = (root / 'CHANGELOG.md').read_text(encoding='utf8')
+    for line in visible_markdown(changelog).splitlines():
+        if not line.startswith('## [') or line == '## [Unreleased]':
+            continue
+        match = re.fullmatch(rf'## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})', line)
+        if not match or match[1] in seen:
+            raise ValueError(f'Invalid or duplicate release heading {line}')
+        date.fromisoformat(match[2])
+        version = match[1]
+        record = root / 'docs' / 'releases' / f'v{version}.md'
+        if (
+            not record.resolve().is_relative_to(root.resolve())
+            or not record.is_file()
+            or f'# MODEL v{version}'
+            not in record.read_text(encoding='utf8').splitlines()
+        ):
+            raise ValueError(f'Missing or invalid {record}')
+        seen.add(version)
+    render_records(root, current, check=True)
+    if current not in seen:
+        raise ValueError(f'Missing dated section for {current}')
+    if release_version is not None and release_version.removeprefix('v') not in seen:
+        raise ValueError(f'Missing dated section for {release_version}')
+    if branch.startswith(('release/', 'hotfix/')):
+        candidate = branch.split('/', 1)[1]
+        if branch.startswith('release/'):
+            candidate = candidate.removeprefix('prepare-')
+        if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
+            raise ValueError(
+                f'Branch {branch!r} must match stable pyproject.toml version {current}',
+            )
+    return current
+
+
+def select(
+    ref: str,
+    sha: str,
+    requested: str = '',
+    *,
+    event: str = 'push',
+) -> tuple[str, str]:
+    """
+    Resolve the permitted delivery route for a GitHub event.
+
+    Parameters
+    ----------
+    ref : str
+        Fully qualified event reference.
+    sha : str
+        Checked out event commit.
+    requested : str, optional
+        Annotated tag requested by a manual dispatch.
+    event : str, optional
+        GitHub event name, either push or workflow_dispatch.
+
+    Returns
+    -------
+    tuple
+        Delivery mode and tag, empty when no tag is needed.
+
+    Raises
+    ------
+    ValueError
+        If the route, tag, or commit is invalid.
+    subprocess.CalledProcessError
+        If Git cannot verify release ancestry.
+    """
+    if event == 'workflow_dispatch':
+        if ref != 'refs/heads/main' or not requested:
+            raise ValueError(
+                'Manual delivery requires main and an explicit release tag',
+            )
+        tag = requested
+    elif event != 'push':
+        raise ValueError('Unsupported delivery event')
+    elif requested:
+        raise ValueError('Push events cannot supply a manual release tag')
+    elif ref == 'refs/heads/develop':
+        return 'develop', ''
+    elif ref == 'refs/heads/main':
+        tags = [
+            t
+            for t in git('tag', '--points-at', sha).splitlines()
+            if re.fullmatch('v' + STABLE, t)
+            and git('cat-file', '-t', 'refs/tags/' + t) == 'tag'
+        ]
+        if not tags:
+            return 'skip', ''
+        if len(tags) != 1:
+            raise ValueError('Expected one annotated stable tag')
+        tag = tags[0]
+    elif ref.startswith('refs/tags/'):
+        tag = ref.removeprefix('refs/tags/')
+    else:
+        raise ValueError('Use develop for development builds or main for a release')
+    if not re.fullmatch('v' + STABLE, tag):
+        raise ValueError('Expected vMAJOR.MINOR.PATCH')
+    target = 'refs/tags/' + tag
+    if (
+        git('cat-file', '-t', target) != 'tag'
+        or git('rev-parse', target + '^{commit}') != sha
+    ):
+        raise ValueError('Tag must be annotated and point at the triggering commit')
+    subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', sha, 'refs/remotes/origin/main'],
+        check=True,
+    )
+    return 'release', tag
 
 
 # !SECTION

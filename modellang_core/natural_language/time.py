@@ -23,8 +23,8 @@ from ..logic.temporal import END, day, iso
 # SECTION: CONSTANTS
 
 
-DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
 ART = r'(?:(?:a|an) )?'
+DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
 
 
 # !SECTION

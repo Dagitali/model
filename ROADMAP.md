@@ -62,6 +62,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.5.2 | Moved eleven guides into topic folders and retired five forwarding pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45 guides. | [MODEL v0.5.2] |
 | 0.6.0 | Extended independent proof replay to selected natural deduction, resolution, equality, and finite set rules.  Defined reasoning profiles and documented four experimental logic fragments. | [MODEL v0.6.0] |
 | 0.6.1 | Reorganized language and domain services, discovery, and proof verification while preserving public Python exports, CLI commands, and both certificate formats. | [MODEL v0.6.1] |
+| 0.6.2 | Separated parsing, reasoning, and command dispatch while preserving SDK v1 responses, CLI exit codes, and proof evidence. | [MODEL v0.6.2] |
 
 ### Capability Guide
 
@@ -150,7 +151,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Fuzzy logic]: docs/logic/fuzzy.md
 [Modal logic]: docs/logic/modal.md
 [Proof certificates]: docs/logic/proofs.md
-[Unified reasoning]: docs/logic/reasoning.md
 [Search]: docs/logic/search.md
 [Category theory]: docs/math/category.md
 [Causal inference]: docs/math/causal.md
@@ -158,6 +158,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Information theory]: docs/math/information.md
 [Probability]: docs/math/probability.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
+[Unified reasoning]: docs/reasoning/README.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Initial release]: docs/releases/v0.0.0.md
@@ -180,6 +181,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
 [MODEL v0.6.0]: docs/releases/v0.6.0.md
 [MODEL v0.6.1]: docs/releases/v0.6.1.md
+[MODEL v0.6.2]: docs/releases/v0.6.2.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

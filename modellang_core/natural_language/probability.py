@@ -25,8 +25,6 @@ from ..numeric_syntax import NUMBER, number
 
 
 EVENT = rf'{ID}(?:\({ID}\))?'
-WEATHER = {'rain': 'Raining', 'snow': 'Snowing', 'cloudy': 'Cloudy'}
-WEATHER_TERMS = {event: word for word, event in WEATHER.items()}
 MODES = {
     'is': '{}',
     'must be': '□{}',
@@ -35,6 +33,8 @@ MODES = {
     'is not known to be': 'not_known({})',
     'is not': '¬{}',
 }
+WEATHER = {'rain': 'Raining', 'snow': 'Snowing', 'cloudy': 'Cloudy'}
+WEATHER_TERMS = {event: word for word, event in WEATHER.items()}
 
 
 # !SECTION

@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from modellang_core.cli import main, run
+from modellang_core.cli import main
+from modellang_core.execution import run
 
 # SECTION: FUNCTIONS
 

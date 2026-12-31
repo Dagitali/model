@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     import sympy as sp
     import z3
 
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: PROTECTED CLASSES
 

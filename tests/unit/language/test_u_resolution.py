@@ -15,7 +15,8 @@ import pytest
 
 from modellang_core import v1
 from modellang_core.editor.document import overlay
-from modellang_core.language.resolution import read_buffer, split
+from modellang_core.language.loading import load
+from modellang_core.language.resolution import link_modules, read_buffer, split
 from modellang_core.language.syntax import Node, dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
@@ -108,6 +109,26 @@ class TestModule:
         formatted = serialize(original)
         assert formatted.splitlines()[1] == header
         assert dump_ir(parse(formatted)) == dump_ir(original)
+
+    def test_loaded_graph(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Link a dependency from memory after its file changes.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary project directory.
+        """
+        library = tmp_path / 'lib.model'
+        library.write_text('ontology: Lib\nversion: 1\nclasses:\n  - Tile\n')
+        source = HEADER + 'imports:\n  lib: lib.model\ninstances:\n  T: lib.Tile\n'
+        loaded = load(source, (tmp_path / 'entry.model').resolve())
+        library.write_text('invalid')
+        _, facts, _, _ = link_modules(*loaded)
+        assert ('isa', 'Test.T', 'Lib.Tile') in facts
 
     def test_split_preserves_source(self: Self) -> None:
         """Keep original line breaks when formatting an unlinked module."""

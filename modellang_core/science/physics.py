@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Self
 
 from ..commands import run_report
-from ..language.syntax import Node
+from ..language.source import Node
 from .si import BASE, ZERO, parse_unit
 
 # SECTION: DATA CLASSES

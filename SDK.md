@@ -231,7 +231,7 @@ RDF workflows.
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
 [typed Python API]: docs/api/README.md
 [graph exchange]: docs/interop/README.md
-[Unified reasoning]: docs/logic/reasoning.md
+[Unified reasoning]: docs/reasoning/README.md
 [release archive]: docs/releases/README.md
 [example file]: examples/negation.model
 [GitHub release]: https://github.com/Dagitali/model/releases

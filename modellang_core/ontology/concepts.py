@@ -10,12 +10,13 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from ..language.syntax import Facts, Node, fields
+from ..language.records import Facts
+from ..language.source import Node, fields
 from ..lexical import ID, NATURAL, REF
 from ..logic.horn import Atom, Proof, Rule, trace
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
+    from ..language.records import Module
 
 # SECTION: CONSTANTS
 
@@ -276,7 +277,7 @@ def signatures(
     ValueError
         If a declaration duplicates or conflicts with another signature.
     """
-    from ..language.declarations import Signature
+    from ..language.records import Signature
 
     local = module.program[1]
     assert isinstance(local, Facts)

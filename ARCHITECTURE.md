@@ -46,11 +46,12 @@ flowchart LR
 
 | Boundary | Responsibility | Start reading |
 | --- | --- | --- |
-| Input | Read source positions and compile native syntax | [token patterns], [source syntax], [syntax], [diagnostics] |
+| Input | Read source positions and compile native syntax | [token patterns], [source syntax], [syntax], [native compiler], [diagnostics] |
+| Program data | Store parsed facts, declarations, and domain outputs | [program records], [domain results], [serialization] |
 | Module parsing | Separate native source from extension blocks | [module syntax] |
 | Standard dictionaries | Index bundled declarations and source lines without loading premises | [standard library] |
-| Declarations | Bind symbols, signatures, and localized labels | [declarations], [vocabulary] |
-| Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
+| Declarations | Bind symbols, signatures, and localized labels | [declarations], [signatures], [labels], [vocabulary] |
+| Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain registration], [domain implementations] |
 | Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Discovery | Generate candidates, measure support, and check each goal against the original premises | [discovery services] |
@@ -59,7 +60,7 @@ flowchart LR
 | Document processing | Extract and review statements and trace citations to original passages | [document services] |
 | Analogy | Rank mappings, verify obligations, and replay selected claims against the target alone | [analogy services] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
-| Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
+| Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [constraints], [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
 | Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [proof search], [solver helpers], [strategies] |
 | Propositional logic | Enumerate assignments, compare formulas, and explain arguments | [truth tables], [arguments] |
@@ -165,7 +166,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core
 [analogy services]: modellang_core/analogy
-[CLI]: modellang_core/cli.py
+[CLI]: modellang_core/cli/main.py
 [client requests]: modellang_core/client_requests.py
 [diagnostics]: modellang_core/diagnostics.py
 [discovery services]: modellang_core/discovery
@@ -175,7 +176,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [editor]: modellang_core/editor/document.py
 [server]: modellang_core/editor/server.py
 [workbench]: modellang_core/editor/workbench.py
-[evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [proof sessions]: modellang_core/interactive/construct.py
 [discourse]: modellang_core/interactive/discourse.py
@@ -183,10 +183,17 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [shell help]: modellang_core/interactive/repl_help.py
 [interoperability services]: modellang_core/interop
 [kernel]: modellang_core/kernel.py
+[constraints]: modellang_core/language/constraints.py
 [declarations]: modellang_core/language/declarations.py
+[domain registration]: modellang_core/language/domains.py
 [module loading]: modellang_core/language/loading.py
 [module syntax]: modellang_core/language/module_syntax.py
+[native compiler]: modellang_core/language/native.py
+[program records]: modellang_core/language/records.py
 [modules]: modellang_core/language/resolution.py
+[domain results]: modellang_core/language/results.py
+[serialization]: modellang_core/language/serialization.py
+[signatures]: modellang_core/language/signatures.py
 [source syntax]: modellang_core/language/source.py
 [syntax]: modellang_core/language/syntax.py
 [validation]: modellang_core/language/validation.py
@@ -201,13 +208,15 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [lexicon]: modellang_core/natural_language/lexicon.py
 [passages]: modellang_core/natural_language/passages.py
 [translation]: modellang_core/natural_language/translation.py
+[labels]: modellang_core/ontology/labels.py
 [standard library]: modellang_core/ontology/standard_library.py
 [vocabulary]: modellang_core/ontology/vocabulary.py
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
-[reasoning]: modellang_core/reasoning.py
+[evidence]: modellang_core/reasoning/evidence.py
+[reasoning]: modellang_core/reasoning/execution.py
+[routing]: modellang_core/reasoning/routing.py
 [atom rendering]: modellang_core/rendering.py
-[routing]: modellang_core/routing.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
 [certificates]: modellang_core/verification/certificates.py

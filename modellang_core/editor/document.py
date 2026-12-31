@@ -16,7 +16,7 @@ from typing import Any, Self
 from ..diagnostics import error, lint
 from ..execution import report
 from ..language.loading import BUFFERS
-from ..language.syntax import document_level
+from ..language.source import document_level
 from ..language.validation import Prepared, prepare
 from ..lexical import ID
 from ..ontology import STD

@@ -9,9 +9,10 @@ from pathlib import Path
 
 from ..logic.horn import Atom, Index, Program, Proof, Rule, close, verify
 from ..logic.proofs.prover import Prover
-from .resolution import validate
+from .constraints import validate
+from .records import Facts
 from .source import normalize_newlines
-from .syntax import Facts, parse
+from .syntax import parse
 
 # SECTION: DATA CLASSES
 

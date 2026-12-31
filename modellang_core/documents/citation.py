@@ -12,7 +12,7 @@ from collections import defaultdict
 from typing import Any, TypedDict
 
 from ..kernel import require
-from ..language.syntax import tree
+from ..language.source import tree
 from ..lexical import ID
 
 # SECTION: PROTECTED CLASSES

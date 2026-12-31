@@ -30,6 +30,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 
 # Required repository-relative paths shared with the guide index check.
+CYCLE_BASELINE = 'tests/meta/repository/runtime_cycles.json'
 ROOT_DOCUMENTS = (
     'AGENTS.md',
     'ARCHITECTURE.md',
@@ -52,6 +53,7 @@ GUIDES = (
     'docs/analogy/README.md',
     'docs/api/README.md',
     'docs/api/benchmarks.md',
+    'docs/cli/README.md',
     'docs/discovery/README.md',
     'docs/discovery/learning.md',
     'docs/distribution/README.md',
@@ -85,6 +87,7 @@ GUIDES = (
     'docs/natural-language/advanced.md',
     'docs/natural-language/semantics.md',
     'docs/ontology/concepts.md',
+    'docs/reasoning/README.md',
     'docs/science/README.md',
     'docs/science/astronomy.md',
     'docs/science/biology.md',
@@ -346,6 +349,7 @@ def verify_payload(
             *sorted(paths | fixtures),
             *ROOT_DOCUMENTS,
             'docs/README.md',
+            CYCLE_BASELINE,
             *GUIDES,
             '.editorconfig',
             '.gitattributes',

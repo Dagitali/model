@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.6.1"
+version = "0.6.2"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -162,7 +162,6 @@ files = [
   "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
-  "modellang_core/evidence.py",
   "modellang_core/execution.py",
   "modellang_core/kernel.py",
   "modellang_core/language/__init__.py",
@@ -182,13 +181,17 @@ files = [
   "modellang_core/math/expressions/structures.py",
   "modellang_core/math/expressions/validation.py",
   "modellang_core/natural_language/__init__.py",
+  "modellang_core/natural_language/conversation.py",
   "modellang_core/natural_language/lexicon.py",
   "modellang_core/natural_language/semantics.py",
   "modellang_core/natural_language/translation.py",
   "modellang_core/protocol.py",
-  "modellang_core/reasoning.py",
+  "modellang_core/reasoning/__init__.py",
+  "modellang_core/reasoning/answers.py",
+  "modellang_core/reasoning/evidence.py",
+  "modellang_core/reasoning/execution.py",
+  "modellang_core/reasoning/routing.py",
   "modellang_core/rendering.py",
-  "modellang_core/routing.py",
   "modellang_core/storage/__init__.py",
   "modellang_core/storage/benchmark.py",
   "modellang_core/storage/database.py",
@@ -356,7 +359,6 @@ include = [
   "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
-  "modellang_core/evidence.py",
   "modellang_core/execution.py",
   "modellang_core/kernel.py",
   "modellang_core/language/__init__.py",
@@ -376,13 +378,17 @@ include = [
   "modellang_core/math/expressions/structures.py",
   "modellang_core/math/expressions/validation.py",
   "modellang_core/natural_language/__init__.py",
+  "modellang_core/natural_language/conversation.py",
   "modellang_core/natural_language/lexicon.py",
   "modellang_core/natural_language/semantics.py",
   "modellang_core/natural_language/translation.py",
   "modellang_core/protocol.py",
-  "modellang_core/reasoning.py",
+  "modellang_core/reasoning/__init__.py",
+  "modellang_core/reasoning/answers.py",
+  "modellang_core/reasoning/evidence.py",
+  "modellang_core/reasoning/execution.py",
+  "modellang_core/reasoning/routing.py",
   "modellang_core/rendering.py",
-  "modellang_core/routing.py",
   "modellang_core/storage/__init__.py",
   "modellang_core/storage/benchmark.py",
   "modellang_core/storage/database.py",
@@ -546,6 +552,7 @@ source-include = [
 
   # Testing
   "tests/**/*.py",
+  "tests/meta/repository/runtime_cycles.json",
   "tests/README.md",
 
   # Development and release tooling
