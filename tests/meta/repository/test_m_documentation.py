@@ -30,7 +30,7 @@ from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
-from tools.verify_distributions import GUIDES
+from tools.verify_distributions import GUIDES, ROOT_DOCUMENTS
 
 from . import ROOT
 
@@ -571,6 +571,18 @@ class TestDocumentation(SubtestSuite):
     def test_release_indexes(self: Self) -> None:
         """Check staged Markdown indexes against their dated release notes."""
         render_records(ROOT, read_version(ROOT), check=True)
+
+    @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_root_documents(self: Self) -> None:
+        """Match root documents to the guide index and source archive."""
+        tracked = sorted(p.name for p in tracked_markdown() if p.parent == Path('.'))
+        assert tracked == sorted(ROOT_DOCUMENTS)
+        index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
+        linked = re.findall(r'^\[.+?\]: \.\./([^/\s]+\.md)(?:#\S+)?$', index, re.M)
+        assert sorted(set(linked)) == tracked
 
     def test_root_module_inventory(self: Self) -> None:
         """Account for each shared module once in the architecture map."""
