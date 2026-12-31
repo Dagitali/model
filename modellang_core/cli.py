@@ -84,16 +84,16 @@ FILE_HELP = {
 }
 HELP_TOPICS = {
     'lsp': 'usage: model lsp\nStart the MODEL language server on standard input and output.',
-    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for a portable signed Horn proof.',
+    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for signed Horn proofs or supported formula deductions.',
     'run': "usage: model run FILE\nExecute the ontology's queries, evaluations, and proofs.",
     'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
     'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
     'verify': (
         'usage: model verify PROOF [--against SOURCE]\n'
         '       model verify LOCK --against SOURCE\n'
-        'Replay a signed Horn certificate or compare a module lock with its source.\n'
+        'Replay a Horn or deduction certificate or compare a module lock with its source.\n'
         'For proofs, --against requires the regenerated payload, including the proof steps.\n'
-        'Use model construct SOURCE --check PROOF to check an alternative derivation.'
+        'Use model construct SOURCE --check PROOF to check an alternative Horn derivation.'
     ),
     'explain': (
         'usage: model explain FILE [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
