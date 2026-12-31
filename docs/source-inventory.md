@@ -77,7 +77,7 @@ checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
-| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
+| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [vocabularies.py] for signatures and shapes and [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py][reasoning.routing.py] selects engines, [execution.py][reasoning.execution.py] invokes them, and [evidence.py][reasoning.evidence.py] formats results. |
 | Verify evidence | [verification.py][cli.verification.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles proofs from [horn.py][verification.horn.py] or [deduction.py][verification.deduction.py] and calls the [Proof kernel] before [serialization.py][verification.serialization.py] writes an artifact. |
 
@@ -101,7 +101,7 @@ math and logic together, run
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
-| [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
+| [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py], [vocabularies.py] |
 | [`modellang_core.language`][language package] | [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
@@ -235,6 +235,7 @@ built archives and test installed clients separately.
 [graphview.py]: ../modellang_core/interop/graphview.py
 [lean.py]: ../modellang_core/interop/lean.py
 [toon.py]: ../modellang_core/interop/toon.py
+[vocabularies.py]: ../modellang_core/interop/vocabularies.py
 [Proof kernel]: ../modellang_core/kernel.py
 [language package]: ../modellang_core/language/__init__.py
 [constraints.py]: ../modellang_core/language/constraints.py

@@ -210,6 +210,7 @@ def html(
     labels: dict[RDFNode, str] = {
         RDF.type: 'is a',
         RDFS.subClassOf: 'subclass of',
+        OWL.disjointWith: 'disjoint with',
         OWL.equivalentClass: 'equivalent',
         OWL.equivalentProperty: 'equivalent',
         RDFS.domain: 'domain',

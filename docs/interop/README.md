@@ -19,6 +19,7 @@ exchange.
 - [Identity and Alignment](#identity-and-alignment)
 - [Evidence](#evidence)
 - [Exchange Profile](#exchange-profile)
+  - [Vocabulary Mappings and Losses](#vocabulary-mappings-and-losses)
   - [TOON Layout](#toon-layout)
   - [Semantic Comparison](#semantic-comparison)
   - [Format References](#format-references)
@@ -106,7 +107,7 @@ uv run model export examples/interop/geometry.model --format toon | uv run model
 | ttl, turtle | RDF in Turtle |
 | rdf, xml, owl | RDF/XML with OWL vocabulary. OWL/XML and Manchester syntax are outside this profile. |
 | nt | N-Triples |
-| jsonld, json-ld | JSON-LD, single graph. Use the expanded array form for exchange. Remote contexts, imports, and explicit graph containers are disabled. |
+| jsonld, json-ld | JSON-LD, one graph with expanded terms or an inline context. |
 | toon | MODEL's two-table TOON encoding below |
 
 | MODEL | Graph representation |
@@ -121,14 +122,13 @@ uv run model export examples/interop/geometry.model --format toon | uv run model
 | Evidence | rdf:Statement with prov:wasDerivedFrom, optional dcterms:bibliographicCitation, and mdl:confidence |
 | Source names, validation bounds | mdl:identifier, mdl:minimum, mdl:maximum in urn:model:metadata: |
 
-Snapshot cardinalities are MODEL validation metadata.  Other RDF tools may ignore them.  MODEL uses
-its own typed semantics after import.  Use absolute named resources, explicit property signatures,
-and a single ontology.  Import recognizes basic RDFS class edges and labels.  RDFS and SKOS labels
-must be literals.  For example, use `rdfs:label "Square"@en`.  Untagged labels receive the
-undetermined language code und.  Names are normalized to legal identifiers and collisions receive
-numeric suffixes.  Extra triples, anonymous classes beyond the supported restrictions, and
-unsupported value types can cause import to fail.  XML document types and entity declarations are
-disabled.
+Snapshot cardinalities are exported as SHACL counts and MODEL validation metadata.  MODEL uses its
+own typed semantics after import.  Use absolute named resources, explicit property signatures, and a
+single ontology.  Import recognizes basic RDFS class edges and labels.  RDFS and SKOS labels must be
+literals.  For example, use `rdfs:label "Square"@en`.  Untagged labels receive the undetermined
+language code und.  Names are normalized to legal identifiers and collisions receive numeric
+suffixes.  Extra triples, anonymous classes beyond the supported restrictions, and unsupported value
+types can cause import to fail.  XML document types and entity declarations are disabled.
 
 Export links typed modules into one graph.  Import returns a flat MODEL document.  Comments, module
 layout, original rule names, proof requests, queries, theorem goals, and computation commands are
@@ -139,9 +139,10 @@ inflection tags.  Use `--project` to accept that loss.  Inflected spellings beco
 labels.  Keep the dictionary for full attribution.
 
 The RDF profile excludes propositions, fixed-arity declarations under `predicates`, general rules,
-axioms, definitions, mathematical data, and tentative memberships.  By default, `model export` and
-`model graph` reject these inputs.  Use `--project` to omit unsupported declarations and premises
-with a warning on standard error.  Explicit negative facts and negative literals in Horn rules still
+user axioms, definitions, mathematical data, and tentative memberships.  Modal, probabilistic,
+causal, fuzzy, spatial, and temporal reasoning also fall outside the profile.  By default,
+`model export` and `model graph` reject unsupported premises.  Use `--project` to omit them with a
+warning on standard error.  Explicit negative facts and negative literals in Horn rules still
 prevent RDF export and graph generation, even with `--project`.
 
 For example, add this section to a copy of [geometry.model] named `signals.model`.
@@ -162,6 +163,55 @@ equivalent to the projection.  The proposition is absent from the restored sourc
 entail fewer conclusions.  If only the ontology header remains, the graph lacks the class, property,
 or individual required for import.  To inspect propositions directly, use `model explore` on the
 original source.
+
+### Vocabulary Mappings and Losses
+
+Import the [catalog] and round-trip it through JSON-LD from the repository root.
+
+```sh
+uv run model import examples/interop/catalog.ttl > catalog.model
+uv run model check catalog.model
+uv run model export catalog.model --format jsonld > catalog.jsonld
+uv run model import catalog.jsonld > restored.model
+uv run model diff catalog.model restored.model
+```
+
+The result has `"equivalent": true`.  The atlas is a book with 42 pages.  Every book requires
+exactly one positive page count.  Declaring the atlas a journal as well violates the imported
+disjointness constraint.  The English and Spanish labels for Maps survive the round trip.
+
+- **RDFS** maps named classes, subclass edges, and labels.  A named property with one domain and one
+  range can use `rdf:Property` or omit its type.  A supported scalar range selects an attribute.  A
+  named class range selects a relation.  MODEL treats these as typed signatures.
+- **SKOS** maps `skos:Concept` to a class and its instances to individuals.  The endpoints of
+  `skos:broader`, `skos:narrower`, and `skos:related` are concepts.  MODEL keeps the asserted
+  direction.  It does not infer subclass, inverse, symmetric, or transitive edges.  Preferred and
+  alternative labels are grouped by language.  An RDFS label can supply the preferred spelling when
+  no preferred label exists.
+- **OWL** maps `owl:disjointWith` between named classes to `disjoint_with`.  This is an exclusion,
+  not evidence that either class has members.  Equivalence and fixed-value restrictions use the
+  mappings above.  Identity merging and arbitrary OWL class expressions are outside the profile.
+- **JSON-LD** carries the same RDF terms.  Import accepts expanded data and an anonymous outer
+  `@graph` array with an inline `@context` object.  Named graphs, nested graph containers, remote
+  contexts, and context imports are disabled.  Export uses expanded data.
+- **SHACL** supports a `sh:PropertyShape` with one `sh:targetClass`, or property shapes attached to
+  a targeted `sh:NodeShape` by `sh:property`.  Use a simple IRI `sh:path`, a named `sh:class` or
+  supported `sh:datatype`, and optional nonnegative integer `sh:minCount` and `sh:maxCount`.  An
+  existing property range can supply the value type.  Targets, types, and counts must agree across
+  declarations.  MODEL uses the target as the domain of a single global signature, so only use this
+  mapping when the predicate has the same meaning throughout the graph.  MODEL checks counts on its
+  linked snapshot.  It does not run a general SHACL validator.
+
+Round trips preserve the supported meaning in MODEL's profile.  Export normalizes declarations,
+label predicates, and shape layout.  Keep the original graph for shape identifiers, JSON-LD
+contexts, and RDF syntax.  MODEL stops on unsupported constraints instead of silently weakening
+them.
+
+By default, import also rejects `rdfs:comment`, `skos:definition`, `skos:note`, `skos:hiddenLabel`,
+and `owl:versionInfo`.  Use `model import FILE --project` to omit these annotations only.  The CLI
+lists each omitted triple on standard error and writes MODEL source to standard output.  In Python,
+pass an empty list as `restore(graph, omitted=losses)` to collect the same details.  A projected
+graph can lose information.  Conflicting bounds and unsupported logical constraints still fail.
 
 ### TOON Layout
 
@@ -189,6 +239,7 @@ code zero indicates successful comparison even if the sets differ.
 [OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
 
 [public SDK]: ../../SDK.md
+[catalog]: ../../examples/interop/catalog.ttl
 [worksheet viewer]: ../../examples/interop/geometry.html
 [geometry.model]: ../../examples/interop/geometry.model
 [the reasoning explorer]: ../interactive/explorer.md

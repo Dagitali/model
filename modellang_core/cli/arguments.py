@@ -82,7 +82,7 @@ def parse_file_arguments(
     )
     flag(
         '--project',
-        help='omit unsupported declarations and premises from graph output',
+        help='report and omit unsupported MODEL premises or RDF annotations',
     )
     cli.add_argument(
         '--against',
@@ -131,7 +131,7 @@ def parse_file_arguments(
         cli.error('compare and diff require a second file')
     for option, value, allowed in (
         ('format', args.fmt, ('import', 'export', 'explain')),
-        ('project', args.project, ('export', 'graph')),
+        ('project', args.project, ('import', 'export', 'graph')),
         (
             'lang',
             args.lang,

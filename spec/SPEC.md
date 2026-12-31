@@ -82,7 +82,7 @@ Use the following references for syntax, validation rules, and worked examples.
 | [Algebra] | Algebra, integer operations, and proof plans. |
 | [Linking and Standard Vocabulary](#linking-and-standard-vocabulary) | Packaged standard imports. |
 | [Natural language] | Typed vocabulary, synonyms, and normalized statement translation. |
-| [Graph exchange] | Persistent identifiers, equivalence, and statement evidence. |
+| [Graph exchange] | RDFS signatures, SKOS terms, OWL alignments and exclusions, SHACL counts, JSON-LD, and statement evidence. |
 | [Proofs] | Explicit proofs, additional strategies, and finite mathematics. |
 | [Semantic normalization] | Contextual translation and non-asserted membership records. |
 | [Packages] | Locked project imports via pkg.NAME. |
