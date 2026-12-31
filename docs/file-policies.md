@@ -138,6 +138,7 @@ and Markdown style.  MODEL's tests check the file headers and contents labels.
 | Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
 | MODEL examples | Complete ontologies in tracked Markdown, including checks for mislabeled fences |
 | Other code examples | Python, JSON, and TOML syntax in tracked Markdown and direct MODEL command names in tracked `sh` and `bash` fences |
+| Root Markdown files | Tracked root documents must match the links in `docs/README.md` and `ROOT_DOCUMENTS` in `tools/verify_distributions.py`. |
 | Domain and subsystem guides | All Markdown files under each indexed topic or subpackage directory, including untracked files, compared with the index in `docs/README.md` and `GUIDES` in `tools/verify_distributions.py` |
 | Release indexes | The README, changelog, roadmap, and release archive against the project version and all matching `docs/releases/v*.md` notes, including untracked notes |
 | Python package exports | The Package Exports table in `docs/api/README.md` against `modellang_core.__all__` |

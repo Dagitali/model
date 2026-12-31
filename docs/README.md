@@ -132,12 +132,13 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 
 ## Related Repository Documents
 
-- [Design decisions] and [Change-impact map]
+- [Architecture overview], [Design decisions], and [Change-impact map]
 - [Changelog], [roadmap], and [release report]
 - [Agent instructions] and [Code of Conduct]
 - [MIT License]
 
 [Agent instructions]: ../AGENTS.md
+[Architecture overview]: ../ARCHITECTURE.md
 [Changelog]: ../CHANGELOG.md
 [Workflows]: ../CI-CD-WORKFLOWS.md
 [Code of Conduct]: ../CODE_OF_CONDUCT.md
