@@ -54,7 +54,7 @@ from .natural_language.translation import (
 )
 
 if TYPE_CHECKING:
-    from .discovery import analyze as discover
+    from .discovery.analysis import analyze as discover
     from .storage.database import Database
 
 # SECTION: EXPORTS / PACKAGE API
@@ -149,7 +149,7 @@ if not TYPE_CHECKING:
             globals()[name] = Database
             return Database
         if name == 'discover':
-            from .discovery import analyze
+            from .discovery.analysis import analyze
 
             globals()[name] = analyze
             return analyze

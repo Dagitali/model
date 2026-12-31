@@ -104,6 +104,7 @@ EXAMPLES = {
     'algebra/divisibility': 'greatest_common_factor = 12',
     'algebra/induction': 'PROVED theorem ConsecutiveIntegers.even_product',
     'algebra/polynomials': 'zeros = {2, 3}',
+    'discovery/relations': 'Connections | 5 facts, 2 rules, 7 inferred',
     'induction/trees': 'PROVED leaf_count [structural induction]',
     'induction/triangular': 'PROVED triangular_formula [mathematical induction]',
     'logic/modus-tollens': 'PROVED theorem ModusTollens.conclusion',

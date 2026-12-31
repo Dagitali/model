@@ -76,7 +76,8 @@ def check_domain_inventory(
             key = (
                 f'{domain}.{name}'
                 if len(relative.parts) > 1
-                or domain in {'natural_language', 'storage', 'verification'}
+                or domain
+                in {'discovery', 'natural_language', 'storage', 'verification'}
                 else name
             )
             links.append(f'[{name}][{key}]' if key != name else f'[{name}]')

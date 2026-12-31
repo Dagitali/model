@@ -1,25 +1,15 @@
 """
-:mod:`tests.unit.test_u_discovery` module.
+:mod:`tests.unit.discovery.test_u_conjectures` module.
 
 Test validation of conjecture generation options.
 """
 
-from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import discovery
-from modellang_core.language.syntax import Node
-
-# SECTION: CONSTANTS
-
-
-choices: Callable[[Node, set[str]], list[str]] = discovery.choices
-
-
-# !SECTION
-
+from modellang_core.discovery.conjectures import choices
+from modellang_core.language.source import Node
 
 # SECTION: TESTS
 

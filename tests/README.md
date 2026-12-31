@@ -60,6 +60,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
 | `analogy` | Theory loading, symbol mapping, suggestions, verification, and theorem transfer | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/test_u_analogy_cli.py` |
+| `discovery` | Candidate generation, observations, solver outcomes, and stored results | `python -m pytest tests/unit/discovery tests/integration/discovery tests/unit/test_u_discovery_cli.py tests/integration/test_i_discovery_cli.py` |
 | `distribution` | Local and Git packages, frozen locks, standard-library hashes, and archive integrity | `python -m pytest tests/unit/distribution tests/integration/distribution` |
 | `documents` | Extraction, citation targets, review decisions, and source tracing | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` |
 | `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
@@ -71,11 +72,11 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Class definitions, exclusions, signatures, identity, multilingual labels, and standard dictionaries | `python -m pytest tests/unit/ontology tests/integration/ontology` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
-| `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` |
+| `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/integration/discovery/test_i_analysis.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
 | `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py` |
 
-The analogy, document, and storage commands also select related tests outside the package
+The analogy, discovery, document, and storage commands also select related tests outside the package
 directories.  Analogy CLI scenarios run alongside the corresponding operations in
 `tests/integration/analogy/`.  The document CLI has a separate integration suite.
 

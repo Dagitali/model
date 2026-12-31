@@ -502,7 +502,7 @@ def link(
                 m.minor >= 22
                 and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
             ):
-                from ..discovery import prepare
+                from ..discovery.conjectures import prepare
 
                 with _module_errors(m):
                     facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
