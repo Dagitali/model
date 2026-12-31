@@ -119,6 +119,7 @@ DOMAINS = {
     'math': {
         'algebra': 'polynomial',
         'category': 'check_table',
+        'causal': 'evaluate',
         'expressions': 'Expression',
         'induction': 'collect',
         'information': 'entropy',
@@ -155,6 +156,7 @@ DOMAINS = {
         'geology': 'KINDS',
         'meteorology': 'Reading',
         'physics': 'Quantity',
+        'si': 'convert',
     },
     'storage': {
         'benchmark': 'measure',
@@ -245,7 +247,7 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
-    lower_layers = {'causal', 'language', 'logic', 'math', 'numeric_syntax'}
+    lower_layers = {'language', 'logic', 'math', 'numeric_syntax'}
     parsers_and_engines = (
         name
         for name in sorted(modules)
@@ -625,10 +627,10 @@ class TestArchitecture:
             encoding='utf-8',
         )
         (package / 'physics.py').write_text(
-            'from ..si import Quantity',
+            'from .si import Quantity',
             encoding='utf-8',
         )
-        (root / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
+        (package / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
         check_boundaries(root)
 
     @pytest.mark.parametrize('service', SERVICES)

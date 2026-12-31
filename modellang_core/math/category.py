@@ -61,24 +61,6 @@ class Category:
     table: dict
     triples: int
 
-    def summary(self: Self) -> str:
-        """
-        Summarize the size and verified laws of the category.
-
-        Returns
-        -------
-        str
-            Object and arrow counts with the verification outcome.
-        """
-        counts = (
-            (len(self.identities), 'object'),
-            (len(self.arrows), 'morphism'),
-            (len(self.table), 'composable pair'),
-            (self.triples, 'composable triple'),
-        )
-        sizes = ', '.join(f'{n} {noun}' + ('' if n == 1 else 's') for n, noun in counts)
-        return sizes + ' — identity and associativity checks passed'
-
     def compose(
         self: Self,
         f: str,
@@ -101,6 +83,24 @@ class Category:
         """
         require((f, g) in self.table, f'cannot compose {f} then {g}')
         return self.table[f, g]
+
+    def summary(self: Self) -> str:
+        """
+        Summarize the size and verified laws of the category.
+
+        Returns
+        -------
+        str
+            Object and arrow counts with the verification outcome.
+        """
+        counts = (
+            (len(self.identities), 'object'),
+            (len(self.arrows), 'morphism'),
+            (len(self.table), 'composable pair'),
+            (self.triples, 'composable triple'),
+        )
+        sizes = ', '.join(f'{n} {noun}' + ('' if n == 1 else 's') for n, noun in counts)
+        return sizes + ' — identity and associativity checks passed'
 
 
 # !SECTION
@@ -171,6 +171,91 @@ def check_table(
                 )
             triples += 1
     return Category(identities, arrows, table, triples)
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the category command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    from ..language.validation import checked_file
+
+    parser = argparse.ArgumentParser(
+        prog='model category',
+        description='Check finite categories and inspect composition.',
+    )
+    operations = file_operations(
+        parser,
+        report='show exhaustive law checks',
+        table='list all defined composites',
+        compose='apply the first morphism then the second',
+    )
+    operations['table'].add_argument('terms', action='append', metavar='name')
+    compose = operations['compose']
+    compose.add_argument('terms', action='append', metavar='first')
+    compose.add_argument('terms', action='append', choices=['then'], metavar='then')
+    compose.add_argument('terms', action='append', metavar='second')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
+
+
+def evaluate(
+    args: list[str],
+    program: Program,
+) -> str:
+    """
+    Inspect a category or evaluate a composite arrow.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+
+    Returns
+    -------
+    str
+        Report or composition result.
+
+    Raises
+    ------
+    ValueError
+        If the requested morphism or operation is unknown.
+    """
+    cats = getattr(program[1], 'categories', {})
+    require(cats, 'load an ontology with a categories block')
+    if args == ['report']:
+        return '\n'.join(k + ' — ' + c.summary() for k, c in cats.items())
+    if len(args) == 2 and args[0] == 'table':
+        require(args[1] in cats, 'unknown category ' + args[1])
+        return (
+            '\n'.join(
+                f'{f} then {g} = {h}' for (f, g), h in cats[args[1]].table.items()
+            )
+            or 'No composable pairs.'
+        )
+    if len(args) == 4 and args[0] == 'compose' and args[2] == 'then':
+        _, f, _, g = args
+        for cat in cats.values():
+            if f in cat.arrows:
+                return f'{f} then {g} = {cat.compose(f, g)}'
+        raise ValueError('unknown morphism ' + f)
+    raise ValueError('expected report, table NAME or compose FIRST then SECOND')
 
 
 def parse_category(
@@ -343,91 +428,6 @@ def read_block(
             ):
                 add('inverse_of', f, g)
     return categories
-
-
-def evaluate(
-    args: list[str],
-    program: Program,
-) -> str:
-    """
-    Inspect a category or evaluate a composite arrow.
-
-    Parameters
-    ----------
-    args : sequence
-        Operands in the order supplied by the caller.
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-
-    Returns
-    -------
-    str
-        Report or composition result.
-
-    Raises
-    ------
-    ValueError
-        If the requested morphism or operation is unknown.
-    """
-    cats = getattr(program[1], 'categories', {})
-    require(cats, 'load an ontology with a categories block')
-    if args == ['report']:
-        return '\n'.join(k + ' — ' + c.summary() for k, c in cats.items())
-    if len(args) == 2 and args[0] == 'table':
-        require(args[1] in cats, 'unknown category ' + args[1])
-        return (
-            '\n'.join(
-                f'{f} then {g} = {h}' for (f, g), h in cats[args[1]].table.items()
-            )
-            or 'No composable pairs.'
-        )
-    if len(args) == 4 and args[0] == 'compose' and args[2] == 'then':
-        _, f, _, g = args
-        for cat in cats.values():
-            if f in cat.arrows:
-                return f'{f} then {g} = {cat.compose(f, g)}'
-        raise ValueError('unknown morphism ' + f)
-    raise ValueError('expected report, table NAME or compose FIRST then SECOND')
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the category command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from ..language.validation import checked_file
-
-    parser = argparse.ArgumentParser(
-        prog='model category',
-        description='Check finite categories and inspect composition.',
-    )
-    operations = file_operations(
-        parser,
-        report='show exhaustive law checks',
-        table='list all defined composites',
-        compose='apply the first morphism then the second',
-    )
-    operations['table'].add_argument('terms', action='append', metavar='name')
-    compose = operations['compose']
-    compose.add_argument('terms', action='append', metavar='first')
-    compose.add_argument('terms', action='append', choices=['then'], metavar='then')
-    compose.add_argument('terms', action='append', metavar='second')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
-    )
 
 
 # !SECTION

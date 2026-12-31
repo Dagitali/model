@@ -9,8 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import si
-from modellang_core.science import physics
+from modellang_core.science import physics, si
 from tests.support import InvalidInputSuite
 
 # SECTION: CONSTANTS

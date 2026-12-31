@@ -113,7 +113,7 @@ HELP_TOPICS.update(
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
     'repl': '.interactive.repl',
-    'si': '.si',
+    'si': '.science.si',
     'physics': '.science.physics',
     'chemistry': '.science.chemistry',
     'biology': '.science.biology',
@@ -122,7 +122,7 @@ COMMAND_MODULES = {
     'astronomy': '.science.astronomy',
     'computer-science': '.tech.computer_science',
     'category': '.math.category',
-    'causal': '.causal',
+    'causal': '.math.causal',
     'fuzzy': '.logic.fuzzy',
     'information': '.math.information',
     'infer': '.reasoning',

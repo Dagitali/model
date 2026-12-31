@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_si` module.
+:mod:`tests.integration.science.test_i_si` module.
 
 Test SI calculations and the generated unit ontology.
 
@@ -13,7 +13,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.si import CATALOG
+from modellang_core.science.si import CATALOG
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.repl import run_script

@@ -19,13 +19,13 @@ from ..kernel import require
 from ..language.source import Node
 from ..lexical import ID
 from ..ontology import STD
-from ..si import _number, convert, display
+from .si import _number, convert, display
 
 if TYPE_CHECKING:
     from ..language.resolution import Module
     from ..logic.horn import Program
 
-# SECTION: CONSTANTS (1 of 2)
+# SECTION: CONSTANTS
 
 
 STANDARD = STD / 'meteorology.model'
@@ -40,6 +40,8 @@ KINDS = {
     'wind_direction': ('WindDirection', '°', ('°',)),
 }
 DURATIONS = {'s': 1, 'min': 60, 'h': 3600}
+
+CONTEXT = ('kind', 'station', 'instant', 'duration')
 
 
 # !SECTION
@@ -97,42 +99,108 @@ class Reading:
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: FUNCTIONS
 
 
-def timestamp(
-    value: str,
-) -> str:
+def command(
+    argv: list[str],
+) -> int:
     """
-    Normalize a timestamp with an explicit offset to UTC.
+    Run the meteorology command.
 
     Parameters
     ----------
-    value : str
-        Observation timestamp with a time zone offset.
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    from ..language.validation import checked_file
+
+    parser = argparse.ArgumentParser(
+        prog='model meteorology',
+        description='Inspect weather records and reconcile observations.',
+    )
+    operations = file_operations(
+        parser,
+        report='show original and normalized readings',
+        compare='compare two readings in a file',
+    )
+    compare = operations['compare']
+    compare.add_argument('terms', action='append', metavar='first')
+    compare.add_argument('terms', action='append', choices=['with'], metavar='with')
+    compare.add_argument('terms', action='append', metavar='second')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
+
+
+def compare(
+    a: Reading,
+    b: Reading,
+) -> str:
+    """
+    Compare observations after checking that their contexts match.
+
+    Parameters
+    ----------
+    a : Reading
+        First recorded observation.
+    b : Reading
+        Second recorded observation.
 
     Returns
     -------
     str
-        UTC timestamp in ISO notation.
-
-    Raises
-    ------
-    ValueError
-        If the timestamp or UTC offset is invalid.
+        Comparison outcome or reason for incomparability.
     """
-    require(
-        re.fullmatch(
-            r'\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)',
-            value,
-        ),
-        'expected date and time with Z or an explicit UTC offset',
-    )
-    try:
-        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
-        return dt.astimezone(UTC).isoformat().replace('+00:00', 'Z')
-    except (ValueError, OverflowError) as exc:
-        raise ValueError('invalid observation time') from exc
+    differences = [field for field in CONTEXT if getattr(a, field) != getattr(b, field)]
+    if differences:
+        return 'INCOMPARABLE — ' + ', '.join(differences)
+    return 'MATCH' if a.value == b.value else 'DIFFERENT'
+
+
+def evaluate(
+    args: list[str],
+    program: Program,
+) -> str:
+    """
+    Format the requested observations or comparison.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+
+    Returns
+    -------
+    str
+        Weather report or comparison text.
+    """
+    records = getattr(program[1], 'weather', {})
+    require(records, 'load a file with a meteorology block')
+    if args == ['report']:
+        names = list(records)
+    else:
+        require(
+            len(args) == 4 and args[0] == 'compare' and args[2] == 'with',
+            'expected report or compare NAME with NAME',
+        )
+        names = [args[1], args[3]]
+        for name in names:
+            require(name in records, 'unknown reading ' + name)
+        require(names[0] != names[1], 'expected distinct readings')
+    lines = [name + ' — ' + records[name].describe() for name in names]
+    if args[0] == 'compare':
+        lines.insert(0, compare(*(records[n] for n in names)))
+    return '\n'.join(lines)
 
 
 def parse_reading(
@@ -192,46 +260,6 @@ def parse_reading(
         'precipitation requires an accumulation period',
     )
     return Reading(station, instant, source, text, kind, value, duration)
-
-
-# !SECTION
-
-
-# SECTION: CONSTANTS (2 of 2)
-
-
-CONTEXT = ('kind', 'station', 'instant', 'duration')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def compare(
-    a: Reading,
-    b: Reading,
-) -> str:
-    """
-    Compare observations after checking that their contexts match.
-
-    Parameters
-    ----------
-    a : Reading
-        First recorded observation.
-    b : Reading
-        Second recorded observation.
-
-    Returns
-    -------
-    str
-        Comparison outcome or reason for incomparability.
-    """
-    differences = [field for field in CONTEXT if getattr(a, field) != getattr(b, field)]
-    if differences:
-        return 'INCOMPARABLE — ' + ', '.join(differences)
-    return 'MATCH' if a.value == b.value else 'DIFFERENT'
 
 
 def read_block(
@@ -326,80 +354,39 @@ def read_block(
     return records
 
 
-def evaluate(
-    args: list[str],
-    program: Program,
+def timestamp(
+    value: str,
 ) -> str:
     """
-    Format the requested observations or comparison.
+    Normalize a timestamp with an explicit offset to UTC.
 
     Parameters
     ----------
-    args : sequence
-        Operands in the order supplied by the caller.
-    program : Program
-        Parsed ontology, facts, rules, and commands.
+    value : str
+        Observation timestamp with a time zone offset.
 
     Returns
     -------
     str
-        Weather report or comparison text.
+        UTC timestamp in ISO notation.
+
+    Raises
+    ------
+    ValueError
+        If the timestamp or UTC offset is invalid.
     """
-    records = getattr(program[1], 'weather', {})
-    require(records, 'load a file with a meteorology block')
-    if args == ['report']:
-        names = list(records)
-    else:
-        require(
-            len(args) == 4 and args[0] == 'compare' and args[2] == 'with',
-            'expected report or compare NAME with NAME',
-        )
-        names = [args[1], args[3]]
-        for name in names:
-            require(name in records, 'unknown reading ' + name)
-        require(names[0] != names[1], 'expected distinct readings')
-    lines = [name + ' — ' + records[name].describe() for name in names]
-    if args[0] == 'compare':
-        lines.insert(0, compare(*(records[n] for n in names)))
-    return '\n'.join(lines)
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the meteorology command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from ..language.validation import checked_file
-
-    parser = argparse.ArgumentParser(
-        prog='model meteorology',
-        description='Inspect weather records and reconcile observations.',
+    require(
+        re.fullmatch(
+            r'\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)',
+            value,
+        ),
+        'expected date and time with Z or an explicit UTC offset',
     )
-    operations = file_operations(
-        parser,
-        report='show original and normalized readings',
-        compare='compare two readings in a file',
-    )
-    compare = operations['compare']
-    compare.add_argument('terms', action='append', metavar='first')
-    compare.add_argument('terms', action='append', choices=['with'], metavar='with')
-    compare.add_argument('terms', action='append', metavar='second')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
-    )
+    try:
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        return dt.astimezone(UTC).isoformat().replace('+00:00', 'Z')
+    except (ValueError, OverflowError) as exc:
+        raise ValueError('invalid observation time') from exc
 
 
 # !SECTION
