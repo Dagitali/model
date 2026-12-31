@@ -545,7 +545,7 @@ def bind(
         )
     module.read_schema(blocks)
     if module.minor >= 17:
-        from .. import concepts
+        from ..ontology import concepts
 
         concepts.signatures(module)
     if module.minor >= 19:

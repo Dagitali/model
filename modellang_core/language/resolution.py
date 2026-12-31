@@ -586,7 +586,7 @@ def validate(
     signatures = getattr(facts, 'signatures', {})
     semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
     if semantic:
-        from ..concepts import check, conflict
+        from ..ontology.concepts import check, conflict
 
         # Linked snapshots carry a schema, while legacy programs use a dict.
         linked = cast(Facts, facts)

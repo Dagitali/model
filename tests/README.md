@@ -69,7 +69,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, assumption proposals, contexts, modal logic, fuzzy grades, spatial constraints, and temporal reasoning | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, causal inference, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
-| `ontology` | Identity, multilingual labels, and standard dictionary declarations | `python -m pytest tests/unit/ontology tests/integration/ontology` |
+| `ontology` | Class definitions, exclusions, signatures, identity, multilingual labels, and standard dictionaries | `python -m pytest tests/unit/ontology tests/integration/ontology` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
 | `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |

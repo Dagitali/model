@@ -209,6 +209,8 @@ flowchart TD
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
     Declarations --> Tech["tech.computer_science.read_block"]
+    Compile --> Definitions["ontology.concepts.definition"]
+    Declarations --> Concepts["ontology.concepts.signatures and exclusions"]
     Declarations --> Labels["ontology.vocabulary.read_labels"]
     Prepare --> Theory["language.validation.validate_theory"]
     Theory --> Closure["language.validation.validated_closure"]

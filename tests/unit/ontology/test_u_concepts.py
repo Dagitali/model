@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_concepts` module.
+:mod:`tests.unit.ontology.test_u_concepts` module.
 
 Test plain-language descriptions of qualified relationships.
 """
@@ -7,8 +7,8 @@ Test plain-language descriptions of qualified relationships.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import concepts
 from modellang_core.logic.horn import Atom
+from modellang_core.ontology import concepts
 
 # SECTION: TESTS
 

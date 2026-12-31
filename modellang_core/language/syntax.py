@@ -383,7 +383,7 @@ def compile_native(
             fact(parse_atom(f'{owner} has {key} {value}'))
 
     if concepts:
-        from .. import concepts as concept
+        from ..ontology import concepts as concept
     try:
         for header, value, block in n.mapping():
             n = block
