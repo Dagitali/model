@@ -62,6 +62,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | Python subpackage | Guides |
 | --- | --- |
 | `analogy` | [Analogy] |
+| `cli` | [Command dispatch] |
 | `discovery` | [Discovery], [Learning] |
 | `distribution` | [Packages] |
 | `documents` | [Documents] |
@@ -168,6 +169,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [core package boundaries]: architecture/core-boundaries.md
+[Command dispatch]: cli/README.md
 [coverage]: coverage-summaries.md
 [Discovery]: discovery/README.md
 [Learning]: discovery/learning.md

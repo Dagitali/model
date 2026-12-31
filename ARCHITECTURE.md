@@ -166,7 +166,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core
 [analogy services]: modellang_core/analogy
-[CLI]: modellang_core/cli.py
+[CLI]: modellang_core/cli/main.py
 [client requests]: modellang_core/client_requests.py
 [diagnostics]: modellang_core/diagnostics.py
 [discovery services]: modellang_core/discovery

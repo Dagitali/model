@@ -56,16 +56,16 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
 | `model dictionary` | `cli.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
-| `model db` | `dbcli.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
-| `model document` | `document_cli.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
-| `model analogy` | `analogy_cli.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
+| `model db` | `cli.database.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
+| `model document` | `cli.documents.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
+| `model analogy` | `cli.analogy.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
 | `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `verification_cli.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model discover`, `model conjecture`, and `model refute` | `discovery_cli.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
 | `model compile` | `verification_cli.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `verification_cli.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
-| `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
+| `model prove` | `cli.main` calls `execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
@@ -147,13 +147,13 @@ function.  Concept, modal, probability, and time adapters translate wording for 
 engines.  The module linker asks the probability adapter to validate quoted claims before
 calculating distributions.  These claims remain unasserted.
 
-The CLI and shell use `cli.command_module` to load registered commands relative to `modellang_core`.
-The `COMMAND_MODULES` registry in `cli.py` limits dispatch to known names.  Discovery commands,
-`understand`, and `equivalent` receive the original verb.  Other handlers receive the remaining
-arguments.  `commands.parse_arguments` returns parsed arguments or an exit status for commands that
-handle help and usage errors in process.  `commands.run_report` routes results to standard output
-and diagnostics to standard error.  Physics and chemistry use status 1 for calculation errors and
-status 2 for usage errors.
+The CLI and shell use `cli.main.command_module` to load registered commands relative to
+`modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/main.py` limits dispatch to known
+names.  Discovery commands, `understand`, and `equivalent` receive the original verb.  Other
+handlers receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an
+exit status for commands that handle help and usage errors in process.  `commands.run_report` routes
+results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
+for calculation errors and status 2 for usage errors.
 
 `commands.file_operations` registers subcommands that take an ontology path first.  Each command
 declares its remaining operands in evaluation order and uses `language.validation.checked_file` to
@@ -317,7 +317,7 @@ python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/u
     tests/integration/distribution
 ```
 
-The `model document` command delegates to `document_cli.py` for arguments, output files, and
+The `model document` command delegates to `cli/documents.py` for arguments, output files, and
 terminal messages.  In `documents/`, review selects proposed statements for citation rendering.
 Tracing independently extracts the original passages and checks their digest, locations, quotations,
 and targets.  The module loader reads citations without invoking the command.

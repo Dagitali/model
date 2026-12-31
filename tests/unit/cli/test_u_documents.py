@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_document_cli` module.
+:mod:`tests.unit.cli.test_u_documents` module.
 
 Check document command output streams.
 """
@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.document_cli import command
+from modellang_core.cli.documents import command
 
 # SECTION: TESTS
 
@@ -30,7 +30,7 @@ class TestDocumentCli:
             Captured terminal output.
         """
         result = {'model': 'ontology: Sample\n', 'held': ['s0001']}
-        with patch('modellang_core.document_cli.build_document', return_value=result):
+        with patch('modellang_core.cli.documents.build_document', return_value=result):
             assert command(['build', 'sample.txt']) == 0
         captured = capsys.readouterr()
         assert captured.out == result['model']

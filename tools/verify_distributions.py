@@ -52,6 +52,7 @@ GUIDES = (
     'docs/analogy/README.md',
     'docs/api/README.md',
     'docs/api/benchmarks.md',
+    'docs/cli/README.md',
     'docs/discovery/README.md',
     'docs/discovery/learning.md',
     'docs/distribution/README.md',

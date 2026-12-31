@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_cli` module.
+:mod:`tests.unit.cli.test_u_main` module.
 
 Test command-line diagnostics and exit codes.
 """

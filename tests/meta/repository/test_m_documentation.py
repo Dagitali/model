@@ -24,7 +24,8 @@ from urllib.parse import unquote
 import pytest
 
 import modellang_core
-from modellang_core import cli, v1
+from modellang_core import v1
+from modellang_core.cli.main import HELP_TOPICS, SUBCOMMANDS
 from modellang_core.distribution import packages
 from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
@@ -78,6 +79,7 @@ def check_domain_inventory(
                 if len(relative.parts) > 1
                 or domain
                 in {
+                    'cli',
                     'discovery',
                     'natural_language',
                     'reasoning',
@@ -206,7 +208,7 @@ class TestDocumentation(SubtestSuite):
         from markdown_it import MarkdownIt
 
         parser = MarkdownIt('commonmark')
-        commands = {*cli.HELP_TOPICS, *cli.SUBCOMMANDS, *packages.COMMANDS}
+        commands = {*HELP_TOPICS, *SUBCOMMANDS, *packages.COMMANDS}
         invocation = re.compile(
             r'^(?:uv run )?(?:model|python3? model\.py) ([a-z][\w-]*)\b',
             re.MULTILINE,

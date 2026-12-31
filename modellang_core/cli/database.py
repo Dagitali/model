@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.dbcli` module.
+:mod:`modellang_core.cli.database` module.
 
 Command-line interface for MODEL knowledge databases.
 """
@@ -10,7 +10,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .storage.database import Database
+from ..storage.database import Database
 
 # SECTION: FUNCTIONS
 
@@ -114,7 +114,7 @@ def command(
     result: object
     try:
         if action == 'benchmark':
-            from .storage.benchmark import measure
+            from ..storage.benchmark import measure
 
             result = measure(args.nodes, args.repeat)
         else:

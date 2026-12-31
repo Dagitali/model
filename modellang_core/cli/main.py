@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.cli` module.
+:mod:`modellang_core.cli.main` module.
 
 Dispatch MODEL commands for compilation, inference, and proof checking.
 
@@ -21,10 +21,10 @@ from importlib import import_module
 from pathlib import Path
 from types import ModuleType
 
-from .diagnostics import error, lint
-from .execution import execute_commands as execute_commands
-from .execution import run as run
-from .language.syntax import (
+from ..diagnostics import error, lint
+from ..execution import execute_commands as execute_commands
+from ..execution import run as run
+from ..language.syntax import (
     CURRENT_HEADERS,
     document_level,
     dump_ir,
@@ -32,10 +32,10 @@ from .language.syntax import (
     serialize,
     source_header,
 )
-from .lexical import HORN_TERM, ID
-from .logic.horn import Atom
-from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
-from .version import runtime_version
+from ..lexical import HORN_TERM, ID
+from ..logic.horn import Atom
+from ..rendering import ADJECTIVES, RELATIONAL_VERBS, complement
+from ..version import runtime_version
 
 # SECTION: CONSTANTS
 
@@ -112,37 +112,37 @@ HELP_TOPICS.update(
 
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
-    'repl': '.interactive.repl',
-    'si': '.science.si',
-    'physics': '.science.physics',
-    'chemistry': '.science.chemistry',
-    'biology': '.science.biology',
-    'geology': '.science.geology',
-    'meteorology': '.science.meteorology',
-    'astronomy': '.science.astronomy',
-    'computer-science': '.tech.computer_science',
-    'category': '.math.category',
-    'causal': '.math.causal',
-    'fuzzy': '.logic.fuzzy',
-    'information': '.math.information',
-    'infer': '.reasoning.execution',
-    'truth-table': '.logic.truth_tables',
-    'sdk': '.protocol',
+    'repl': '..interactive.repl',
+    'si': '..science.si',
+    'physics': '..science.physics',
+    'chemistry': '..science.chemistry',
+    'biology': '..science.biology',
+    'geology': '..science.geology',
+    'meteorology': '..science.meteorology',
+    'astronomy': '..science.astronomy',
+    'computer-science': '..tech.computer_science',
+    'category': '..math.category',
+    'causal': '..math.causal',
+    'fuzzy': '..logic.fuzzy',
+    'information': '..math.information',
+    'infer': '..reasoning.execution',
+    'truth-table': '..logic.truth_tables',
+    'sdk': '..protocol',
     'self-test': '.selftest',
-    'construct': '.interactive.construct',
-    'explore': '.interactive.explorer',
-    'analogy': '.analogy_cli',
-    'document': '.document_cli',
-    'lean': '.interop.lean',
-    'search': '.search_cli',
-    'discover': '.discovery_cli',
-    'conjecture': '.discovery_cli',
-    'refute': '.discovery_cli',
-    'probability': '.natural_language.probability',
-    'modal': '.natural_language.modal',
-    'understand': '.natural_language.passages',
-    'equivalent': '.natural_language.passages',
-    'db': '.dbcli',
+    'construct': '..interactive.construct',
+    'explore': '..interactive.explorer',
+    'analogy': '.analogy',
+    'document': '.documents',
+    'lean': '..interop.lean',
+    'search': '.search',
+    'discover': '..discovery_cli',
+    'conjecture': '..discovery_cli',
+    'refute': '..discovery_cli',
+    'probability': '..natural_language.probability',
+    'modal': '..natural_language.modal',
+    'understand': '..natural_language.passages',
+    'equivalent': '..natural_language.passages',
+    'db': '.database',
 }
 SUBCOMMANDS = [*COMMAND_MODULES, 'dictionary']
 
@@ -266,7 +266,7 @@ def dictionary_command(
     int
         Zero for a completed lookup or two for a diagnostic.
     """
-    from .ontology.standard_library import search
+    from ..ontology.standard_library import search
 
     parser = argparse.ArgumentParser(
         prog='model dictionary',
@@ -287,7 +287,7 @@ def dictionary_command(
         if args.project is None:
             matches = search(args.query, module=args.module, define=args.define)
         else:
-            from .distribution.packages import installed
+            from ..distribution.packages import installed
 
             project = installed(args.project.resolve())
             matches = project.dictionary(args.query, args.module, args.define)
@@ -333,7 +333,7 @@ def encode(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    from .natural_language.passages import ADJECTIVE, THIRD_PERSON, concept
+    from ..natural_language.passages import ADJECTIVE, THIRD_PERSON, concept
 
     lines = [f'ontology {name}.', 'version: 1']
     for n, raw in enumerate(source.splitlines(), 1):
@@ -407,7 +407,7 @@ def main(
     ValueError
         Handled internally when the requested format is unknown.
     """
-    from .distribution.packages import COMMANDS
+    from ..distribution.packages import COMMANDS
 
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
@@ -463,11 +463,11 @@ Project commands
             return handler(argv)
         return handler(argv[1:])
     if argv == ['lsp']:
-        from .editor.server import serve
+        from ..editor.server import serve
 
         return serve()
     if action in COMMANDS:
-        from .distribution.packages import command
+        from ..distribution.packages import command
 
         return command(argv)
 
@@ -597,17 +597,17 @@ Project commands
         level = document_level(src)
         public = header in CURRENT_HEADERS and level >= 3
         if args.action == 'encode' and args.advanced:
-            from .natural_language.passages import compile_passage
+            from ..natural_language.passages import compile_passage
 
             print(compile_passage(src, args.name)['model'])
             return 0
         if args.action == 'encode' and args.concepts:
-            from .natural_language.concepts import encode as encode_concepts
+            from ..natural_language.concepts import encode as encode_concepts
 
             print(encode_concepts(src, args.name))
             return 0
         if args.action == 'reason':
-            from .natural_language.concepts import reasons
+            from ..natural_language.concepts import reasons
 
             print(reasons(src, path))
             return 0
@@ -616,7 +616,7 @@ Project commands
             implicit = public and not re.search(r'(?m)^vocabulary *:', src)
             decoder: Callable[[str, Path | None], str] | None = None
             if level == 19 or public and re.search(r'(?m)^timeline *:', src):
-                from .natural_language import time
+                from ..natural_language import time
 
                 decoder = time.decode_time
             elif (
@@ -631,7 +631,7 @@ Project commands
                     )
                 )
             ):
-                from .natural_language import passages
+                from ..natural_language import passages
 
                 decoder = passages.decode
             elif (
@@ -640,7 +640,7 @@ Project commands
                 or plain
                 and (level == 17 or implicit and re.search(r'(?m)^classes *:', src))
             ):
-                from .natural_language import concepts
+                from ..natural_language import concepts
 
                 decoder = concepts.decode
             if decoder is not None:
@@ -656,12 +656,12 @@ Project commands
             or args.certificate
             or args.fmt == 'lean'
         ):
-            from .verification_cli import dispatch
+            from ..verification_cli import dispatch
 
             dispatch(args, src, path)
             return 0
         if args.action in ('import', 'export', 'graph', 'diff'):
-            from .interop import exchange, graphview
+            from ..interop import exchange, graphview
 
             fmt = args.fmt or (
                 path.suffix[1:].lower() if args.action == 'import' and path else 'ttl'
@@ -690,7 +690,7 @@ Project commands
                 print(exchange.encode(graph, fmt))
             return 0
         if args.action in ('normalize', 'compare', 'review'):
-            from .natural_language.translation import compare, normalize, review
+            from ..natural_language.translation import compare, normalize, review
 
             if args.action == 'review':
                 print(review(src, args.accept, args.name, args.vocab))
@@ -715,7 +715,7 @@ Project commands
             or args.vocab
             or (args.action == 'decode' and level >= 8)
         ):
-            from .natural_language.translation import (
+            from ..natural_language.translation import (
                 adapter,
                 compile_text,
                 render_text,

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_search_cli` module.
+:mod:`tests.unit.cli.test_u_search` module.
 
 Check proof search exit codes and output channels.
 """
@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.search_cli import command
+from modellang_core.cli.search import command
 
 # SECTION: TESTS
 
@@ -48,7 +48,7 @@ class TestSearchCommand:
         path.write_text('source', encoding='utf8')
         rows = [{'status': status}]
         with patch(
-            'modellang_core.search_cli.search_proofs',
+            'modellang_core.cli.search.search_proofs',
             return_value=rows,
         ) as search:
             assert command([str(path), '--budget', '1', '--json']) == expected
