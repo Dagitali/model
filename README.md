@@ -85,9 +85,9 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.5.2] — 2026-12-30.  Moved eleven guides under docs, retired five forwarding pages, and
-expanded the guide index and source archive checks.  Existing commands, language syntax, and public
-APIs are unchanged.
+[MODEL v0.5.2] — 2026-12-30.  Moved eleven guides into topic folders and retired five forwarding
+pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45
+guides.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
