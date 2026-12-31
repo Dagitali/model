@@ -40,10 +40,12 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | [First-order countermodels] | `model prove examples/logic/counterexamples.model` | PROVED, UNKNOWN, and REFUTED in order (exit status 1) |
 | [Restricted quantifiers] | `model prove examples/logic/quantifiers.model` | Existence and uniqueness of a small mouse |
 | [Fixed-arity predicates] | `model prove examples/logic/between.model` | Endpoint symmetry and class membership |
+| [Reasoning profiles] | `model infer prove examples/logic/profiles.model Sunny` | UNKNOWN despite probability one (exit status 1) |
 | [Modus ponens] | `model prove examples/logic/propositions.model` | Five proofs, including Q from P and P → Q |
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |
 | [Proof search] | `model search examples/search/geometry.model --goal tile_shape` | Proofs of `Geometry.square_polygon` and `Geometry.tile_shape` |
+| [Formula deductions] | `model verify examples/proofs/deductions.modelproof` | Four claims verified by natural deduction, resolution, equality, and finite set rules |
 | [Certificate replay] | `model verify examples/proofs/squares.modelproof` | One verified claim under the embedded premises |
 | [Finite probability] | `model run examples/probability/dice.model` | An exact mean of `7/2` |
 | [SI units] | `model prove examples/sciences/si.model` | Six proofs about units of measurement |
@@ -76,11 +78,13 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [Fixed-arity predicates]: logic/between.model
 [First-order countermodels]: logic/counterexamples.model
 [Modus tollens]: logic/modus-tollens.model
+[Reasoning profiles]: logic/profiles.model
 [Modus ponens]: logic/propositions.model
 [Restricted quantifiers]: logic/quantifiers.model
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model
 [Finite probability]: probability/dice.model
+[Formula deductions]: proofs/deductions.model
 [Certificate replay]: proofs/squares.modelproof
 [SI units]: sciences/si.model
 [Proof search]: search/geometry.model

@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.6 Series](#06-series)
 - [0.5 Series](#05-series)
 - [0.4 Series](#04-series)
 - [0.3 Series](#03-series)
@@ -29,6 +30,12 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.6 Series
+
+- [MODEL v0.6.0] — 2026-12-31.  Extended independent proof replay to selected natural deduction,
+  resolution, equality, and finite set rules.  Defined reasoning profiles and documented four
+  experimental logic fragments.  See [changes for v0.6.0].
 
 ## 0.5 Series
 
@@ -184,6 +191,7 @@ headings and order below.
 [changes for v0.5.0]: ../../CHANGELOG.md#050---2026-12-30
 [changes for v0.5.1]: ../../CHANGELOG.md#051---2026-12-30
 [changes for v0.5.2]: ../../CHANGELOG.md#052---2026-12-30
+[changes for v0.6.0]: ../../CHANGELOG.md#060---2026-12-31
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -214,3 +222,4 @@ headings and order below.
 [MODEL v0.5.0]: v0.5.0.md
 [MODEL v0.5.1]: v0.5.1.md
 [MODEL v0.5.2]: v0.5.2.md
+[MODEL v0.6.0]: v0.6.0.md

@@ -64,7 +64,7 @@ class TestProof:
         assert r'\end{document}' in cli_output('explain', FILE, '--format', 'latex')
 
     def test_export_limit(self: Self) -> None:
-        """Restrict portable proofs to signed Horn goals."""
+        """Keep legacy Lean export restricted to signed Horn goals."""
         source = STRATEGIES.read_text(encoding='utf-8').replace(
             'version: 1',
             compatibility_header(10),
@@ -193,6 +193,81 @@ class TestStepReplay:
 class TestProofFiles(WorkspaceSuite):
     """Verify generated evidence and detect stale source files."""
 
+    @pytest.mark.parametrize(
+        'rule',
+        [
+            'modus_ponens',
+            'and_intro',
+            'resolution',
+            'eq_trans',
+            'eq_symm',
+            'set_subset',
+            'set_ext',
+        ],
+    )
+    def test_altered_inference(
+        self: Self,
+        rule: str,
+    ) -> None:
+        """
+        Reject a false premise citation even after replacing the checksum.
+
+        Parameters
+        ----------
+        rule : str
+            Inference whose first reference is replaced.
+        """
+        doc = json.loads((PROOFS / 'deductions.modelproof').read_text(encoding='utf8'))
+        payload = doc['payload']
+        step = next(
+            step
+            for claim in payload['claims']
+            for step in claim['steps']
+            if step[0] == rule
+        )
+        step[1][0] = 1 if step[1][0] == 0 else 0
+        doc['sha256'] = digest(payload)
+        path = self.root / 'altered.modelproof'
+        path.write_text(json.dumps(doc), encoding='utf8')
+        assert 'invalid inference' in cli_error('verify', path)
+        result = subprocess.run(
+            [sys.executable, '-IS', kernel.__file__, path],
+            cwd=self.root,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert 'invalid inference' in result.stderr
+
+    def test_deduction_example(self: Self) -> None:
+        """Keep source, independent fixture, and selected rules in sync."""
+        path = PROOFS / 'deductions.model'
+        doc = certificate(checked(path.read_text(encoding='utf8'), path))
+        assert doc == json.loads(
+            path.with_suffix('.modelproof').read_text(encoding='utf8'),
+        )
+        assert doc['format'] == 'MODEL-Deduction/1'
+        assert [claim['steps'][-1][0] for claim in doc['payload']['claims']] == [
+            'and_intro',
+            'resolution',
+            'eq_trans',
+            'set_ext',
+        ]
+
+    def test_incomplete_deduction(self: Self) -> None:
+        """An open conclusion must not produce a partial certificate."""
+        path = self.root / 'open.model'
+        source = (EXAMPLES / 'logic/affirming-the-consequent.model').read_text(
+            encoding='utf8',
+        )
+        path.write_text(
+            source.replace('  converse:', '  given: Q\n  converse:'),
+            encoding='utf8',
+        )
+        assert 'no portable deduction' in cli_error('prove', path, '--certificate')
+        assert not path.with_suffix('.modelproof').exists()
+
     def test_lock(self: Self) -> None:
         """Check the source lock against the proof."""
         dep = self.root / 'lib.model'
@@ -215,6 +290,7 @@ class TestProofFiles(WorkspaceSuite):
             ('construct/geometry.modelproof', 2),
             ('interop/geometry.modelproof', 2),
             ('proofs/squares.modelproof', 1),
+            ('proofs/deductions.modelproof', 4),
         ],
     )
     def test_saved_certificate(
@@ -243,7 +319,13 @@ class TestProofFiles(WorkspaceSuite):
 
     @pytest.mark.parametrize(
         ('example', 'count'),
-        [(FILE, 1), (EXAMPLES / 'negation.model', 2)],
+        [
+            (FILE, 1),
+            (EXAMPLES / 'negation.model', 2),
+            (EXAMPLES / 'logic/modus-tollens.model', 1),
+            (EXAMPLES / 'logic/propositions.model', 5),
+            (PROOFS / 'deductions.model', 4),
+        ],
     )
     def test_standalone(
         self: Self,
@@ -256,7 +338,7 @@ class TestProofFiles(WorkspaceSuite):
         Parameters
         ----------
         example : Path
-            Horn source with positive or explicitly negated literals.
+            Signed Horn or formula source.
         count : int
             Number of claims, excluding queries.
         """

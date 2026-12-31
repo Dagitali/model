@@ -71,7 +71,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
 | Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
-| Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
+| Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof or formula deduction. The standalone kernel imports only the Python standard library. |
 
 `lexical.py` defines noncapturing token patterns.  Import them directly when a parser needs only
 tokens.  The standalone kernel keeps its own validation rules.
@@ -176,11 +176,11 @@ When the logical solver cannot decide a necessary check, it returns `INCONCLUSIV
 modal timeout can produce `UNKNOWN` with a reason.  The separate `model search` command also reports
 `UNKNOWN` when it exhausts its solver budget before replay.  Preserve both the status and the
 reason.  An unresolved proof request exits with status 1.  Displayed evidence is separate from the
-portable Horn certificate verified by the standalone kernel.
+portable certificate verified by the standalone kernel.
 
 ### Validation and Replay
 
-Arrows show calls along the validation and Horn proof paths.  The linker runs only for inputs that
+Arrows trace validation, Horn proofs, and formula deductions.  The linker runs only for inputs that
 need it.  A client that already has a certificate can replay it without loading the ontology.
 
 ```mermaid
@@ -215,7 +215,11 @@ flowchart TD
     Closure --> Verify["2. logic.horn.verify"]
     Closure --> Validate["3. modules.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
-    Pack["certificates.pack"] --> Replay["kernel.replay"]
+    Certificate["certificates.certificate"] --> Horn["horn_payload and derive"]
+    Certificate --> Deduction["_deduction_payload and _deduce"]
+    Horn --> Pack["certificates.pack"]
+    Deduction --> Pack
+    Pack --> Replay["kernel.replay"]
     VerifyFile["certificates.dispatch for verify"] --> Replay
 ```
 

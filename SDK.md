@@ -88,7 +88,10 @@ the entry file.  Relative paths use the MODEL process working directory.  In Nod
 
 `v1.infer("prove", "Sunny", file="examples/reasoning.model", world="Clear")` and
 `model.infer("prove", "Sunny", {file: "examples/reasoning.model", world: "Clear"})` return the same
-structured result.  See [Unified reasoning] for the operation contract.
+structured result.  A verdict applies to the requested expression and its selected engine.  For
+example, using `examples/logic/profiles.model`, the comparison `probability(Sunny) = 1` is `PROVED`,
+the classical question `Sunny` is `UNKNOWN`, and `necessarily Sunny` is `REFUTED`.  See
+[Unified reasoning] for the operation contract.
 
 ## Interface Guarantees
 
@@ -168,7 +171,7 @@ null.
 | `UNSUPPORTED_VERSION` | The requested API version is unavailable |
 | `UNKNOWN_METHOD` | The operation is unavailable |
 | `INVALID_PARAMS` | A field is missing, extra, or invalid |
-| `ENGINE_MISMATCH` | Incompatible engine, operation, or world selection |
+| `ENGINE_MISMATCH` | Incompatible engine, operation, or world selection, nested numeric calls, or a numeric comparison used as a logical premise |
 | `MISSING_CONTEXT` | The ontology lacks a required reasoning context |
 | `FILE_ERROR` | The entry file could not be read |
 | `MODEL_ERROR` | Parsing, validation, or evaluation failed. Inspect `path`, `line`, and `column` for a diagnostic location |

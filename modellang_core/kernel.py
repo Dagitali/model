@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.kernel` module.
 
-Replay Horn certificates independently of the MODEL package.
+Replay Horn and deduction certificates independently of the MODEL package.
 
 Notes
 -----
@@ -14,6 +14,14 @@ import re
 from typing import Any, NotRequired, TypedDict, cast
 
 # SECTION: TYPED DICTIONARIES
+
+
+class DeductionPayload(TypedDict):
+    """Named axioms, independent formula derivations, and source digest."""
+
+    axioms: list[list[object]]
+    claims: list[dict[str, object]]
+    lock: str
 
 
 class Payload(TypedDict):
@@ -177,7 +185,7 @@ def digest(
 
 def replay(
     doc: object,
-) -> Payload:
+) -> Payload | DeductionPayload:
     """
     Replay the claims under their embedded premises.
 
@@ -188,8 +196,8 @@ def replay(
 
     Returns
     -------
-    Payload
-        Checked rules, facts, claims, and source lock.
+    Payload or DeductionPayload
+        Checked premises, claims, and source lock.
 
     Raises
     ------
@@ -199,15 +207,16 @@ def replay(
     if type(doc) is not dict:
         raise ValueError('malformed certificate')
     require(
-        set(doc) == {'format', 'payload', 'sha256'} and doc['format'] == 'MODEL-Horn/1',
+        set(doc) == {'format', 'payload', 'sha256'}
+        and doc['format'] in ('MODEL-Horn/1', 'MODEL-Deduction/1'),
     )
     d = doc['payload']
     require(digest(d) == doc['sha256'], 'certificate checksum mismatch')
-    require(
-        type(d) is dict
-        and set(d) - {'provenance'} == {'rules', 'facts', 'claims', 'lock'},
-    )
-    require(type(d['lock']) is str and re.fullmatch('[a-f0-9]{64}', d['lock']))
+    require(type(d) is dict and isinstance(d.get('lock'), str))
+    require(re.fullmatch('[a-f0-9]{64}', d['lock']))
+    if doc['format'] == 'MODEL-Deduction/1':
+        return _replay_deductions(d)
+    require(set(d) - {'provenance'} == {'rules', 'facts', 'claims', 'lock'})
     facts, rules, claims = d['facts'], d['rules'], d['claims']
     require(
         type(facts) is list and type(rules) is dict and type(claims) is list and claims,
@@ -345,6 +354,197 @@ def validate_provenance(
         },
         'invalid rule provenance',
     )
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _formula(
+    tree: object,
+    depth: int = 0,
+) -> None:
+    """
+    Validate a ground formula without accepting arbitrary syntax nodes.
+
+    Parameters
+    ----------
+    tree : object
+        JSON formula or subformula.
+    depth : int, optional
+        Current nesting level.
+
+    Raises
+    ------
+    ValueError
+        If a node is malformed or outside the replay fragment.
+    """
+    require(type(tree) is list and depth < 64, 'invalid formula')
+    match tree:
+        case ['proposition', str(name)] if name:
+            return
+        case ['bool', bool()]:
+            return
+        case ['=', str(a), str(b)] if (
+            a and b and not a.startswith('?') and not b.startswith('?')
+        ):
+            return
+        case ['¬', child]:
+            _formula(child, depth + 1)
+        case ['∧' | '∨' | '⇒' | '⇔' | '⊕', left, right]:
+            _formula(left, depth + 1)
+            _formula(right, depth + 1)
+        case ['member' | 'subset' | 'set_equal', left, right]:
+            sets = [right]
+            if tree[0] == 'member':
+                sets.append([left])
+            else:
+                sets.append(left)
+            for items in sets:
+                require(
+                    type(items) is list
+                    and all(
+                        isinstance(x, str) and re.fullmatch('0|[1-9][0-9]*', x)
+                        for x in items
+                    ),
+                    'invalid finite set',
+                )
+        case _:
+            raise ValueError('unsupported certificate formula')
+
+
+def _inference(
+    rule: str,
+    rows: list[list[object]],
+    result: list[object],
+) -> bool:
+    """
+    Check a single inference against its cited rows in premise order.
+
+    Parameters
+    ----------
+    rule : str
+        Built-in inference name.
+    rows : list
+        Earlier formulas selected by the step.
+    result : list
+        Proposed conclusion.
+
+    Returns
+    -------
+    bool
+        Whether the rule licenses this exact conclusion.
+    """
+    match rule, rows, result:
+        case 'reiterate', [a], _:
+            return result == a
+        case 'truth', [], ['bool', True]:
+            return True
+        case 'modus_ponens', [a, ['⇒', b, c]], _:
+            return a == b and result == c
+        case 'modus_tollens', [['¬', c], ['⇒', a, b]], _:
+            return c == b and result == ['¬', a]
+        case 'iff_true', [a, b], _:
+            return result == ['⇔', a, b]
+        case 'xor_false', [a], _:
+            return result == ['⊕', a, ['bool', False]]
+        case 'and_intro', [a, b], _:
+            return result == ['∧', a, b]
+        case 'and_left', [['∧', a, _]], _:
+            return result == a
+        case 'and_right', [['∧', _, b]], _:
+            return result == b
+        case 'or_left', [a], ['∨', b, _]:
+            return a == b
+        case 'or_right', [a], ['∨', _, b]:
+            return a == b
+        case 'resolution', [['∨', a, b], other], _:
+            # Resolve exactly one complementary pair, retaining both tails.
+            for pivot, kept in ((a, b), (b, a)):
+                if other == ['¬', pivot] or pivot == ['¬', other]:
+                    return result == kept
+                if other[0] == '∨':
+                    for x, y in ((other[1], other[2]), (other[2], other[1])):
+                        if (x == ['¬', pivot] or pivot == ['¬', x]) and result == [
+                            '∨',
+                            kept,
+                            y,
+                        ]:
+                            return True
+        case 'eq_refl', [], ['=', a, b]:
+            return a == b
+        case 'eq_symm', [['=', a, b]], _:
+            return result == ['=', b, a]
+        case 'eq_trans', [['=', a, b], ['=', c, d]], _:
+            return b == c and result == ['=', a, d]
+        case 'set_member', [], ['member', x, list() as values]:
+            return x in values
+        case 'set_subset', _, ['subset', list() as left, right]:
+            return rows == [['member', x, right] for x in left]
+        case 'set_ext', _, ['set_equal', left, right]:
+            return rows == [['subset', left, right], ['subset', right, left]]
+    return False
+
+
+def _replay_deductions(
+    payload: dict[str, Any],
+) -> DeductionPayload:
+    """
+    Replay each deduction from its own copy of the named axioms.
+
+    Parameters
+    ----------
+    payload : dict
+        Decoded formula evidence after checksum verification.
+
+    Returns
+    -------
+    DeductionPayload
+        Validated premises and claims.
+
+    Raises
+    ------
+    ValueError
+        For an invalid rule, reference, formula, or final goal.
+    """
+    require(set(payload) == {'axioms', 'claims', 'lock'})
+    axioms, claims = payload['axioms'], payload['claims']
+    require(type(axioms) is list and type(claims) is list and claims)
+    names: set[str] = set()
+    premises = []
+    for axiom in axioms:
+        require(type(axiom) is list and len(axiom) == 2)
+        name, tree = axiom
+        require(isinstance(name, str) and name and name not in names)
+        names.add(name)
+        _formula(tree)
+        premises.append(tree)
+    for claim in claims:
+        require(type(claim) is dict and set(claim) == {'name', 'goal', 'steps'})
+        name, goal, steps = claim['name'], claim['goal'], claim['steps']
+        require(isinstance(name, str) and name and name not in names)
+        names.add(name)
+        _formula(goal)
+        require(type(steps) is list and steps, 'missing inference')
+        seen = premises.copy()
+        for step in steps:
+            require(type(step) is list and len(step) == 3)
+            rule, refs, result = step
+            require(isinstance(rule, str) and type(refs) is list)
+            require(
+                all(type(i) is int and 0 <= i < len(seen) for i in refs),
+                'forward or invalid reference',
+            )
+            _formula(result)
+            require(
+                _inference(rule, [seen[i] for i in refs], result),
+                f'{name}: invalid inference at row {len(seen)} ({rule})',
+            )
+            seen.append(result)
+        require(seen[-1] == goal, 'goal was not derived')
+    return cast(DeductionPayload, payload)
 
 
 # !SECTION

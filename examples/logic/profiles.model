@@ -1,0 +1,22 @@
+ontology: Profiles
+version: 1
+
+propositions:
+  - Sunny
+
+modal:
+  actual: Clear
+  valuation: complete
+worlds:
+  Clear:
+    weight: 1
+    facts: [Sunny]
+  Overcast:
+    weight: 0
+    facts: []
+accessibility:
+  Clear: [Clear, Overcast]
+  Overcast: [Overcast]
+
+fuzzy:
+  Sunny: triangle(10, 20, 30)
