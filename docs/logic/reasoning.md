@@ -125,8 +125,10 @@ model infer prove examples/logic/profiles.model Sunny
 model infer prove examples/logic/profiles.model 'necessarily Sunny'
 ```
 
-The first three requests return PROVED.  The fourth returns UNKNOWN.  The last returns REFUTED
-because Sunny is false in Overcast.  Probability one alone never establishes logical certainty.
+The first three requests return PROVED and exit with 0.  The last two exit with 1.  The fourth
+returns UNKNOWN because neither Sunny nor its negation follows from the classical premises.  The
+last returns REFUTED because Sunny is false in Overcast.  Probability one alone never establishes
+logical certainty.
 
 Keep Boolean combinations inside events, as in `probability(Sunny or Rain)`.  A modal formula such
 as `possibly Sunny` cannot serve as a probability event.  Nesting numeric calls, projecting numeric

@@ -289,18 +289,20 @@ Linking still validates dependencies and can evaluate domain requests in them.  
 3. For first-order formulas, use Z3 to check premise consistency.  Open-world quantification permits
    unnamed objects.  There is no unique-name axiom.  A contradiction stops execution.  Z3 receives
    five seconds per satisfiability call.
-4. For run and prove, test lemmas in order, retaining only successful ones.  Test theorem and ground
-   proof obligations.  Proof-plan assumptions are local.  Finite enumeration and symbolic
-   quantification have distinct semantics.  The proof outcomes and limits are specified in the logic
-   and algebra references.
+4. For `run` and `prove`, check lemmas in order and retain proved lemmas for later obligations.
+   Check theorems and ground claims against the available premises.  A theorem proved by the
+   `automatic` strategy also becomes available to later goals in that run.  Proof-plan assumptions
+   remain local.  See [Proof search] for strategy and budget rules.  The logic and algebra
+   references distinguish finite enumeration from symbolic quantification.
 5. Only run prints named calculations and executes queries.  Projection uses distinct rows.  A
    missing derivation is not a negation.  Solver support identifies contributing premises, not a
    portable proof certificate.
 
 For `prove --certificate`, the [Proofs] guide specifies the signed Horn and formula deduction
-fragments.  The verifier checks rule applications independently under the embedded premises.  A
-successful solver check alone cannot replace these steps.  An unsupported or incomplete derivation
-produces no new certificate and does not establish a refutation.
+fragments.  Each formula claim starts from the embedded axioms and must supply its own derivation.
+The verifier checks each inference independently.  A successful solver check alone cannot replace
+these steps.  An unsupported or incomplete derivation produces no new certificate and does not
+establish a refutation.
 
 For propositional formulas, `truth-table` enumerates assignments independently of the axioms after
 checking premise consistency.  The `explain` command tests each conclusion against the axioms.  A

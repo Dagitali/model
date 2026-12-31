@@ -40,7 +40,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | [First-order countermodels] | `model prove examples/logic/counterexamples.model` | PROVED, UNKNOWN, and REFUTED in order (exit status 1) |
 | [Restricted quantifiers] | `model prove examples/logic/quantifiers.model` | Existence and uniqueness of a small mouse |
 | [Fixed-arity predicates] | `model prove examples/logic/between.model` | Endpoint symmetry and class membership |
-| [Reasoning profiles] | `model infer prove examples/logic/profiles.model Sunny` | UNKNOWN despite probability one |
+| [Reasoning profiles] | `model infer prove examples/logic/profiles.model Sunny` | UNKNOWN despite probability one (exit status 1) |
 | [Modus ponens] | `model prove examples/logic/propositions.model` | Five proofs, including Q from P and P → Q |
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |

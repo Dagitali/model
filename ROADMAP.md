@@ -33,8 +33,8 @@ compare the roadmap with the project version and changelog.
 The [science previews] are runnable examples.  The standard library now includes `std.si`,
 `std.physics`, `std.chemistry`, `std.biology`, `std.geology`, `std.meteorology`, `std.astronomy`,
 `std.computer_science`, and `std.category`.  The versioned SDK supports validation, ground
-questions, projected queries, and unified reasoning.  Lean and RDF exchange remain available.  The
-graph explorer displays relationships interactively.
+questions, propositional and closed first-order formulas, projected queries, and unified reasoning.
+Lean and RDF exchange remain available.  The graph explorer displays relationships interactively.
 
 ## Delivered Milestones
 
@@ -60,6 +60,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
 | 0.5.1 | Reorganized storage, interoperability, document processing, and analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only proof for every selected theorem. | [MODEL v0.5.1] |
 | 0.5.2 | Moved eleven guides into topic folders and retired five forwarding pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45 guides. | [MODEL v0.5.2] |
+| 0.6.0 | Extended independent proof replay to selected natural deduction, resolution, equality, and finite set rules.  Defined reasoning profiles and documented four experimental logic fragments. | [MODEL v0.6.0] |
 
 ### Capability Guide
 
@@ -71,6 +72,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | Probabilistic reasoning and uncertainty | [Probability] |
 | Automated conjecture generation and theorem discovery | [Discovery] |
 | Recurrences and structural induction | [Induction] |
+| Independent replay of Horn proofs and selected formula deductions | [Proof certificates] |
 | Automatic proof search | [Search] |
 | Lean import, export, and verification | [Lean] |
 | Document extraction and provenance | [Documents] |
@@ -146,6 +148,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Knowledge and belief]: docs/logic/agents.md
 [Fuzzy logic]: docs/logic/fuzzy.md
 [Modal logic]: docs/logic/modal.md
+[Proof certificates]: docs/logic/proofs.md
 [Unified reasoning]: docs/logic/reasoning.md
 [Search]: docs/logic/search.md
 [Category theory]: docs/math/category.md
@@ -174,6 +177,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
+[MODEL v0.6.0]: docs/releases/v0.6.0.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

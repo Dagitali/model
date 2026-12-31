@@ -90,9 +90,12 @@ executable.
 3. Keep current headers, import roots, and lockfiles.  Run `model check FILE`, `model prove FILE` on
    files with obligations, and `model run FILE` for evaluations and queries.  Compare negative and
    unknown outcomes as carefully as successful ones.
-4. Verify saved certificates using `model verify FILE.modelproof`.  Follow the
-   [database migration guide] if the database format requires upgrading.  Use a new destination.
-   See the [release archive] for rollback steps specific to the version you installed.
+4. Replay saved certificates with `model verify FILE.modelproof`.  Use a verifier that recognizes
+   the file's `format` field.  Older Horn-only verifiers cannot read `MODEL-Deduction/1`.  Add
+   `--against FILE.model` to check the regenerated payload, including the derivation.  See the
+   [proof formats] for the limits of each check.
+5. When upgrading the database format, follow the [database migration guide] and use a new
+   destination.  See the [release archive] for rollback steps specific to the installed version.
 
 New files use `version: 1`.  Add `declarations: implicit` for basic blocks and tables.  Readers
 still accept earlier headers and headerless basic files.  Preserve original source when verifying
@@ -121,6 +124,7 @@ module, declare classes, instances, signatures, and imports explicitly.  See [ty
 [manual]: MANUAL.md
 [move inventory]: docs/architecture/domain-subpackages.md#move-inventory
 [typed modules]: docs/language/modules.md
+[proof formats]: docs/logic/proofs.md#trust-boundary
 [reasoning contract]: docs/logic/reasoning.md
 [release archive]: docs/releases/README.md
 [v0.2.0 migration table]: docs/releases/v0.2.0.md#breaking-changes

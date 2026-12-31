@@ -180,7 +180,7 @@ portable certificate verified by the standalone kernel.
 
 ### Validation and Replay
 
-Arrows show calls along the validation and Horn proof paths.  The linker runs only for inputs that
+Arrows trace validation, Horn proofs, and formula deductions.  The linker runs only for inputs that
 need it.  A client that already has a certificate can replay it without loading the ontology.
 
 ```mermaid

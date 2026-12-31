@@ -120,8 +120,11 @@ disjunction introduction, equivalence of two proved formulas, XOR with false on 
 resolution, and reflexive equality.  Set elements must be literal nonnegative integers written in
 decimal without leading zeros.  The empty set needs no membership witnesses.
 
-Keep formula claims separate from Horn requests.  Each lemma or theorem starts with the named axioms
-alone.  Generation searches for up to 256 new formulas per claim.  The kernel accepts at most 64
+For formula certificates, keep ground proof requests, projections, and induction obligations in
+separate files.  Each lemma or theorem starts with the named axioms alone.  Earlier lemmas supply no
+additional premises during replay.
+
+Generation searches for up to 256 new formulas per claim.  The kernel accepts at most 64
 levels of formula nodes.  A missing derivation or exhausted limit leaves the claim unverified.  For
 example, Q and P → Q do not justify P.  Use `model prove` for the native verdict and `model explain`
 for a propositional counterexample.
@@ -154,12 +157,12 @@ flowchart TD
     A --> M["Replay and compare with regenerated source evidence"]
 ```
 
-Standalone replay checks logical consequence.  It does not validate the truth, authorship,
-consistency, or provenance of the premises.  A checksum detects accidental changes.  Anyone can
-change the premises and recompute it.  Use --against with a trusted source.  Recompiling after
-editing even a comment changes the manifest.  The manifest covers decoded UTF-8 source with
-normalized line endings, source headers, namespaces, and transitive imports, including bundled
-modules.  The separate uv.lock pins Python dependencies.
+Standalone replay checks logical consequence under the supplied premises.  It checks embedded Horn
+provenance when present and rejects opposing signs in a Horn derivation.  It cannot establish
+general consistency, truth, or authorship.  Anyone can change premises and recompute the checksum.
+Use `--against` with a trusted source.  Even a comment edit changes the manifest.  The manifest
+covers decoded UTF-8 source with normalized line endings, source headers, namespaces, and transitive
+imports, including bundled modules.  The separate `uv.lock` pins Python dependencies.
 
 Use `model prove` for solver-backed claims.  For [propositional arguments], `model explain` checks
 each conclusion against the axioms and prints a deduction or a counterexample.  A completed
@@ -194,17 +197,17 @@ first, then this claim's assumptions, then its derived rows.  A rule value pairs
 with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes, and no
 separator whitespace.  See the bundled [certificate].
 
-For proofs using packaged dictionaries, `payload.provenance.manifest.modules` records the package
-behind each imported namespace, including its digest.  Use a step’s rule key to look up the exact
-implication in `payload.rules` and its dictionary namespaces in `payload.provenance.rules`.  For
-example, Jerry’s `Lesson.mammal_animal` rule uses both `Rodents` and `Fauna`.  Follow its premise
-index back to the earlier derivation.  For a global fact, use the same zero-based index in
+For Horn proofs using packaged dictionaries, `payload.provenance.manifest.modules` records the
+package behind each imported namespace, including its digest.  Use a step’s rule key to look up the
+exact implication in `payload.rules` and its dictionary namespaces in `payload.provenance.rules`.
+For example, Jerry’s `Lesson.mammal_animal` rule uses both `Rodents` and `Fauna`.  Follow its
+premise index back to the earlier derivation.  For a global fact, use the same zero-based index in
 `payload.provenance.facts` to find the source label and referenced dictionaries.
 
-The standalone kernel checks the embedded derivation, manifest digest, and dictionary references.  A
-checksum alone cannot establish who authored a premise.  Use `verify --against` with
-`MODEL_TRUST_FILE` to compare the evidence with the locked sources and check dictionary publishers.
-Regenerate earlier dictionary certificates to include these source bindings.
+Formula deductions carry the source manifest digest in `lock` but omit the Horn provenance tables.
+For dictionary-backed Horn proofs, use `model verify PROOF --against SOURCE` with `MODEL_TRUST_FILE`
+to compare the evidence with the locked sources and check dictionary publishers.  Regenerate earlier
+dictionary certificates to include these source bindings.
 
 ## Lean 4
 
