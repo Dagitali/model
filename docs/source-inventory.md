@@ -49,6 +49,10 @@ across clients, regenerate the saved Horn and deduction certificates, and replay
 Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
 and `make test-meta` for the [architecture checks] and [unit suite inventory].
 
+Run `python -m tools.core_boundaries` to list current imports, command targets, public exports, and
+test paths.  The inventory maps split adapters to their shared integration suites.  The architecture
+checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
+
 ### Shared Infrastructure
 
 | Responsibility | Sources and consumers |

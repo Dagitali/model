@@ -212,8 +212,9 @@ Use `modellang_core.language` for native MODEL and `modellang_core.natural_langu
 controlled-language translation.  The native initializer loads no services.  The root and SDK v1
 exports `parse`, `serialize`, and `dump_ir` still refer to the functions exposed by
 `language.syntax`.  Direct imports of former internal modules must use the new paths.
-Implementation paths start at `modellang_core/` and test paths at `tests/unit/`.  The shared
-integration suites stay in place.
+Implementation paths start at `modellang_core/` and test paths at `tests/unit/`.  Under
+`tests/integration/language/`, `test_i_syntax.py` checks root and SDK round trips and
+`test_i_resolution.py` checks imported diagnostics and standard module lookup.
 
 | Former source | Current source | Unit suite |
 | --- | --- | --- |
@@ -425,7 +426,7 @@ The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain
 | Ruff and coverage.py | Ruff scans the repository recursively. Coverage measures `modellang_core`. Check discovery with `ruff check --show-files .` and compare coverage by implementation path. |
 | mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The lists include the logic initializer, Horn engine, and truth tables. Run the broader audit below as well. |
 | Source policy | The meta suite checks headers, docstrings, annotations, and parameter layout recursively. Match the qualified module name to its new path. |
-| Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. An integration suite may move with its matching implementation. |
+| Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. The source archive also carries the runtime cycle baseline. Both installed clients check the console entry points and lazy CLI imports. |
 
 Run this annotation audit from the repository root with the quality environment active.  It checks
 the package and tools for untyped definitions with missing imports ignored.  Use `make typecheck`
