@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.5.1\] - 2026-12-30](#051---2026-12-30)
 - [\[0.5.0\] - 2026-12-30](#050---2026-12-30)
 - [\[0.4.2\] - 2026-12-30](#042---2026-12-30)
 - [\[0.4.1\] - 2026-12-30](#041---2026-12-30)
@@ -46,17 +47,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Split analogy processing into theory, mapping, suggestion, verification, and transfer modules.
-  Transfer requires a successful target-only proof for every selected theorem.  The public Python
-  functions and CLI commands are unchanged.
-- Separated document extraction, citations, review, and tracing in `modellang_core.documents`.  The
-  CLI handles terminal output.  The three public document functions retain their root imports.
-- Grouped RDF exchange, graph views, TOON serialization, and Lean translation under
-  `modellang_core.interop`.  The public Lean functions retain their root imports and work without
-  loading RDFLib.
-- Grouped SQLite revisions, migrations, queries, and benchmarks under `modellang_core.storage`.  The
-  public `Database` and `discover` imports are unchanged.  SELECT and DISCOVER share row-limit
-  validation.  See the [database guide].
+## [0.5.1] - 2026-12-30
+
+[MODEL v0.5.1] — Reorganized storage, interoperability, document processing, and analogy while
+preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only
+proof for every selected theorem.
 
 ## [0.5.0] - 2026-12-30
 
@@ -432,5 +427,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
-[database guide]: docs/storage/README.md
+[MODEL v0.5.1]: docs/releases/v0.5.1.md
 [tests overview]: tests/README.md
