@@ -21,6 +21,9 @@ PREFIXES = """@prefix e: <https://example.org/#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix m: <urn:model:metadata:> .
 """
 ATTRIBUTE = 'e:p a owl:DatatypeProperty; rdfs:domain e:A; rdfs:range '
@@ -53,9 +56,22 @@ class TestGraphImport:
             ('json-ld', '[{"@context":{"@import":"urn:local"}}]', 'remote JSON-LD'),
             ('jsonld', '[{"@graph":[]}]', 'single expanded'),
             ('jsonld', '{"@included":[]}', 'single expanded'),
+            (
+                'jsonld',
+                '{"@id":"urn:A","undefined":"lost"}',
+                'unmapped JSON-LD property undefined',
+            ),
+            ('jsonld', '{"@context":{"block":"@graph"},"block":[]}', 'single expanded'),
+            (
+                'jsonld',
+                '{"@context":{},"@graph":[{"@context":"https://example.org/"}]}',
+                'remote JSON-LD',
+            ),
             ('ttl', 'not Turtle', 'invalid ttl graph'),
         ],
-        ids=('doctype entity remote-context import graph included turtle ').split(),
+        ids=(
+            'doctype entity remote-context import graph included unmapped graph-alias nested-remote turtle '
+        ).split(),
     )
     def test_invalid_serialization(
         self: Self,
@@ -77,6 +93,48 @@ class TestGraphImport:
     @pytest.mark.parametrize(
         ('statement', 'reason'),
         [
+            ('e:A a owl:Class; rdfs:label 42.', 'unsupported label datatype'),
+            ('e:A a skos:ConceptScheme.', 'unsupported type'),
+            ('e:p a rdf:Property; rdfs:domain e:A.', 'domain and range'),
+            (
+                'e:p a rdf:Property; rdfs:domain e:A; rdfs:range xsd:date.',
+                'unsupported datatype',
+            ),
+            (
+                'e:p a owl:ObjectProperty; rdfs:domain e:A; rdfs:range xsd:boolean.',
+                'conflicting object',
+            ),
+            ('e:s a sh:NodeShape; sh:targetClass e:A.', 'NodeShape requires'),
+            ('e:s a sh:PropertyShape; sh:path [ sh:inversePath e:p ].', 'inversePath'),
+            ('e:s a sh:PropertyShape; sh:path e:p.', 'simple IRI path'),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:class e:B; sh:datatype xsd:boolean.',
+                'conflicting SHACL',
+            ),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:class [].',
+                'named SHACL class',
+            ),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:datatype xsd:string.',
+                'unsupported SHACL datatype',
+            ),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:maxCount -1.',
+                'invalid SHACL',
+            ),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:maxCount 1. e:p m:maximum 2.',
+                'expected one .*maximum',
+            ),
+            (
+                'e:s a sh:PropertyShape; sh:path e:p; sh:targetClass e:A; sh:class e:B. e:p rdfs:domain e:C.',
+                'expected one .*domain',
+            ),
+            (
+                'e:A rdfs:subClassOf [ a owl:Restriction; owl:onProperty e:p; owl:someValuesFrom e:B ].',
+                'someValuesFrom',
+            ),
             ('e:A a owl:Ontology. e:B a owl:Ontology.', 'multiple ontologies'),
             ('<urn:x> <urn:p> <urn:y> .', 'expected distinct classes'),
             ('e:A a owl:Thing.', 'unsupported type'),

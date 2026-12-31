@@ -228,7 +228,17 @@ def main(
             if fmt not in exchange.FORMATS:
                 raise ValueError('unknown format, specify --format')
             if args.action == 'import':
-                print(exchange.restore(exchange.read_graph(src, fmt)))
+                losses: list[str] = []
+                restored = exchange.restore(
+                    exchange.read_graph(src, fmt),
+                    omitted=losses if args.project else None,
+                )
+                if losses:
+                    print(
+                        'Omitted RDF annotations: ' + '; '.join(losses),
+                        file=sys.stderr,
+                    )
+                print(restored)
                 return 0
             graph, omitted = exchange.build(src, path, args.project)
             if omitted:

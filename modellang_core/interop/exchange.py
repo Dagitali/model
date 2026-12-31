@@ -20,7 +20,6 @@ from rdflib import (
     XSD,
     BNode,
     Graph,
-    Namespace,
 )
 from rdflib import (
     Literal as L,
@@ -29,7 +28,7 @@ from rdflib import (
     URIRef as U,
 )
 from rdflib.namespace import DCTERMS as DC
-from rdflib.namespace import PROV
+from rdflib.namespace import PROV, SH
 from rdflib.term import Node as RDFNode
 
 from ..language.syntax import Facts, parse
@@ -37,6 +36,8 @@ from ..language.validation import validate_theory
 from ..logic.horn import Atom
 from ..ontology.identity import edge, uri
 from .toon import from_toon, toon
+from .vocabularies import DATATYPES, TYPES, add_signature, normalize
+from .vocabularies import M as M
 
 # SECTION: PROTECTED CONSTANTS
 
@@ -61,15 +62,6 @@ FORMATS = {
     'nt': 'nt',
     'toon': 'toon',
 }
-M = Namespace('urn:model:metadata:')
-TYPES = {
-    'Natural': XSD.nonNegativeInteger,
-    'PositiveInteger': XSD.positiveInteger,
-    'Boolean': XSD.boolean,
-}
-DATATYPES = {iri: name for name, iri in TYPES.items()}
-
-
 # !SECTION
 
 
@@ -117,9 +109,34 @@ def build(
     unsupported = [
         r.name for r in rules if not edge(r) and not r.name.startswith('equivalent(')
     ]
+    exclusions: set[tuple[str, str]] = set()
+    for kind, label, formula in meta.get('formulas', []):
+        match formula:
+            case (
+                '∀',
+                ('?x',),
+                ('¬', ('∧', ('atom', 'isa', '?x', x), ('atom', 'isa', '?x', y))),
+            ) if kind == 'axiom' and '.disjoint_with(' in label:
+                exclusions.add((x, y))
+            case _ if kind in ('axiom', 'definition'):
+                unsupported.append(label)
     unsupported.extend(
-        n for kind, n, _ in meta.get('formulas', []) if kind in ('axiom', 'definition')
+        section
+        for section in (
+            'modal',
+            'probability',
+            'fuzzy',
+            'causal',
+            'slices',
+            'spatial',
+            'analogy',
+        )
+        if meta.get(section)
     )
+    for namespace, scope in meta.get('scope_data', {}).items():
+        unsupported.extend(
+            f'{namespace}.{field}' for field, value in scope.items() if value
+        )
     unsupported.extend(meta.get('propositions', ()))
     unsupported.extend(meta.get('predicate_types', ()))
     unsupported.extend(
@@ -134,7 +151,7 @@ def build(
             + '; use --project with export or graph for a partial graph',
         )
     g = Graph()
-    for k, v in (('mdl', M), ('owl', OWL), ('prov', PROV), ('skos', SKOS)):
+    for k, v in (('mdl', M), ('owl', OWL), ('prov', PROV), ('skos', SKOS), ('sh', SH)):
         g.bind(k, v)
 
     def ref(
@@ -192,16 +209,17 @@ def build(
         if symbol in facts.signatures:
             sig = facts.signatures[symbol]
             attrib = sig.kind == 'attribute'
-            category = OWL.DatatypeProperty if attrib else OWL.ObjectProperty
-            g.add((s, RDFS.domain, ref(sig.domain)))
-            g.add((s, RDFS.range, TYPES[sig.range] if attrib else ref(sig.range)))
-            if sig.minimum:
-                g.add((s, M.minimum, L(sig.minimum)))
-            if sig.maximum is not None:
-                g.add((s, M.maximum, L(sig.maximum)))
+            add_signature(
+                g,
+                s,
+                ref(sig.domain),
+                TYPES[sig.range] if attrib else ref(sig.range),
+                sig.minimum,
+                sig.maximum,
+            )
         else:
             category = OWL.Class if symbol in facts.declared else OWL.NamedIndividual
-        g.add((s, RDF.type, category))
+            g.add((s, RDF.type, category))
         for lang, words in meta.get('vocabulary', {}).get(symbol, {}).items():
             for i, word in enumerate(words):
                 g.add((s, SKOS.altLabel if i else SKOS.prefLabel, L(word, lang=lang)))
@@ -221,6 +239,9 @@ def build(
             g.add((b, RDF.type, OWL.Restriction))
             g.add((b, OWL.onProperty, predicate))
             g.add((b, OWL.hasValue, obj))
+    for x, y in exclusions:
+        first, second = sorted((ref(x), ref(y)))
+        g.add((first, OWL.disjointWith, second))
     for kind, x, y in meta.get('equivalent', []):
         first, second = sorted((ref(x), ref(y)))
         predicate = OWL.equivalentClass if kind == 'class' else OWL.equivalentProperty
@@ -305,6 +326,9 @@ def read_graph(
 
         def check(
             obj: object,
+            *,
+            context: bool = False,
+            terms: dict[str, object] | None = None,
         ) -> None:
             """
             Validate the object of a graph statement.
@@ -313,6 +337,10 @@ def read_graph(
             ----------
             obj : object
                 Object to inspect or serialize.
+            context : bool, optional
+                Whether the object defines context terms.
+            terms : dict, optional
+                Active inline definitions for compact property names.
 
             Raises
             ------
@@ -321,18 +349,56 @@ def read_graph(
             """
             if isinstance(obj, list):
                 for v in obj:
-                    check(v)
+                    check(v, context=context, terms=terms)
             elif isinstance(obj, dict):
-                for k, v in obj.items():
-                    if k in ('@graph', '@included'):
-                        raise ValueError('use a single expanded JSON-LD array')
-                    if k == '@import' or (
-                        k == '@context' and not (isinstance(v, dict) or v is None)
-                    ):
+                active = terms or {}
+                if '@context' in obj:
+                    local = obj['@context']
+                    if local is None:
+                        active = {}
+                    elif isinstance(local, dict):
+                        active = active | local
+                    else:
                         raise ValueError('remote JSON-LD contexts are disabled')
-                    check(v)
+                for k, v in obj.items():
+                    if k in ('@graph', '@included') or (
+                        context
+                        and isinstance(v, str)
+                        and v in ('@graph', '@included', '@context', '@import')
+                    ):
+                        raise ValueError('use a single expanded JSON-LD array')
+                    if k == '@import':
+                        raise ValueError('remote JSON-LD contexts are disabled')
+                    if (
+                        not context
+                        and not k.startswith('@')
+                        and ':' not in k
+                        and not active.get(k, active.get('@vocab'))
+                    ):
+                        raise ValueError(f'unmapped JSON-LD property {k}')
+                    term = active.get(k)
+                    language_map = (
+                        isinstance(term, dict) and term.get('@container') == '@language'
+                    )
+                    check(
+                        v,
+                        context=context or k == '@context' or language_map,
+                        terms=active,
+                    )
 
-        check(json.loads(text))
+        data = json.loads(text)
+        # An anonymous outer graph with an inline context is one dataset
+        # component. Never flatten named graphs or dereference a context.
+        if (
+            isinstance(data, dict)
+            and data.keys() == {'@context', '@graph'}
+            and isinstance(data['@context'], dict)
+            and isinstance(data['@graph'], list)
+        ):
+            check(data['@context'], context=True)
+            check(data['@graph'], terms=data['@context'])
+        else:
+            check(data)
     g = Graph()
     try:
         g.parse(
@@ -347,6 +413,8 @@ def read_graph(
 
 def restore(
     g: Graph,
+    *,
+    omitted: list[str] | None = None,
 ) -> str:
     """
     Reconstruct a MODEL ontology from the supported RDF profile.
@@ -355,6 +423,8 @@ def restore(
     ----------
     g : Graph
         RDF graph to inspect.
+    omitted : list of str, optional
+        Supply a list to permit and record omitted RDF annotations.
 
     Returns
     -------
@@ -366,6 +436,7 @@ def restore(
     ValueError
         If the graph cannot be represented by a single supported ontology.
     """
+    g = normalize(g, omitted)
     left = set(g)
     groups: defaultdict[str, list[str]] = defaultdict(list)
     used = set(
@@ -595,13 +666,19 @@ def restore(
     statements = typed(RDF.Statement)
     restrictions = typed(OWL.Restriction)
     properties = attrs | rels
+    exclusions: defaultdict[RDFNode, set[RDFNode]] = defaultdict(set)
     for s, p, o in left:
+        if p == OWL.disjointWith:
+            classes.update((s, o))
+            exclusions[s].add(o)
         if p in (OWL.equivalentClass, RDFS.subClassOf):
             classes.add(s)
             if o not in restrictions:
                 classes.add(o)
         if p == RDF.type:
-            if str(o).startswith((str(OWL), str(RDF), str(RDFS))):
+            if o != SKOS.Concept and str(o).startswith(
+                (str(OWL), str(RDF), str(RDFS), str(SH), str(SKOS)),
+            ):
                 raise ValueError(f'unsupported type {o}')
             individuals.add(s)
             classes.add(o)
@@ -620,20 +697,34 @@ def restore(
         resource = address(s)
         local = names[s] = label(s)
         groups['uris'].append(f'{local}: {resource}')
-        if s not in properties:
-            groups['classes' if s in classes else 'individuals'].append(f'- {local}')
+        if s in individuals:
+            groups['individuals'].append(f'- {local}')
         langs: defaultdict[str, list[str]] = defaultdict(list)
         for p in (SKOS.prefLabel, RDFS.label, SKOS.altLabel):
             for word in sorted(map(literal, g.objects(s, p))):
                 left.remove((s, p, word))
-                words = langs[word.language or 'und']
+                if word.datatype not in (None, XSD.string, RDF.langString):
+                    raise ValueError(f'unsupported label datatype {word.datatype}')
+                words = langs[(word.language or 'und').lower()]
                 if '|' in word or (words and p == SKOS.prefLabel):
                     raise ValueError('invalid preferred label')
-                words.append(str(word))
+                if str(word) not in words:
+                    words.append(str(word))
         if langs:
             groups['vocabulary'].append(f'{local}:')
             for lang, words in sorted(langs.items()):
                 groups['vocabulary'].append(f'  {lang}: {' | '.join(words)}')
+
+    for term in sorted(classes, key=str):
+        local = name(term)
+        if term in exclusions:
+            targets = ', '.join(sorted(map(name, exclusions[term])))
+            groups['classes'].extend([f'{local}:', f'  disjoint_with: [{targets}]'])
+            left.difference_update(
+                (term, OWL.disjointWith, obj) for obj in exclusions[term]
+            )
+        else:
+            groups['classes'].append(f'- {local}')
 
     ranges = {}
     for p in sorted(properties, key=str):
@@ -660,6 +751,9 @@ def restore(
         if (s, p, o) not in left:
             continue
         if p == RDFS.subClassOf and o in restrictions:
+            if (o, OWL.hasValue, None) not in g:
+                terms = ', '.join(sorted(str(t) for t in g.predicates(o)))
+                raise ValueError(f'unsupported OWL restriction on {s}: {terms}')
             prop = take(o, OWL.onProperty)
             val = value(prop, take(o, OWL.hasValue))
             assignments[name(s)].append((name(prop), val))
@@ -708,7 +802,13 @@ def restore(
                 rows.append(f'  {k}: {literal(v)}')
     if left or restrictions:
         raise ValueError(
-            'unsupported RDF statements: ' + str(next(iter(left or restrictions))),
+            'unsupported RDF statements: '
+            + '; '.join(
+                sorted(
+                    {f'{p.n3()} {o.n3()}' for _, p, o in left}
+                    | {f'unused OWL restriction {node}' for node in restrictions},
+                ),
+            ),
         )
     for k, lines in groups.items():
         header.append(f'{k}:')

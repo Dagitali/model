@@ -51,6 +51,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Extended RDF exchange with RDFS property signatures, SKOS concept links, OWL class exclusions,
+  inline JSON-LD contexts, and SHACL property counts.  Import reports omitted annotations with
+  `--project` and rejects unsupported constraints.
+
 ## [0.6.2] - 2026-12-31
 
 [MODEL v0.6.2] — Separated parsing, reasoning, and command dispatch while preserving SDK v1

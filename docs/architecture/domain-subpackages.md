@@ -184,7 +184,8 @@ test commands, including the CLI adapters that remain at the package root.
 
 Graph exchange and Lean translation live in `modellang_core.interop`.  Only the graph adapters load
 RDFLib.  The Lean command and root exports use `interop.lean` directly.  Graph exchange delegates
-table encoding and decoding to `interop.toon`, which uses the shared URI validator.
+RDF signature and shape mapping to `interop.vocabularies` and table encoding and decoding to
+`interop.toon`, which uses the shared URI validator.
 
 SQLite persistence lives in `modellang_core.storage`.  The root `Database` export still points to
 `storage.database.Database`.  Use `storage.revision` for database history and `logic.revision` for
@@ -305,10 +306,11 @@ files require separate checks.
 | `modellang_core.interactive.explorer` | `explore` | `analogy.theory`, `language.loading`, `language.source`, `language.validation`, `logic.horn`, `logic.proofs.search`, `rendering` | Package exports, CLI registry, `editor.workbench`, `interactive.repl` |
 | `modellang_core.interactive.repl` | `Repl` | `cli.reasoning`, `cli.registry`, `execution`, `interactive.construct`, `interactive.discourse`, `interactive.explorer`, `interactive.repl_help`, `kernel`, `language.serialization`, `language.validation`, `logic.horn`, `logic.learning`, `logic.revision`, `natural_language.modal`, `ontology`, `ontology.standard_library`, `reasoning.answers`, `science.biology`, `science.chemistry`, `science.physics`, `science.si` | — |
 | `modellang_core.interactive.repl_help` | `lookup` | — | `interactive.construct`, `interactive.repl` |
-| `modellang_core.interop.exchange` | `build` | `interop.toon`, `language.syntax`, `language.validation`, `logic.horn`, `ontology.identity` | `cli.main`, `interop.graphview` |
+| `modellang_core.interop.exchange` | `build` | `interop.toon`, `interop.vocabularies`, `language.syntax`, `language.validation`, `logic.horn`, `ontology.identity` | `cli.main`, `interop.graphview` |
 | `modellang_core.interop.graphview` | `diff` | `interop.exchange` | `cli.main` |
 | `modellang_core.interop.lean` | `export_lean` | `kernel`, `language.records`, `language.source`, `language.validation`, `lexical`, `parsing` | `cli.verification` |
 | `modellang_core.interop.toon` | `from_toon` | `ontology.identity` | `interop.exchange` |
+| `modellang_core.interop.vocabularies` | `normalize` | — | `interop.exchange` |
 | `modellang_core.language.constraints` | `validate` | `language.records`, `language.source`, `logic.horn`, `logic.spatial`, `ontology.concepts`, `science.biology`, `science.geology` | `language.resolution`, `language.validation`, `logic.temporal`, `storage.database` |
 | `modellang_core.language.declarations` | `bind` | `language.domains`, `language.records`, `language.signatures`, `language.source`, `lexical`, `logic.formulas`, `logic.proofs.strategies`, `math.symbolic`, `ontology.concepts`, `ontology.labels` | `language.loading` |
 | `modellang_core.language.domains` | `register` | `language.records`, `language.source`, `logic.contexts`, `logic.spatial`, `logic.temporal`, `math.algebra`, `math.category`, `math.expressions.validation`, `science.astronomy`, `science.biology`, `science.chemistry`, `science.geology`, `science.meteorology`, `science.physics`, `tech.computer_science` | `language.declarations` |

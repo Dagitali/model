@@ -1,0 +1,18 @@
+@prefix ex: <https://example.org/taxonomy#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Book a rdfs:Class ; owl:disjointWith ex:Journal .
+ex:pages a rdf:Property ; rdfs:domain ex:Book ; rdfs:range xsd:positiveInteger .
+ex:Atlas a ex:Book ; ex:pages "42"^^xsd:positiveInteger .
+ex:Maps a skos:Concept ; skos:prefLabel "maps"@en, "mapas"@es ;
+    skos:altLabel "charts"@en ; skos:broader ex:Geography .
+ex:Geography a skos:Concept ; rdfs:label "geography"@en .
+[] a sh:NodeShape ; sh:targetClass ex:Book ; sh:property [
+    sh:path ex:pages ; sh:datatype xsd:positiveInteger ;
+    sh:minCount 1 ; sh:maxCount 1
+] .

@@ -139,6 +139,7 @@ DOMAINS = {
         'graphview': 'diff',
         'lean': 'export_lean',
         'toon': 'from_toon',
+        'vocabularies': 'normalize',
     },
     'language': {
         'constraints': 'validate',
@@ -397,9 +398,21 @@ def check_boundaries(root: Path) -> None:
         ('documents.extraction', {'documents.review', 'documents.tracing'}),
         ('documents.review', {'documents.tracing'}),
         ('documents.tracing', {'documents.review'}),
-        ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
+        (
+            'interop.lean',
+            {
+                'interop.exchange',
+                'interop.graphview',
+                'interop.toon',
+                'interop.vocabularies',
+            },
+        ),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
+        (
+            'interop.vocabularies',
+            {'interop.exchange', 'interop.graphview', 'interop.lean', 'interop.toon'},
+        ),
         ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
         (
             'science.si',
