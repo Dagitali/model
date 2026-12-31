@@ -26,9 +26,7 @@ if TYPE_CHECKING:
 
 
 ADJECTIVE = '(?:' + '|'.join(sorted(ADJECTIVES)) + ')'
-THIRD_PERSON = {base: verb for verb, base in RELATIONAL_VERBS.items()}
 ARTICLE = r'(?:(?:a|an) )?'
-WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
 MATH = [
     (rf'({INT}) is greater than ({INT})', '{} > {}'),
     (rf'({INT}) is less than ({INT})', '{1} > {0}'),
@@ -40,6 +38,8 @@ MATH = [
     (rf'({INT}) is (?:an )?even(?: integer)?', 'Even({})'),
     (rf'({INT}) is (?:a )?prime(?: number)?', 'Prime({})'),
 ]
+THIRD_PERSON = {base: verb for verb, base in RELATIONAL_VERBS.items()}
+WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
 
 
 # !SECTION
@@ -690,6 +690,94 @@ def render(
     return '\n'.join(lines)
 
 
+def say(
+    tree: tuple[Any, ...],
+) -> str:
+    """
+    Render a supported formula in controlled English.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+
+    Returns
+    -------
+    str
+        English clause with its logical scope preserved.
+
+    Raises
+    ------
+    ValueError
+        If the formula has no supported English rendering.
+    """
+    if tree[0] == 'symbolic':
+        _, op, *args = tree
+        return {
+            'gt': '{} is greater than {}',
+            'divides': '{} divides {}',
+            'member': '{} belongs to {}',
+            'subset': '{} is a subset of {}',
+            'even': '{} is an even integer',
+            'prime': '{} is a prime number',
+            'prop': '{}',
+            'not': 'Not {}',
+            '⇒': '{} only if {}',
+            '⇔': '{} if and only if {}',
+            '∨': 'Either {} or {}',
+            '⊕': 'Either {} or {}, but not both',
+            '∧': '{} and {}',
+        }[op].format(*map(short, args))
+    match tree:
+        case ('atom', p, x, y) if short(p) in RELATIONAL_VERBS:
+            return f'{short(x)} {short(p)} {short(y)}'
+        case ('¬', ('atom', p, x, y)) if short(p) in RELATIONAL_VERBS:
+            return f'{short(x)} does not {RELATIONAL_VERBS[short(p)]} {short(y)}'
+        case ('¬', ('atom', 'isa', x, c)):
+            return f'{short(x)} is not {complement(short(c))}'
+        case (q, ('?x',), (link, ('atom', 'isa', '?x', x), right)) if q in ('∀', '∃'):
+            neg = right[0] == '¬'
+            y = short((right[1] if neg else right)[3])
+            x = short(x)
+            if link == '⇔':
+                return (
+                    f'Something is {complement(x)} if and only if it is {complement(y)}'
+                )
+            prefix = {
+                ('∀', False): 'Every',
+                ('∀', True): 'No',
+                ('∃', False): 'Some',
+                ('∃', True): 'Not every',
+            }[q, neg]
+            return f'{prefix} {x} is {complement(y)}'
+        case ('∨', ('atom', 'isa', a, x), ('atom', 'isa', _, y)):
+            return (
+                f'{short(a)} is either {complement(short(x))} or {complement(short(y))}'
+            )
+        case ('∧', ('∨', _, _) as clause, _):
+            return say(clause) + ', but not both'
+    raise ValueError('unsupported formula in advanced English')
+
+
+def short(
+    symbol: str,
+) -> str:
+    """
+    Strip the namespace from a symbol.
+
+    Parameters
+    ----------
+    symbol : str
+        Declared identifier or unit symbol.
+
+    Returns
+    -------
+    str
+        Unqualified symbol.
+    """
+    return symbol.rsplit('.', 1)[-1]
+
+
 def statement(
     s: str,
 ) -> tuple[str, str, str | tuple[str, str]]:
@@ -777,94 +865,6 @@ def statement(
     if re.fullmatch('[A-Z]', s):
         return 'symbolic', s, ''
     raise ValueError('unsupported English statement')
-
-
-def say(
-    tree: tuple[Any, ...],
-) -> str:
-    """
-    Render a supported formula in controlled English.
-
-    Parameters
-    ----------
-    tree : tuple
-        Parsed expression with its operator and operands.
-
-    Returns
-    -------
-    str
-        English clause with its logical scope preserved.
-
-    Raises
-    ------
-    ValueError
-        If the formula has no supported English rendering.
-    """
-    if tree[0] == 'symbolic':
-        _, op, *args = tree
-        return {
-            'gt': '{} is greater than {}',
-            'divides': '{} divides {}',
-            'member': '{} belongs to {}',
-            'subset': '{} is a subset of {}',
-            'even': '{} is an even integer',
-            'prime': '{} is a prime number',
-            'prop': '{}',
-            'not': 'Not {}',
-            '⇒': '{} only if {}',
-            '⇔': '{} if and only if {}',
-            '∨': 'Either {} or {}',
-            '⊕': 'Either {} or {}, but not both',
-            '∧': '{} and {}',
-        }[op].format(*map(short, args))
-    match tree:
-        case ('atom', p, x, y) if short(p) in RELATIONAL_VERBS:
-            return f'{short(x)} {short(p)} {short(y)}'
-        case ('¬', ('atom', p, x, y)) if short(p) in RELATIONAL_VERBS:
-            return f'{short(x)} does not {RELATIONAL_VERBS[short(p)]} {short(y)}'
-        case ('¬', ('atom', 'isa', x, c)):
-            return f'{short(x)} is not {complement(short(c))}'
-        case (q, ('?x',), (link, ('atom', 'isa', '?x', x), right)) if q in ('∀', '∃'):
-            neg = right[0] == '¬'
-            y = short((right[1] if neg else right)[3])
-            x = short(x)
-            if link == '⇔':
-                return (
-                    f'Something is {complement(x)} if and only if it is {complement(y)}'
-                )
-            prefix = {
-                ('∀', False): 'Every',
-                ('∀', True): 'No',
-                ('∃', False): 'Some',
-                ('∃', True): 'Not every',
-            }[q, neg]
-            return f'{prefix} {x} is {complement(y)}'
-        case ('∨', ('atom', 'isa', a, x), ('atom', 'isa', _, y)):
-            return (
-                f'{short(a)} is either {complement(short(x))} or {complement(short(y))}'
-            )
-        case ('∧', ('∨', _, _) as clause, _):
-            return say(clause) + ', but not both'
-    raise ValueError('unsupported formula in advanced English')
-
-
-def short(
-    symbol: str,
-) -> str:
-    """
-    Strip the namespace from a symbol.
-
-    Parameters
-    ----------
-    symbol : str
-        Declared identifier or unit symbol.
-
-    Returns
-    -------
-    str
-        Unqualified symbol.
-    """
-    return symbol.rsplit('.', 1)[-1]
 
 
 # !SECTION

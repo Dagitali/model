@@ -156,6 +156,7 @@ DOMAINS = {
     },
     'natural_language': {
         'concepts': 'encode',
+        'conversation': 'translate',
         'lexicon': 'Lexicon',
         'modal': 'encode',
         'passages': 'compile_passage',
@@ -172,6 +173,7 @@ DOMAINS = {
         'vocabulary': 'validate_dictionary',
     },
     'reasoning': {
+        'answers': 'answer',
         'evidence': 'Result',
         'execution': 'execute',
         'routing': 'Request',
@@ -866,6 +868,7 @@ class TestArchitecture:
             'distribution.storage': [Path('package_storage')],
             'science': [Path('physical_sciences')],
             'natural_language.concepts': [Path('concept_language')],
+            'natural_language.conversation': [Path('conversation')],
             'natural_language.modal': [
                 Path('modal_language'),
                 Path('logic/modal_language'),

@@ -7,10 +7,10 @@ Execute validated program commands for terminal and editor requests.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .conversation import temporary
 from .kernel import require
 from .language.source import tree
 from .language.validation import Prepared, prepare
@@ -494,6 +494,48 @@ def run(
         If validation or execution fails.
     """
     return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
+
+
+def temporary(
+    source: str,
+    kind: str,
+    arg: str,
+) -> str:
+    """
+    Build a temporary MODEL section for a conversational query.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    kind : str
+        Category of declaration or operation.
+    arg : str
+        Argument following the operation name.
+
+    Returns
+    -------
+    str
+        Source fragment for the temporary operation.
+
+    Raises
+    ------
+    ValueError
+        If the temporary question is malformed.
+    """
+    label = 'repl_query'
+    while label in source:
+        label += '_'
+    if kind == 'prove':
+        section = 'prove' if re.search(r'(?m)^prove\s*:', source) else 'proofs'
+        return f'{section}:\n  - {arg}'
+    if kind == 'theorem':
+        given, goal = arg.split(' ⇒ ')
+        arg = f'?x where {given} ∧ {goal}'
+    match = re.fullmatch(r'(.+?)\s+where\s+(.+)', arg, re.I)
+    if not match:
+        raise ValueError('use :select ?x where ?x is_a Square')
+    return f'queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}'
 
 
 # !SECTION

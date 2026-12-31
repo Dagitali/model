@@ -10,7 +10,6 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Self
 
-from ..conversation import answer
 from ..execution import bind, execute_commands
 from ..execution import merge as merge
 from ..kernel import require
@@ -19,6 +18,7 @@ from ..language.validation import checked
 from ..logic.horn import Command, Program
 from ..logic.learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.revision import Snapshot, conflict_report, without
+from ..reasoning.answers import answer
 from . import discourse
 from .construct import ProofSession, execute, show
 from .repl_help import HELP, lookup

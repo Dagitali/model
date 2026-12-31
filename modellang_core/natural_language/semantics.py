@@ -71,61 +71,61 @@ def canonical(
     return mode, x, p, y
 
 
-def references(
-    text: str,
+def check_proposal(
+    old: str,
+    new: str,
+    parsed: Statement,
     lex: Lexicon,
-    previous: set[str],
-    known: dict[str, set[str]],
-) -> str:
+) -> None:
     """
-    Resolve references using the preceding discourse context.
+    Protect the meaning of an input sentence during suggestion and review.
 
     Parameters
     ----------
-    text : str
-        Source text to interpret.
+    old : str
+        Original sentence.
+    new : str
+        Proposed wording.
+    parsed : Statement
+        Meaning recovered from the proposal.
     lex : Lexicon
-        Vocabulary for the selected language.
-    previous : object
-        Previously established state or referent.
-    known : object
-        Previously established facts or names.
-
-    Returns
-    -------
-    str
-        Text with references resolved.
+        Vocabulary for interpreting the original sentence.
 
     Raises
     ------
     ValueError
-        If a pronoun cannot be resolved uniquely.
+        If the proposal changes a known meaning or loses a constraint.
     """
-    es = lex.lang == 'es'
-    m = re.match(
-        r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ',
-        text,
+    try:
+        previous = parse_sentence(old, lex)
+    except AmbiguousLabelError:
+        raise
+    except ValueError:
+        previous = None
+    if previous is not None and parsed != previous:
+        raise ValueError('changed an already understood statement')
+    if re.search(
+        r'\b(no|never|not|ningún|ninguna|nunca)\b',
+        old,
         re.I,
-    )
-    if m:
-        if len(previous) != 1:
-            raise ValueError('unresolved or ambiguous pronoun, repeat a name')
-        return lex.label(next(iter(previous)), 'individual') + ' ' + text[m.end() :]
-    m = re.match(
-        r'^(?:el|la) (.+?) (?=(?:no |es |tiene |orienta |está |ocurre ))'
-        if es
-        else r'^the (.+?) (?=(?:is |has |mentors |advises |occurs |might |may ))',
-        text,
+    ) and parsed[0] not in ('none', 'deny', 'some_not', 'deny_rel'):
+        raise ValueError('lost explicit negation')
+    if re.search(
+        r'\b(may|might|possibly|probably|perhaps|maybe|could|'
+        r'podría|posiblemente|probablemente|quizás|tal vez)\b',
+        old,
         re.I,
-    )
-    if m:
-        matches = known[lex.resolve(m[1], 'class')]
-        if len(matches) != 1:
-            raise ValueError(
-                'definite description requires exactly one previously named instance',
-            )
-        return lex.label(next(iter(matches)), 'individual') + ' ' + text[m.end() :]
-    return text
+    ) and parsed[0] not in ('possible', 'likely'):
+        raise ValueError('lost explicit uncertainty')
+    if re.search(r'\b(except|excepto)\b', old, re.I) and not parsed[0].startswith(
+        'except:',
+    ):
+        raise ValueError('lost explicit exception')
+    if old.endswith('?') != (parsed[0] in ('ask', 'ask_all')):
+        raise ValueError('changed question status')
+    numbers = re.findall(r'\b[0-9]+\b', old)
+    if numbers and numbers != re.findall(r'\b[0-9]+\b', new):
+        raise ValueError('changed explicit numeric literals')
 
 
 def parse_sentence(
@@ -350,6 +350,63 @@ def read(
     return sorted(items)
 
 
+def references(
+    text: str,
+    lex: Lexicon,
+    previous: set[str],
+    known: dict[str, set[str]],
+) -> str:
+    """
+    Resolve references using the preceding discourse context.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+    previous : object
+        Previously established state or referent.
+    known : object
+        Previously established facts or names.
+
+    Returns
+    -------
+    str
+        Text with references resolved.
+
+    Raises
+    ------
+    ValueError
+        If a pronoun cannot be resolved uniquely.
+    """
+    es = lex.lang == 'es'
+    m = re.match(
+        r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ',
+        text,
+        re.I,
+    )
+    if m:
+        if len(previous) != 1:
+            raise ValueError('unresolved or ambiguous pronoun, repeat a name')
+        return lex.label(next(iter(previous)), 'individual') + ' ' + text[m.end() :]
+    m = re.match(
+        r'^(?:el|la) (.+?) (?=(?:no |es |tiene |orienta |está |ocurre ))'
+        if es
+        else r'^the (.+?) (?=(?:is |has |mentors |advises |occurs |might |may ))',
+        text,
+        re.I,
+    )
+    if m:
+        matches = known[lex.resolve(m[1], 'class')]
+        if len(matches) != 1:
+            raise ValueError(
+                'definite description requires exactly one previously named instance',
+            )
+        return lex.label(next(iter(matches)), 'individual') + ' ' + text[m.end() :]
+    return text
+
+
 def say(
     item: Statement,
     lex: Lexicon,
@@ -434,63 +491,6 @@ def say(
             + '?'
         )
     return lex.say(item)
-
-
-def check_proposal(
-    old: str,
-    new: str,
-    parsed: Statement,
-    lex: Lexicon,
-) -> None:
-    """
-    Protect the meaning of an input sentence during suggestion and review.
-
-    Parameters
-    ----------
-    old : str
-        Original sentence.
-    new : str
-        Proposed wording.
-    parsed : Statement
-        Meaning recovered from the proposal.
-    lex : Lexicon
-        Vocabulary for interpreting the original sentence.
-
-    Raises
-    ------
-    ValueError
-        If the proposal changes a known meaning or loses a constraint.
-    """
-    try:
-        previous = parse_sentence(old, lex)
-    except AmbiguousLabelError:
-        raise
-    except ValueError:
-        previous = None
-    if previous is not None and parsed != previous:
-        raise ValueError('changed an already understood statement')
-    if re.search(
-        r'\b(no|never|not|ningún|ninguna|nunca)\b',
-        old,
-        re.I,
-    ) and parsed[0] not in ('none', 'deny', 'some_not', 'deny_rel'):
-        raise ValueError('lost explicit negation')
-    if re.search(
-        r'\b(may|might|possibly|probably|perhaps|maybe|could|'
-        r'podría|posiblemente|probablemente|quizás|tal vez)\b',
-        old,
-        re.I,
-    ) and parsed[0] not in ('possible', 'likely'):
-        raise ValueError('lost explicit uncertainty')
-    if re.search(r'\b(except|excepto)\b', old, re.I) and not parsed[0].startswith(
-        'except:',
-    ):
-        raise ValueError('lost explicit exception')
-    if old.endswith('?') != (parsed[0] in ('ask', 'ask_all')):
-        raise ValueError('changed question status')
-    numbers = re.findall(r'\b[0-9]+\b', old)
-    if numbers and numbers != re.findall(r'\b[0-9]+\b', new):
-        raise ValueError('changed explicit numeric literals')
 
 
 # !SECTION

@@ -141,11 +141,11 @@ dictionary.  The semantic reader uses the lexicon's statement type and label loo
 layer imports the compiler, even inside a function.  The default dictionary remains
 `modellang_core/vocabulary.model` in both source and installed packages.
 
-The document reader, conversation parser, and discourse resolver use `natural_language.passages` for
-advanced English.  The package root exports its `compile_passage` function.  Concept, modal,
-probability, and time adapters translate wording for the respective engines.  The module linker asks
-the probability adapter to validate quoted claims before calculating distributions.  These claims
-remain unasserted.
+The document reader, `natural_language.conversation`, and discourse resolver use
+`natural_language.passages` for advanced English.  The package root exports its `compile_passage`
+function.  Concept, modal, probability, and time adapters translate wording for the respective
+engines.  The module linker asks the probability adapter to validate quoted claims before
+calculating distributions.  These claims remain unasserted.
 
 The CLI and shell use `cli.command_module` to load registered commands relative to `modellang_core`.
 The `COMMAND_MODULES` registry in `cli.py` limits dispatch to known names.  Discovery commands,
@@ -203,6 +203,7 @@ flowchart TD
     SDK["v1.check"] --> Check["language.validation.checked"]
     Ask["v1.ask / v1.select"] --> Bind["execution.bind"]
     REPL["Repl.request"] --> Bind
+    Bind --> Temporary["execution.temporary"]
     Bind --> Prepare
     Check --> Prepare
     Prepare --> Parse["language.syntax.parse"]
@@ -249,14 +250,19 @@ flowchart TD
     Certificate --> Manifest
 ```
 
+The shell resolves references before `natural_language.conversation.translate` turns a sentence into
+a native request.  `execution.bind` merges a temporary section into a separate source string so
+questions leave the session premises unchanged.  Both clients use `reasoning.answers.answer` for
+ground verdicts.  The root package loads `Repl` on demand, so SDK queries run without the shell.
+
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
-validated program.  For ground questions, `reasoning.execution._logic` calls `conversation.answer`.
-For quantified questions, it parses the formula and asks the prover for a verdict.  The parser
-expands restricted quantifiers and unique existence into ordinary binders, connectives, and
-equality.  The same fallback handles propositions and declared predicate calls.  Selections project
-query bindings.
+validated program.  For ground questions, `reasoning.execution._logic` calls
+`reasoning.answers.answer`.  For quantified questions, it parses the formula and asks the prover for
+a verdict.  The parser expands restricted quantifiers and unique existence into ordinary binders,
+connectives, and equality.  The same fallback handles propositions and declared predicate calls.
+Selections project query bindings.
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.

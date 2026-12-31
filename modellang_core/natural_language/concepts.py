@@ -39,7 +39,7 @@ VALUE = rf'(?:true|false|{NATURAL})'
 # !SECTION
 
 
-# SECTION: TYPES
+# SECTION: PROTECTED TYPE ALIASES
 
 
 type _Declaration = dict[str, str | list[str] | dict[str, str]]
