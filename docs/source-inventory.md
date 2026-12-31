@@ -36,12 +36,15 @@ The report covers committed sources.  It does not establish licensing or release
 | [Package exports] | Python helpers and session types | `make test-meta` |
 | [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
 | [Language specification] | Syntax, semantics, and compatibility | `make conformance` |
-| [Proof kernel] | Standalone Horn and deduction replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
+| [Proof kernel] | Standalone Horn and deduction replay | [Replay both formats][certificate verification] |
 | [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
 | [Release verification] | Packaged metadata and contents | `make check-release` |
 
 [Distribution checks] verify the [typing marker] and package contents.  The [installation harness]
-runs the [typed client] against the wheel and source distribution outside the checkout.
+runs the [typed client] against separate installations of the wheel and source distribution outside
+the checkout.  Each installation must resolve the root and SDK exports, match discovery results
+across clients, regenerate the saved Horn and deduction certificates, and replay them with
+`python -IS`.
 
 Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
 and `make test-meta` for the [architecture checks] and [unit suite inventory].
@@ -54,7 +57,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] binds symbols and invokes domain handlers. [resolution.py] registers induction and probability declarations. |
-| Discover conjectures | [discovery_cli.py] passes requests to [analysis.py][discovery.analysis.py]. Observations measure confidence independently of proof checks. |
+| Discover conjectures | [discovery_cli.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] checks both `SELECT` and `DISCOVER` with [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
@@ -70,7 +73,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
-| Verify evidence | [verification_cli.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
+| Verify evidence | [verification_cli.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles proofs from [horn.py][verification.horn.py] or [deduction.py][verification.deduction.py] and calls the [Proof kernel] before [serialization.py][verification.serialization.py] writes an artifact. |
 
 ### Domain Implementations
 
@@ -109,7 +112,8 @@ by filename.  For nested packages and language adapters, use a qualified label s
 `[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a
 package with only an initializer.
 
-The [element data] remain at the package root.  The [standard ontologies]
+The [element data], [explorer.html], [typing marker], and [vocabulary.model] live at the package
+root.  The [standard ontologies]
 live in `modellang_core/stdlib/`.  The [standard vocabulary] lists their import names and
 namespaces.  [standard_library.py] derives searchable terms and definition locations from those
 files.  Run `model dictionary --module std.geometry` to inspect one module.
@@ -305,6 +309,7 @@ built archives and test installed clients separately.
 [verification.serialization.py]: ../modellang_core/verification/serialization.py
 [verification_cli.py]: ../modellang_core/verification_cli.py
 [version.py]: ../modellang_core/version.py
+[vocabulary.model]: ../modellang_core/vocabulary.model
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
 [standard vocabulary]: ../spec/SPEC.md#linking-and-standard-vocabulary
@@ -320,3 +325,4 @@ built archives and test installed clients separately.
 [change impact map]: architecture/change-impact-map.md
 [move inventory]: architecture/domain-subpackages.md#move-inventory
 [release contracts]: release-contracts.md
+[certificate verification]: verification/README.md

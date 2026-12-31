@@ -36,6 +36,7 @@ Use these paths to decide which contracts to test before moving code in `modella
 | `execution.run` | The CLI and editor share `execution.report`. SDK and REPL ground queries use `execution.bind`. Each request gets its own validated state. | `unit/test_u_execution.py`, `integration/editor`, `integration/interactive/test_i_repl.py` |
 | `client_requests.resolve_input` | Read a file or accept source text. Preserve SDK errors and translate model failures with `client_requests.sdk_errors`. | `unit/test_u_client_requests.py`, `integration/test_i_sdk.py` |
 | `language.validation.prepare` | Parse the program, derive facts with `logic.horn.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/language/test_u_validation.py`, `unit/logic/proofs/test_u_prover.py`, `integration/test_i_release.py` |
+| `discover` and `Database.load` | Share `discovery.analysis.discover`. Keep observed confidence separate from proof status and store the checked rows with the revision. | `integration/discovery/`, `integration/storage/test_i_limits.py` |
 | `verification.certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/verification/`, `unit/verification/`, `unit/test_u_verification_cli.py`, `unit/test_u_kernel.py` |
 | `ProofSession` | Compare file and buffer locks, replay saved steps, and verify that `quit` ends only the current proof session. | `unit/interactive/test_u_construct.py`, `integration/interactive/test_i_construct.py`, `integration/interactive/test_i_repl.py`, `integration/editor/test_i_workbench.py` |
 | `reasoning.execute` | `routing.Request.route` selects engines. After execution, `evidence` prepares the SDK result and terminal report. | `unit/test_u_routing.py`, `unit/test_u_evidence.py`, `integration/test_i_reasoning.py`, `integration/test_i_invariants.py` |
@@ -56,6 +57,9 @@ in `integration/test_i_release.py`.
 | Offline graph views | `modellang_core/interactive/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/interactive/test_i_explorer.py tests/integration/editor/test_i_workbench.py` and `make check-release` | [Explorer controls and snapshots] |
 | RDF, TOON, graph comparison, and Lean interchange | `ontology/identity.py`, `interop/`, `examples/interop/`, and `examples/lean/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_i_identity.py tests/unit/interop tests/integration/interop` | [Graph exchange] and [Lean interchange] |
 | Parsing and diagnostics | `modellang_core/language/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/language/test_u_syntax.py` | [Specification] and grammar fixtures |
+| Domain imports and packaged resources | `tests/meta/repository/test_m_architecture.py`, `tests/e2e/test_e_typed_client.py` | `make test-meta` and `make check-release` | [Domain implementations], [Domain imports] |
+| Conjectures and discovery commands | `discovery/`, `discovery_cli.py`, `storage/query.py` | `python -m pytest tests/unit/discovery tests/integration/discovery tests/unit/test_u_discovery_cli.py tests/integration/test_i_discovery_cli.py` | [Discovery guide], [Database guide] |
+| Certificate assembly and replay | `verification/`, `verification_cli.py`, `kernel.py` | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/test_u_verification_cli.py tests/unit/test_u_kernel.py` | [Certificate verification], [Proofs] |
 | Mathematical domains | `modellang_core/math/`, `discovery/`, `logic/proofs/prover.py`, and `natural_language/passages.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
 | Natural sciences | `modellang_core/science/`, `tools/build_si.py`, and `modellang_core/elements.csv` | [Science suites][domain suites] and `python -m pytest tests/unit/science/test_u_si.py tests/integration/science/test_i_si.py` for conversions | [Domain implementations] |
 | Computer science | `modellang_core/tech/computer_science.py` and `cli.COMMAND_MODULES` | [Tech suites][domain suites] including command dispatch | [Domain imports] |
@@ -102,6 +106,11 @@ names, selected version, and artifact hashes.  Use the [release playbook] to pla
 
 ## Boundary Rules
 
+Keep domain engines independent of client dispatch.  Discovery must work without storage, and
+stored queries must read the revision without invoking discovery.  Keep certificate builders
+independent of parsing, proof search, and artifact output.  Add a forbidden import fixture with
+the expected dependency path when changing a boundary.
+
 Keep the standalone proof kernel independent of the installed package.  Change editor sources before
 rebuilding the bundle.  Preserve existing ontology headers during migration tests.  Follow the
 [documentation synchronization guide] when updating public examples and release notes.
@@ -125,6 +134,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Analogy guide]: ../analogy/README.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
+[Discovery guide]: ../discovery/README.md
 [Packages]: ../distribution/README.md
 [Document guide]: ../documents/README.md
 [Editor]: ../editor/README.md
@@ -143,6 +153,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Release records]: ../releases/README.md
 [Domain implementations]: ../source-inventory.md#domain-implementations
 [Database guide]: ../storage/README.md
+[Certificate verification]: ../verification/README.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
