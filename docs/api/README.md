@@ -145,7 +145,6 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [CLI quickstart]: ../../README.md#quickstart
 [JSON Lines]: ../../SDK.md
 [local protocol]: ../../SDK.md#local-protocol
-[proof search guide]: ../../SEARCH.md
 [negation fixture]: ../../examples/negation.model
 [package root]: ../../modellang_core/__init__.py
 [result definitions]: ../../modellang_core/contracts.py
@@ -154,6 +153,7 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [dependency settings]: ../CONFIGURATION.md#dependency-settings
 [move inventory]: ../architecture/domain-subpackages.md#move-inventory
 [proofs]: ../logic/proofs.md
+[proof search guide]: ../logic/search.md
 [Python policy]: ../python-style.md
 [domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

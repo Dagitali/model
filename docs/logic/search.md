@@ -1,6 +1,6 @@
 <!--
-SEARCH.md
-model
+search.md
+model/docs/logic
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -194,7 +194,7 @@ uv run model db search examples/search/examples.modeldb Logic
 animal remains UNKNOWN.  Revision two adds the axiom that every feathered thing is an animal.  This
 closes the proof and supplies a reusable lemma.
 
-[Arithmetic]: examples/search/arithmetic.model
-[Geometry]: examples/search/geometry.model
-[Logic]: examples/search/logic.model
-[Revision one]: examples/search/open.model
+[Arithmetic]: ../../examples/search/arithmetic.model
+[Geometry]: ../../examples/search/geometry.model
+[Logic]: ../../examples/search/logic.model
+[Revision one]: ../../examples/search/open.model

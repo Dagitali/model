@@ -205,7 +205,6 @@ Analysis runs serially, so large ontologies and slow proof searches can delay fe
 has no background package installer.  Choose a trusted interpreter and workspace.
 
 [build the distributions]: ../../DEVELOPMENT.md#build-the-distributions
-[explorer]: ../../EXPLORER.md
 [installation guide]: ../../MANUAL.md#install-model
 [extension requirements]: ../../editors/vscode/README.md#requirements
 [transfer.model]: ../../examples/analogy/transfer.model
@@ -218,6 +217,7 @@ has no background package installer.  Choose a trusted interpreter and workspace
 [strategies.model]: ../../examples/proofs/strategies.model
 [campus.model]: ../../examples/semantics/campus.model
 [proof guide]: ../interactive/construction.md
+[explorer]: ../interactive/explorer.md
 [interactive shell]: ../interactive/repl.md
 [release archive]: ../releases/README.md
 [GitHub release]: https://github.com/Dagitali/model/releases

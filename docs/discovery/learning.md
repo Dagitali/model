@@ -1,6 +1,6 @@
 <!--
-LEARNING.md
-model
+learning.md
+model/docs/discovery
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 

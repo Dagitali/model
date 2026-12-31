@@ -88,7 +88,7 @@ either archive.  The release verifier matches Python test files in the source ar
 paths, so suites in separate packages can share a filename.  The archive checks also verify the
 selected [worked examples] and saved certificates before installation.
 
-The documentation tests match each subpackage’s indexed guides to the required source archive paths.
+Documentation tests match the indexed topic and subpackage guides to required source archive paths.
 The source archive must contain exactly one regular file at each path, including `docs/README.md`
 and every guide in its Domain and Subsystem Guides section.  Each file must match the checkout byte
 for byte.  A guide with the same filename in another directory cannot replace it.

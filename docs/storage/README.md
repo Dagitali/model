@@ -25,6 +25,10 @@ validation and proof checking.
 - [Shared Proof Storage](#shared-proof-storage)
 - [Reproduce the Measurements](#reproduce-the-measurements)
 
+For Python clients, use `from modellang_core import Database`.  The move from
+`modellang_core.database` to `modellang_core.storage.database` requires no SQLite schema change
+or database migration.
+
 ## Follow a Deduction Across Revisions
 
 Run these from the project root after uv sync.  The supplied database already contains both imports.
@@ -260,7 +264,7 @@ reopened and cached proofs matched and that the rebuilt closure contained the sa
 The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude process startup and
 opening the connection.  Results depend on graph shape, hardware, and cache state.
 
-[discovery queries]: ../../DISCOVERY.md#query-historical-discoveries
-[Time and context]: ../../TEMPORAL.md
 [recorded run]: ../../examples/database/benchmark.json
+[discovery queries]: ../discovery/README.md#query-historical-discoveries
+[Time and context]: ../logic/temporal.md
 [probability queries]: ../math/probability.md#english-and-historical-queries

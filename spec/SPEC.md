@@ -486,30 +486,30 @@ SDK v1 `infer` accepts a single-line expression and one operation from `prove`, 
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
-[causal guide]: ../CAUSAL.md
-[Discovery]: ../DISCOVERY.md
-[Native grammar]: ../LANGUAGE.md
-[Period-terminated statements]: ../LEGACY.md
-[Modules]: ../MODULES.md
-[routing and evidence contract]: ../REASONING.md
 [SDK v1]: ../SDK.md
-[Proof search]: ../SEARCH.md
-[Time and context]: ../TEMPORAL.md
 [Analogies]: ../docs/analogy/README.md
+[Discovery]: ../docs/discovery/README.md
 [Packages]: ../docs/distribution/README.md
 [Documents]: ../docs/documents/README.md
 [Editing]: ../docs/editor/README.md
 [Graph exchange]: ../docs/interop/README.md
 [Lean interchange]: ../docs/interop/lean.md
+[Native grammar]: ../docs/language/README.md
+[Period-terminated statements]: ../docs/language/legacy.md
+[Modules]: ../docs/language/modules.md
 [Logic]: ../docs/logic/README.md
 [agent guide]: ../docs/logic/agents.md
 [Fuzzy logic]: ../docs/logic/fuzzy.md
 [Modal semantics]: ../docs/logic/modal.md
 [Proofs]: ../docs/logic/proofs.md
+[routing and evidence contract]: ../docs/logic/reasoning.md
+[Proof search]: ../docs/logic/search.md
+[Time and context]: ../docs/logic/temporal.md
 [Mathematics]: ../docs/math/README.md
 [Algebra]: ../docs/math/algebra.md
 [Category theory]: ../docs/math/category.md
 [category guide]: ../docs/math/category.md
+[causal guide]: ../docs/math/causal.md
 [Induction]: ../docs/math/induction.md
 [Information theory]: ../docs/math/information.md
 [Probability semantics]: ../docs/math/probability.md

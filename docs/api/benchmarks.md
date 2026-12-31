@@ -1,6 +1,6 @@
 <!--
-BENCHMARKS.md
-model
+benchmarks.md
+model/docs/api
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -110,5 +110,5 @@ Peak traced allocations exclude untracked native solver memory and process overh
 examples cannot establish production throughput or statistical significance.  Use
 `model db benchmark --nodes 12 --repeat 3` for the separate database workload.
 
-[recorded comparison]: spec/benchmark-sdk.json
-[runner]: tools/benchmark_sdk.py
+[recorded comparison]: ../../spec/benchmark-sdk.json
+[runner]: ../../tools/benchmark_sdk.py

@@ -188,10 +188,10 @@ code zero indicates successful comparison even if the sets differ.
 
 [OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
 
-[the reasoning explorer]: ../../EXPLORER.md
 [public SDK]: ../../SDK.md
 [worksheet viewer]: ../../examples/interop/geometry.html
 [geometry.model]: ../../examples/interop/geometry.model
+[the reasoning explorer]: ../interactive/explorer.md
 [TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
 [JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/
 [OWL 2 mapping to RDF]: https://www.w3.org/TR/owl2-mapping-to-rdf/

@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.5.2\] - 2026-12-30](#052---2026-12-30)
 - [\[0.5.1\] - 2026-12-30](#051---2026-12-30)
 - [\[0.5.0\] - 2026-12-30](#050---2026-12-30)
 - [\[0.4.2\] - 2026-12-30](#042---2026-12-30)
@@ -46,6 +47,12 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.5.2] - 2026-12-30
+
+[MODEL v0.5.2] — Moved eleven guides under docs, retired five forwarding pages, and expanded the
+guide index and source archive checks.  Existing commands, language syntax, and public APIs are
+unchanged.
 
 ## [0.5.1] - 2026-12-30
 
@@ -428,4 +435,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
+[MODEL v0.5.2]: docs/releases/v0.5.2.md
 [tests overview]: tests/README.md
