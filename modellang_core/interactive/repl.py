@@ -350,7 +350,7 @@ class Repl:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return None
         if op == ':infer':
-            from ..reasoning import command as infer_command
+            from ..reasoning.execution import command as infer_command
 
             infer_command(arg.split(), self)
             return None

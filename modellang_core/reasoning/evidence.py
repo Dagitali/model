@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.evidence` module.
+:mod:`modellang_core.reasoning.evidence` module.
 
 Adapt engine answers to SDK v1 evidence and human-readable reports.
 """
@@ -9,9 +9,9 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import cast
 
-from .contracts import AskResult, Evaluation, InferResult, Operation, SelectResult
+from ..contracts import AskResult, Evaluation, InferResult, Operation, SelectResult
 
-# SECTION: TYPES
+# SECTION: TYPE ALIASES
 
 
 type Header = tuple[str, Operation, str, list[str]]

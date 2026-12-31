@@ -43,7 +43,8 @@ instances:
 """
     from pathlib import Path
 
-    from .reasoning import Request, execute
+    from .reasoning.execution import execute
+    from .reasoning.routing import Request
 
     # Supply a fixed resolution root for the in-memory standard import.
     proof = execute(

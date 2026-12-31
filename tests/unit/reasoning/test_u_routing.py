@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_routing` module.
+:mod:`tests.unit.reasoning.test_u_routing` module.
 
 Check engine selection independently of parsing and evaluation.
 """
@@ -8,9 +8,10 @@ from typing import Self
 
 import pytest
 
-from modellang_core import reasoning, v1
+from modellang_core import v1
 from modellang_core.contracts import SDKError
-from modellang_core.routing import Request
+from modellang_core.reasoning import execution
+from modellang_core.reasoning.routing import Request
 
 # SECTION: TESTS
 
@@ -58,8 +59,8 @@ class TestRouting:
 
     def test_imports(self: Self) -> None:
         """Preserve request identity and catchable SDK errors."""
-        assert reasoning.Request is Request
-        assert reasoning.SDKError is v1.SDKError is SDKError
+        assert execution.Request is Request
+        assert execution.SDKError is v1.SDKError is SDKError
 
     def test_mismatch(self: Self) -> None:
         """Reject incompatible engines before parsing an invalid ontology."""

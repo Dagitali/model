@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_evidence` module.
+:mod:`tests.unit.reasoning.test_u_evidence` module.
 
 Check engine evidence without running a solver.
 """
 
 from typing import Self
 
-from modellang_core import evidence, reasoning
+from modellang_core.reasoning import evidence, execution
 
 # SECTION: TESTS
 
@@ -27,8 +27,8 @@ class TestEvidence:
 
     def test_imports(self: Self) -> None:
         """Preserve the existing result and rendering imports."""
-        assert reasoning.Result is evidence.Result
-        assert reasoning.render is evidence.render
+        assert execution.Result is evidence.Result
+        assert execution.render is evidence.render
 
     def test_modal_timeout(self: Self) -> None:
         """Keep the modal engine's uncertainty and original record intact."""

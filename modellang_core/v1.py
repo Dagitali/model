@@ -14,8 +14,8 @@ from .contracts import SDKError as SDKError
 from .language.syntax import dump_ir, parse, serialize
 from .language.validation import checked
 from .logic.horn import close, verify
-from .reasoning import _logic, execute
-from .routing import Request
+from .reasoning.execution import _logic, execute
+from .reasoning.routing import Request
 
 # SECTION: EXPORTS / PACKAGE API
 

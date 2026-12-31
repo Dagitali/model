@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.reasoning` module.
+:mod:`modellang_core.reasoning.execution` module.
 
 Execute routed inference requests for the CLI, REPL, and SDK v1.
 """
@@ -11,29 +11,25 @@ import sys
 from pathlib import Path
 from typing import NoReturn, Protocol, Self
 
+from ..client_requests import resolve_input, sdk_errors
+from ..commands import parse_arguments
+from ..contracts import AskResult, SelectResult
+from ..contracts import SDKError as SDKError
+from ..conversation import answer
+from ..execution import bind, project
+from ..language.records import Facts
+from ..language.validation import checked, prepare
+from ..logic import fuzzy, modal
+from ..logic.formulas import Parser
+from ..math import probability
 from . import evidence
-from .client_requests import resolve_input, sdk_errors
-from .commands import parse_arguments
-from .contracts import AskResult, SelectResult
-from .contracts import InferResult as InferResult
-from .contracts import Operation as Operation
-from .contracts import SDKError as SDKError
-from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
-from .execution import bind, project
-from .language.records import Facts
-from .language.validation import checked, prepare
-from .lexical import ID as ID
-from .logic import fuzzy, modal
-from .logic.formulas import Parser
-from .math import probability
-from .numeric_syntax import MEASURES as MEASURES
 from .routing import ENGINES as ENGINES
 from .routing import OPERATIONS as OPERATIONS
 from .routing import Request as Request
 
-# SECTION: PROTOCOLS
+# SECTION: PROTECTED PROTOCOLS
 
 
 class _Session(Protocol):
@@ -154,74 +150,6 @@ def _read_stdin() -> str:
 # SECTION: FUNCTIONS
 
 
-def execute(
-    request: Request,
-    text: str,
-    path: Path | None = None,
-) -> Result:
-    """
-    Evaluate one request against a supplied ontology.
-
-    Parameters
-    ----------
-    request : Request
-        Operation, expression, and engine constraints.
-    text : str
-        Ontology contents.
-    path : Path, optional
-        Origin used for imports and diagnostic locations.
-
-    Returns
-    -------
-    Result
-        Native status and supporting evidence.
-
-    Raises
-    ------
-    SDKError
-        If routing, validation, or evaluation fails.
-    """
-    engines = request.route()
-    op, s = request.operation, request.expression.strip()
-    proof = op == 'prove'
-    with sdk_errors(text, path):
-        if engines == ['logic']:
-            logical = _logic(text, path, 'ask' if proof else 'select', s)
-            return evidence.logical((logical['ontology'], op, s, engines), logical)
-        name, facts, _, _ = checked(text, path)
-        head = (name, op, s, engines)
-        schema = getattr(facts, 'schema', {})
-        scope = schema.get('namespace', name)
-        if engines == ['modal']:
-            frame = schema.get('modal', {}).get(scope)
-            if not frame:
-                raise SDKError('MISSING_CONTEXT', 'a modal frame is required')
-            modal_data = modal.query(frame, request.world or frame['actual'], s)
-            return evidence.modal(head, modal_data)
-        if engines == ['fuzzy']:
-            data = schema.get('fuzzy', {}).get(scope)
-            if not data:
-                raise SDKError('MISSING_CONTEXT', 'a fuzzy block is required')
-            raw = fuzzy.result(data['sets'], s, proof)
-        else:
-            if scope not in schema.get('probability', {}):
-                if (
-                    proof
-                    and engines == ['probability']
-                    and not schema.get('modal', {}).get(scope)
-                ):
-                    engine = probability.Engine(
-                        dict(weights={}, variables={}, bayesian={}),
-                        None,
-                    )
-                else:
-                    raise SDKError('MISSING_CONTEXT', 'a probability model is required')
-            else:
-                engine = probability.engine(schema, scope)
-            raw = engine.result(s, proof)
-        return evidence.numeric(head, raw)
-
-
 def command(
     argv: list[str],
     session: _Session | None = None,
@@ -326,6 +254,74 @@ def command(
         return 2
     print(json.dumps(result, ensure_ascii=False) if args.json else render(result))
     return int(args.operation == 'prove' and result['status'] != 'PROVED')
+
+
+def execute(
+    request: Request,
+    text: str,
+    path: Path | None = None,
+) -> Result:
+    """
+    Evaluate one request against a supplied ontology.
+
+    Parameters
+    ----------
+    request : Request
+        Operation, expression, and engine constraints.
+    text : str
+        Ontology contents.
+    path : Path, optional
+        Origin used for imports and diagnostic locations.
+
+    Returns
+    -------
+    Result
+        Native status and supporting evidence.
+
+    Raises
+    ------
+    SDKError
+        If routing, validation, or evaluation fails.
+    """
+    engines = request.route()
+    op, s = request.operation, request.expression.strip()
+    proof = op == 'prove'
+    with sdk_errors(text, path):
+        if engines == ['logic']:
+            logical = _logic(text, path, 'ask' if proof else 'select', s)
+            return evidence.logical((logical['ontology'], op, s, engines), logical)
+        name, facts, _, _ = checked(text, path)
+        head = (name, op, s, engines)
+        schema = getattr(facts, 'schema', {})
+        scope = schema.get('namespace', name)
+        if engines == ['modal']:
+            frame = schema.get('modal', {}).get(scope)
+            if not frame:
+                raise SDKError('MISSING_CONTEXT', 'a modal frame is required')
+            modal_data = modal.query(frame, request.world or frame['actual'], s)
+            return evidence.modal(head, modal_data)
+        if engines == ['fuzzy']:
+            data = schema.get('fuzzy', {}).get(scope)
+            if not data:
+                raise SDKError('MISSING_CONTEXT', 'a fuzzy block is required')
+            raw = fuzzy.result(data['sets'], s, proof)
+        else:
+            if scope not in schema.get('probability', {}):
+                if (
+                    proof
+                    and engines == ['probability']
+                    and not schema.get('modal', {}).get(scope)
+                ):
+                    engine = probability.Engine(
+                        dict(weights={}, variables={}, bayesian={}),
+                        None,
+                    )
+                else:
+                    raise SDKError('MISSING_CONTEXT', 'a probability model is required')
+            else:
+                engine = probability.engine(schema, scope)
+            raw = engine.result(s, proof)
+        return evidence.numeric(head, raw)
 
 
 # !SECTION

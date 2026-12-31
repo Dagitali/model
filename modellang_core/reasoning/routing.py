@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.routing` module.
+:mod:`modellang_core.reasoning.routing` module.
 
 Validate inference requests and select engines without invoking them.
 """
@@ -7,10 +7,10 @@ Validate inference requests and select engines without invoking them.
 import re
 from dataclasses import dataclass
 
-from .client_requests import valid_expression
-from .contracts import Operation, SDKError
-from .lexical import ID
-from .numeric_syntax import (
+from ..client_requests import valid_expression
+from ..contracts import Operation, SDKError
+from ..lexical import ID
+from ..numeric_syntax import (
     CAUSAL_FUNCTIONS,
     MEASURES,
     NUMERIC_NAMES,
@@ -32,15 +32,15 @@ OPERATIONS = ('prove', 'select', 'evaluate')
 # SECTION: PROTECTED CONSTANTS
 
 
+_MODAL = re.compile(
+    r'\b(?:knows|believes|necessarily|possibly|impossibly|contingently|actually)\b'
+    r'|[□◇@]|\[\]|<>',
+)
 _NUMERIC_ENGINES = {
     **dict.fromkeys(PROBABILITY_FUNCTIONS, 'probability'),
     **dict.fromkeys(CAUSAL_FUNCTIONS, 'causal'),
     **dict.fromkeys(MEASURES, 'information'),
 }
-_MODAL = re.compile(
-    r'\b(?:knows|believes|necessarily|possibly|impossibly|contingently|actually)\b'
-    r'|[□◇@]|\[\]|<>',
-)
 
 
 # !SECTION

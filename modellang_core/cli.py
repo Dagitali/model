@@ -125,7 +125,7 @@ COMMAND_MODULES = {
     'causal': '.math.causal',
     'fuzzy': '.logic.fuzzy',
     'information': '.math.information',
-    'infer': '.reasoning',
+    'infer': '.reasoning.execution',
     'truth-table': '.logic.truth_tables',
     'sdk': '.protocol',
     'self-test': '.selftest',
