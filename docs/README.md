@@ -49,7 +49,17 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 
 ## Domain and Subsystem Guides
 
-Run checkout commands from the repository root.  Each row pairs a Python subpackage with its guides.
+Run checkout commands from the repository root.  Start with these guides for topics that span
+multiple Python subpackages.
+
+| Topic | Guides |
+| --- | --- |
+| API | [Public API], [SDK benchmarks] |
+| Discovery | [Discovery], [Learning] |
+| Language | [Language], [modules], [Period-terminated statements] |
+
+The following guides mirror the Python subpackages.  For controlled English and Spanish, see
+`natural_language`.  The language guides above cover MODEL source files.
 
 | Python subpackage | Guides |
 | --- | --- |
@@ -57,10 +67,10 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 | `distribution` | [Packages] |
 | `documents` | [Documents] |
 | `editor` | [Editor] |
-| `interactive` | [REPL], [Proof construction] |
+| `interactive` | [REPL], [Proof construction], [Explorer] |
 | `interop` | [Interoperability], [Lean interchange] |
-| `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs] |
-| `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability] |
+| `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [reasoning], [search], [Time and context] |
+| `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability], [Causal inference] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
@@ -77,8 +87,9 @@ make docs
 ```
 
 `make docs-markdown` runs Popo's Markdown checks, including local links and anchors.  `make docs`
-also checks file headers, Title Case, contents labels, release indexes, and the module and guide
-inventories.  It runs complete MODEL examples and checks Python, JSON, and TOML syntax.  Verify
+also checks file headers, Title Case, contents labels, release indexes, and the inventories of root
+documents, guides, and Python modules.  It runs complete MODEL examples and checks Python, JSON, and
+TOML syntax.  Use `make check-release` to compare the source archive with the checkout.  Verify
 external links, shell commands, and expected output separately.  See [file policies] for conventions
 and [guardrails] for the checks MODEL adds to Popo.  The [first repository tutorial] shows how to
 reproduce and fix a broken anchor in a temporary guide.
@@ -122,12 +133,13 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 
 ## Related Repository Documents
 
-- [Design decisions] and [Change-impact map]
+- [Architecture overview], [Design decisions], and [Change-impact map]
 - [Changelog], [roadmap], and [release report]
 - [Agent instructions] and [Code of Conduct]
 - [MIT License]
 
 [Agent instructions]: ../AGENTS.md
+[Architecture overview]: ../ARCHITECTURE.md
 [Changelog]: ../CHANGELOG.md
 [Workflows]: ../CI-CD-WORKFLOWS.md
 [Code of Conduct]: ../CODE_OF_CONDUCT.md
@@ -135,16 +147,12 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Contributing]: ../CONTRIBUTING.md
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
-[Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
-[modules]: ../MODULES.md
 [Quickstart]: ../README.md#quickstart
-[reasoning]: ../REASONING.md
 [release report]: ../RELEASE.md
 [roadmap]: ../ROADMAP.md
 [SDK]: ../SDK.md
-[search]: ../SEARCH.md
 [security]: ../SECURITY.md
 [Support]: ../SUPPORT.md
 [Examples]: ../examples/README.md
@@ -154,9 +162,12 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [tools]: REPOSITORY_TOOLS.md
 [Analogy]: analogy/README.md
 [Public API]: api/README.md
+[SDK benchmarks]: api/benchmarks.md
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
+[Discovery]: discovery/README.md
+[Learning]: discovery/learning.md
 [packages]: distribution/README.md
 [documents]: documents/README.md
 [editor]: editor/README.md
@@ -176,18 +187,26 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Evidence inventory template]: https://github.com/Dagitali/engineering/blob/main/templates/evidence-inventory.md
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [Proof construction]: interactive/construction.md
+[Explorer]: interactive/explorer.md
 [REPL]: interactive/repl.md
 [interoperability]: interop/README.md
 [Lean interchange]: interop/lean.md
 [Prolog, SQL, Lean, and MODEL]: language-comparison.md
+[Language]: language/README.md
+[Period-terminated statements]: language/legacy.md
+[modules]: language/modules.md
 [Logic]: logic/README.md
 [Knowledge and belief]: logic/agents.md
 [Fuzzy logic]: logic/fuzzy.md
 [Modal logic]: logic/modal.md
 [proofs]: logic/proofs.md
+[reasoning]: logic/reasoning.md
+[search]: logic/search.md
+[Time and context]: logic/temporal.md
 [Mathematics]: math/README.md
 [Algebra]: math/algebra.md
 [Category theory]: math/category.md
+[Causal inference]: math/causal.md
 [Induction]: math/induction.md
 [Information theory]: math/information.md
 [Probability]: math/probability.md

@@ -85,9 +85,9 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.5.1] — 2026-12-30.  Reorganized storage, interoperability, document processing, and
-analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a
-target-only proof for every selected theorem.
+[MODEL v0.5.2] — 2026-12-30.  Moved eleven guides into topic folders and retired five forwarding
+pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45
+guides.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -391,7 +391,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.5.1]: docs/releases/v0.5.1.md
+[MODEL v0.5.2]: docs/releases/v0.5.2.md
 [repository safety]: docs/repository-safety.md
 [scientific ontology previews]: docs/science/README.md
 [source inventory]: docs/source-inventory.md
@@ -409,6 +409,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.5.1-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.5.2-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

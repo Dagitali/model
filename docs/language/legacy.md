@@ -1,6 +1,6 @@
 <!--
-LEGACY.md
-model
+legacy.md
+model/docs/language
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 

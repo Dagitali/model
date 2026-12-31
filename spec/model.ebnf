@@ -97,7 +97,7 @@ citations = "citations", block, "file", ":", citationString, NL,
 passage = id, block, "paragraph", ":", digits, NL, "start", ":", digits, NL,
     "end", ":", digits, NL, ["heading", ":", citationString, NL],
     "quote", ":", citationString, NL, ["replacement", ":", citationString, NL],
-    "target", ":", ? existing section and statement as specified in DOCUMENTS.md ?, NL, DEDENT ;
+    "target", ":", ? existing section and statement as specified in docs/documents/README.md ?, NL, DEDENT ;
 citationString = ? nonempty JSON string with number signs escaped as Unicode ? ;
 naturalFunctions = "natural_functions", block, naturalFunction, {naturalFunction}, DEDENT ;
 naturalFunction = id, "(", "?", id, ")", ":", naturalPolynomial, NL ;

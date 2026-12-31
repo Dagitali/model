@@ -31,6 +31,7 @@ from tools.release_policy import development_version, main, records, select
 from tools.release_version import CLIENTS
 from tools.verify_distributions import (
     GUIDES,
+    ROOT_DOCUMENTS,
     verify_client_version,
     verify_metadata,
     verify_payload,
@@ -44,19 +45,21 @@ from . import ROOT
 class TestDelivery(SubtestSuite):
     """Exercise GitFlow delivery and distribution metadata."""
 
+    @pytest.mark.parametrize('guide', ['MANUAL.md', 'docs/editor/README.md'])
     @pytest.mark.parametrize(
         ('destination', 'copies', 'stale'),
         [
-            pytest.param('docs/editor/README.md', 0, False, id='missing'),
+            pytest.param(None, 0, False, id='missing'),
             pytest.param('docs/other/README.md', 1, False, id='misplaced'),
-            pytest.param('docs/editor/README.md', 2, False, id='duplicate'),
-            pytest.param('docs/editor/README.md', 1, True, id='stale'),
+            pytest.param(None, 2, False, id='duplicate'),
+            pytest.param(None, 1, True, id='stale'),
         ],
     )
     def test_archive_guide(
         self: Self,
         tmp_path: Path,
-        destination: str,
+        guide: str,
+        destination: str | None,
         copies: int,
         stale: bool,
     ) -> None:
@@ -67,21 +70,22 @@ class TestDelivery(SubtestSuite):
         ----------
         tmp_path : Path
             Temporary checkout and archive directory.
+        guide : str
+            Root document or indexed guide to check.
         destination : str
-            Archive path for the editor guide.
+            Archive path for the test copy, or None for the original path.
         copies : int
             Number of copies to include.
         stale : bool
             Substitute the index for the guide content.
         """
-        guide = 'docs/editor/README.md'
         marker = 'modellang_core/py.typed'
         wheel = tmp_path / 'test.whl'
         source = tmp_path / 'test.tar.gz'
         with ZipFile(wheel, 'w') as whl:
             whl.write(ROOT / marker, marker)
         with tarfile.open(source, 'w:gz') as archive:
-            for name in (marker, 'docs/README.md', *GUIDES):
+            for name in (marker, *ROOT_DOCUMENTS, 'docs/README.md', *GUIDES):
                 path = tmp_path / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, path)
@@ -89,7 +93,7 @@ class TestDelivery(SubtestSuite):
                     archive.add(path, f'modellang_core-1/{name}')
             content = ROOT / ('docs/README.md' if stale else guide)
             for _ in range(copies):
-                archive.add(content, f'modellang_core-1/{destination}')
+                archive.add(content, f'modellang_core-1/{destination or guide}')
         with (
             patch('tools.verify_distributions.ROOT', tmp_path),
             patch.dict('tools.verify_distributions.EXAMPLES', clear=True),

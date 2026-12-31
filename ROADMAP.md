@@ -59,6 +59,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.4.2 | Organized 28 guides by Python subpackage and added a single index for finding them.  Release checks now verify each guide’s location and contents in the source archive. | [MODEL v0.4.2] |
 | 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
 | 0.5.1 | Reorganized storage, interoperability, document processing, and analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only proof for every selected theorem. | [MODEL v0.5.1] |
+| 0.5.2 | Moved eleven guides into topic folders and retired five forwarding pages.  The guide index and source archive checks now cover all 16 root Markdown files and 45 guides. | [MODEL v0.5.2] |
 
 ### Capability Guide
 
@@ -123,23 +124,20 @@ and tests before assigning a target version.  Review the [design guidance] and [
 for compatibility constraints.  For changes to shared repository checks, follow the
 [adoption playbook] for Popo.
 
-[Causal inference]: CAUSAL.md
 [compatibility contract]: COMPATIBILITY.md#compatibility-contract
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
-[Discovery]: DISCOVERY.md
-[Explorer]: EXPLORER.md
-[Learning]: LEARNING.md
 [release status]: README.md#release-status
-[Unified reasoning]: REASONING.md
 [Release report]: RELEASE.md
 [SDK]: SDK.md
-[Search]: SEARCH.md
 [Analogy]: docs/analogy/README.md
 [change impact map]: docs/architecture/change-impact-map.md
+[Discovery]: docs/discovery/README.md
+[Learning]: docs/discovery/learning.md
 [Documents]: docs/documents/README.md
 [hosted settings]: docs/hosted-audit.md
 [Construction]: docs/interactive/construction.md
+[Explorer]: docs/interactive/explorer.md
 [REPL]: docs/interactive/repl.md
 [Revision]: docs/interactive/repl.md#revising-assumptions
 [Lean]: docs/interop/lean.md
@@ -148,7 +146,10 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Knowledge and belief]: docs/logic/agents.md
 [Fuzzy logic]: docs/logic/fuzzy.md
 [Modal logic]: docs/logic/modal.md
+[Unified reasoning]: docs/logic/reasoning.md
+[Search]: docs/logic/search.md
 [Category theory]: docs/math/category.md
+[Causal inference]: docs/math/causal.md
 [Induction]: docs/math/induction.md
 [Information theory]: docs/math/information.md
 [Probability]: docs/math/probability.md
@@ -172,6 +173,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
+[MODEL v0.5.2]: docs/releases/v0.5.2.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

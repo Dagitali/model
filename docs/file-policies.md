@@ -138,16 +138,22 @@ and Markdown style.  MODEL's tests check the file headers and contents labels.
 | Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
 | MODEL examples | Complete ontologies in tracked Markdown, including checks for mislabeled fences |
 | Other code examples | Python, JSON, and TOML syntax in tracked Markdown and direct MODEL command names in tracked `sh` and `bash` fences |
-| Domain and subsystem guides | All Markdown files under each subpackage’s guide directory, including untracked files, compared with the index in `docs/README.md` and `GUIDES` in `tools/verify_distributions.py` |
+| Root Markdown files | Tracked root documents must match the links in `docs/README.md` and `ROOT_DOCUMENTS` in `tools/verify_distributions.py`. |
+| Domain and subsystem guides | All Markdown files under each indexed topic or subpackage directory, including untracked files, compared with the index in `docs/README.md` and `GUIDES` in `tools/verify_distributions.py` |
 | Release indexes | The README, changelog, roadmap, and release archive against the project version and all matching `docs/releases/v*.md` notes, including untracked notes |
 | Python package exports | The Package Exports table in `docs/api/README.md` against `modellang_core.__all__` |
 
-Each direct Python subpackage needs one row in the Domain and Subsystem Guides table.  Replace
-underscores with hyphens in directory names.  For example, `natural_language` maps to
-`docs/natural-language/`.  Link each guide once in its row and use its full repository-relative path
-in `GUIDES`.  When moving a guide, stage the move, inbound links, index, and archive path together.
-Run `make docs` to check the inventory and `make check-release` to verify the files in the built
-source archive.
+When moving a root document into a guide directory, remove its old path from `ROOT_DOCUMENTS`,
+update its reference in `docs/README.md`, and add the new path to `GUIDES`.  Keep a reference to
+each remaining root document in the index.
+
+List cross-package topics in the first table under Domain and Subsystem Guides.  Each topic label
+maps to its lowercase directory, such as API to `docs/api/`.  In the second table, give each direct
+Python subpackage one row and put its name in backticks.  Replace underscores with hyphens in
+directory names.  For example, `natural_language` maps to `docs/natural-language/`.  Link each guide
+once in its row and use its full repository-relative path in `GUIDES`.  Stage the move, inbound
+links, index, and archive inventory together.  Run `make docs` to check the inventory and
+`make check-release` to verify the files in the built source archive.
 
 Use a `model` fence for a complete ontology and `text` for a fragment.  Each complete example is
 checked with `v1.check` and executed with `model run` in its own temporary directory.  The analogy

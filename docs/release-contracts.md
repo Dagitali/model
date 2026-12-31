@@ -88,10 +88,12 @@ either archive.  The release verifier matches Python test files in the source ar
 paths, so suites in separate packages can share a filename.  The archive checks also verify the
 selected [worked examples] and saved certificates before installation.
 
-The documentation tests match each subpackage’s indexed guides to the required source archive paths.
-The source archive must contain exactly one regular file at each path, including `docs/README.md`
+Documentation tests match tracked root Markdown files and indexed guides to the archive inventory.
+The source archive must contain exactly one regular file for each root document, `docs/README.md`,
 and every guide in its Domain and Subsystem Guides section.  Each file must match the checkout byte
-for byte.  A guide with the same filename in another directory cannot replace it.
+for byte at its original path.  The verifier rejects unexpected root Markdown files, including
+retired forwarding pages.  The archive also includes matching copies of `.editorconfig` and
+`.gitattributes` so the file policy references resolve after extraction.
 
 Each distribution gets its own temporary environment outside the checkout.  The [typed client]
 checks [domain imports], validates the chemistry example, and asks SDK v1 about a conjunction and an

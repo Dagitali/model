@@ -1,6 +1,6 @@
 <!--
-SEARCH.md
-model
+search.md
+model/docs/logic
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -20,7 +20,8 @@ Maintainer Notes
 
 ## Search for a Geometry Proof
 
-From the extracted MODEL directory, run `uv sync` and try a focused search.
+From the repository root or the root of the extracted source archive, run `uv sync` and try a
+focused search.
 
 ```sh
 uv run model search examples/search/geometry.model --goal tile_shape
@@ -194,7 +195,7 @@ uv run model db search examples/search/examples.modeldb Logic
 animal remains UNKNOWN.  Revision two adds the axiom that every feathered thing is an animal.  This
 closes the proof and supplies a reusable lemma.
 
-[Arithmetic]: examples/search/arithmetic.model
-[Geometry]: examples/search/geometry.model
-[Logic]: examples/search/logic.model
-[Revision one]: examples/search/open.model
+[Arithmetic]: ../../examples/search/arithmetic.model
+[Geometry]: ../../examples/search/geometry.model
+[Logic]: ../../examples/search/logic.model
+[Revision one]: ../../examples/search/open.model

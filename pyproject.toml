@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.5.1"
+version = "0.5.2"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -499,6 +499,7 @@ module-root = ""
 
 source-include = [
   # Repository configuration
+  ".gitattributes",
   ".editorconfig",
   ".pre-commit-config.yaml",
   ".python-version",

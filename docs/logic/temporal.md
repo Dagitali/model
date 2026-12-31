@@ -1,6 +1,6 @@
 <!--
-TEMPORAL.md
-model
+temporal.md
+model/docs/logic
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
@@ -233,10 +233,10 @@ contextual assumptions in their respective inputs.  Decode and roundtrip cover p
 the temporal translator.  In Python use `compile_time(text, name, today="2026-12-21")` and
 `decode_time(source)`.
 
-[revision selection]: docs/storage/README.md#select-a-revision
-[correction]: examples/temporal/education.model
-[example database]: examples/temporal/education.modeldb
-[geometry example]: examples/temporal/geometry.model
-[first]: examples/temporal/initial.model
-[example]: examples/temporal/intervals.model
-[spatial ontology]: examples/temporal/spatial.model
+[correction]: ../../examples/temporal/education.model
+[example database]: ../../examples/temporal/education.modeldb
+[geometry example]: ../../examples/temporal/geometry.model
+[first]: ../../examples/temporal/initial.model
+[example]: ../../examples/temporal/intervals.model
+[spatial ontology]: ../../examples/temporal/spatial.model
+[revision selection]: ../storage/README.md#select-a-revision

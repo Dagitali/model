@@ -532,9 +532,6 @@ shell.  See [proof construction] for resume and replay.
   `modellang_core.Repl()` and pass one line per `feed(line)` call.  Output goes to stdout, invalid
   edits raise exceptions, and `:quit` returns False.
 
-[Causal inference]: ../../CAUSAL.md
-[Interactive learning]: ../../LEARNING.md
-[Unified reasoning]: ../../REASONING.md
 [cell workspace]: ../../examples/language/cells/workspace.model
 [context.repl]: ../../examples/repl/context.repl
 [conversation script]: ../../examples/repl/conversation.repl
@@ -542,9 +539,12 @@ shell.  See [proof construction] for resume and replay.
 [sample session]: ../../examples/repl/information.repl
 [reasoning session]: ../../examples/repl/reasoning.repl
 [revision example]: ../../examples/repl/revision.repl
+[Interactive learning]: ../discovery/learning.md
 [knowledge and belief guide]: ../logic/agents.md
 [inclusive cut]: ../logic/fuzzy.md
+[Unified reasoning]: ../logic/reasoning.md
 [Category theory]: ../math/category.md
+[Causal inference]: ../math/causal.md
 [group Boolean events]: ../math/information.md#group-boolean-events
 [advanced English]: ../natural-language/advanced.md
 [astronomy guide]: ../science/astronomy.md
