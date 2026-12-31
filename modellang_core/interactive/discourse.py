@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Self
 
-from ..conversation import translate
 from ..kernel import require
 from ..lexical import ID, REF
+from ..natural_language.conversation import translate
 from ..natural_language.lexicon import NUMBERS
 from ..natural_language.passages import ADJECTIVE, concept
 from ..ontology.vocabulary import dictionary_terms, key

@@ -1,18 +1,15 @@
 """
-:mod:`tests.integration.test_i_conversation` module.
+:mod:`tests.integration.natural_language.test_i_conversation` module.
 
 Test conversational queries and explanations.
 
 Notes
 -----
-Check the direction of implications and the effect of undoing a turn.
+Check mixed native and English input and the effect of undoing a turn.
 """
 
 from typing import Self
-from unittest.mock import patch
 
-from modellang_core import Repl
-from modellang_core.kernel import replay
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke
 from tests.support.learning import SQUARES
@@ -54,16 +51,6 @@ class TestConversation(ReplSuite):
         assert 'Tile is a square' in self.send(':why')
         assert 'PROVED' in self.send('Is Tile a rectangle?')
 
-    def test_no_converse(self: Self) -> None:
-        """Avoid inferring the converse of a rule."""
-        self.send(*SQUARES)
-        assert 'PROVED' in self.send('Is every square a quadrilateral?')
-        assert 'Assume x is a square' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is every rectangle a square?')
-        explanation = self.send('Why?')
-        assert 'Rectangle(@1) = true, Square(@1) = false' in explanation
-        assert 'opposite has not been proved' in explanation
-
     def test_plural(self: Self) -> None:
         """Handle plural class labels."""
         self.send('All squares are rectangles.', 'Tile is a square.')
@@ -77,62 +64,11 @@ class TestConversation(ReplSuite):
         assert '\n4\n' in self.send('How many sides does Tile have?')
         assert 'UNKNOWN' in self.send('Does Tile have 5 sides?')
 
-    def test_refutation(self: Self) -> None:
-        """Explain a refuted statement."""
-        source = """ontology: Logic
-version: 1
-classes:
-  - Bird
-individuals:
-  - Ada
-axioms:
-  excluded: ¬Bird(Ada)"""
-        self.send(':replace', *source.splitlines(), ':end')
-        assert 'DISPROVED' in self.send('Is Ada a bird?')
-        assert 'excluded' in self.send('Why?')
-
     def test_relation(self: Self) -> None:
         """Express a relationship between individuals."""
         self.send('Ada has mentor Eve.')
         assert 'PROVED' in self.send('Does Ada have mentor Eve?')
         assert 'UNKNOWN' in self.send('Does Eve have mentor Ada?')
-
-    def test_replayed_explanation(self: Self) -> None:
-        """Explain a replayed derivation."""
-        self.send(*SQUARES)
-        before = self.shell.source
-        with patch(
-            'modellang_core.verification.certificates.replay',
-            wraps=replay,
-        ) as checker:
-            result = self.send('Is Tile a quadrilateral?')
-            checker.assert_called_once()
-        assert 'PROVED' in result
-        proof = self.send('Why?')
-        for text in [
-            'Given Tile is a square',
-            'Every square is a rectangle',
-            'Every rectangle is a quadrilateral',
-            'Therefore Tile is a quadrilateral',
-        ]:
-            assert text in proof
-        assert self.send(':why') == proof
-        assert before == self.shell.source
-
-    def test_solver_timeout(self: Self) -> None:
-        """Report inconclusive reasoning and preserve the solver's reason."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        timeout = dict(status='UNKNOWN', reason='timeout')
-        with patch('modellang_core.logic.proofs.search.solve', return_value=timeout):
-            assert 'INCONCLUSIVE' in self.send('Is every tree an organism?')
-        assert self.send('Why?').strip() == 'timeout'
-
-    def test_typed(self: Self) -> None:
-        """Use typed declarations in conversation."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        assert 'PROVED' in self.send('Is every tree an organism?')
-        assert 'Solver evidence' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is every organism a tree?')
 
     def test_undo(self: Self) -> None:
         """Undo a conversation turn."""

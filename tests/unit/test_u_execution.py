@@ -51,5 +51,11 @@ class TestExecution:
             assert v1.infer('select', query, source=source)['rows'] == [['Tile']]
             assert close.call_count == 2
 
+    def test_query_name(self: Self) -> None:
+        """Avoid overwriting existing queries with a temporary selection."""
+        source = 'queries:\n  repl_query:\n  repl_query_:'
+        result = execution.temporary(source, 'select', '?x where ?x is_a Square')
+        assert result.splitlines()[1] == '  repl_query__:'
+
 
 # !SECTION

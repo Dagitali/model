@@ -15,7 +15,6 @@ from ..client_requests import resolve_input, sdk_errors
 from ..commands import parse_arguments
 from ..contracts import AskResult, SelectResult
 from ..contracts import SDKError as SDKError
-from ..conversation import answer
 from ..execution import bind, project
 from ..language.records import Facts
 from ..language.validation import checked, prepare
@@ -23,6 +22,7 @@ from ..logic import fuzzy, modal
 from ..logic.formulas import Parser
 from ..math import probability
 from . import evidence
+from .answers import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .routing import ENGINES as ENGINES
