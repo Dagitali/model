@@ -18,8 +18,8 @@ from ..commands import run_report
 from ..kernel import require
 from ..language.source import Node
 from ..lexical import ID
+from ..numeric_syntax import MEASURES as MEASURES
 from ..numeric_syntax import split
-from ..routing import MEASURES as MEASURES
 
 if TYPE_CHECKING:
     import sympy as sp

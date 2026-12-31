@@ -28,8 +28,8 @@ from .lexical import ID as ID
 from .logic import fuzzy, modal
 from .logic.formulas import Parser
 from .math import probability
+from .numeric_syntax import MEASURES as MEASURES
 from .routing import ENGINES as ENGINES
-from .routing import MEASURES as MEASURES
 from .routing import OPERATIONS as OPERATIONS
 from .routing import Request as Request
 

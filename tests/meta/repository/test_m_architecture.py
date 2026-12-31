@@ -245,6 +245,19 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
+    lower_layers = {'causal', 'language', 'logic', 'math', 'numeric_syntax'}
+    parsers_and_engines = (
+        name
+        for name in sorted(modules)
+        if name.removeprefix(root.name + '.').partition('.')[0] in lower_layers
+    )
+    orchestration = {f'{root.name}.{name}' for name in ('routing', 'reasoning')}
+    for route in dependency_paths(graph, parsers_and_engines):
+        if route[-1] in orchestration:
+            raise AssertionError(
+                'Parser or engine imports orchestration: ' + ' -> '.join(route),
+            )
+
     # The syntax reader can reach package commands through the shared linker.
     # Stop there when following back edges from lower-level package services.
     package_services = graph.copy()
@@ -994,6 +1007,15 @@ class TestArchitecture:
             ),
             (
                 {
+                    'math/probability': 'from ..helper import calls',
+                    'helper': 'def calls():\n    from .routing import Request',
+                    'routing': '',
+                },
+                'Parser or engine imports orchestration: modellang_core.math.probability -> '
+                'modellang_core.helper -> modellang_core.routing',
+            ),
+            (
+                {
                     'language/__init__': '',
                     'language/source': 'from ..logic.horn import parse_atom',
                     'logic/__init__': '',
@@ -1153,6 +1175,7 @@ class TestArchitecture:
             'sequence-database',
             'induction-query',
             'list-reader-contexts',
+            'engine-routing',
             'source-syntax-horn',
             'indirect-horn-biology',
             'indirect-search-output',

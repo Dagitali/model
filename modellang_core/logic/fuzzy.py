@@ -18,9 +18,9 @@ from ..contracts import Evaluation
 from ..kernel import require
 from ..language.source import Node
 from ..lexical import ID
-from ..numeric_syntax import NUMBER, OPS, comparison, number
-from ..routing import is_fuzzy as relevant
-from ..routing import is_probabilistic as probabilistic
+from ..numeric_syntax import FUZZY_FUNCTION, NUMBER, OPS, comparison, number
+from ..numeric_syntax import is_fuzzy as relevant
+from ..numeric_syntax import is_probabilistic as probabilistic
 
 if TYPE_CHECKING:
     from .horn import Program
@@ -329,7 +329,7 @@ def result(
         Fraction
             Literal grade or evaluated membership.
         """
-        m = re.fullmatch(r'degree\(([^,]+),\s*([^,()]+)\)', s)
+        m = re.fullmatch(rf'{FUZZY_FUNCTION}\(([^,]+),\s*([^,()]+)\)', s)
         if m:
             return degree(sets, m[1], m[2].strip(), trace)
         return grade(s)

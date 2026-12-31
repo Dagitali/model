@@ -18,8 +18,8 @@ from typing import TYPE_CHECKING, Any, Self
 
 from ..kernel import require
 from ..lexical import ID
+from ..numeric_syntax import NUMERIC_NAMES
 from ..parsing import COMPARISONS, MODAL_ALIASES, MODAL_PREFIX, TreeParser
-from ..routing import NUMERIC_NAMES
 from .frames import FormulaLocation, agent_relation, agent_snapshot
 from .proofs.solver import core_labels
 

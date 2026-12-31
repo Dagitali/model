@@ -166,7 +166,8 @@ For `v1.infer`, trace the request through three steps.
 
 1. `routing.Request.route` checks the operation, expression, engine constraint, and optional world
    before loading the ontology.  A combined expression lists each engine once in first-use order.
-   The parser uses the same numeric function names to recognize embedded expressions.
+   Parsers, engines, and the router recognize calls through `numeric_syntax`.  The router assigns
+   those names to engines and checks which profiles a request can combine.
 2. `reasoning.execute` obtains the required context and invokes the selected engine.  Ground
    questions and projections share `reasoning._logic` with the SDK's ask and select operations.
 3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
