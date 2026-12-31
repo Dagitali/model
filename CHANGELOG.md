@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.6.1\] - 2026-12-31](#061---2026-12-31)
 - [\[0.6.0\] - 2026-12-31](#060---2026-12-31)
 - [\[0.5.2\] - 2026-12-30](#052---2026-12-30)
 - [\[0.5.1\] - 2026-12-30](#051---2026-12-30)
@@ -49,23 +50,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Group candidate generation, observations, analysis, and proof checks in
-  `modellang_core.discovery`.  Direct discovery and database snapshots share the same candidate
-  assessment.
-- Separate Horn derivation, formula deduction, certificate assembly, and artifact output under
-  `modellang_core.verification`.  Both proof formats still replay with the standalone kernel.
-- Move the graph explorer to `modellang_core.interactive.explorer`.  The public `explore` and
-  `explorer_html` imports and the bundled `modellang_core/explorer.html` template stay in place.
-- Move class definitions, exclusions, and signature checks to `modellang_core.ontology.concepts`.
-  The public `encode_concepts`, `decode_concepts`, and `reasons` imports remain unchanged.
-- Move `temporal.py`, `spatial.py`, and `learning.py` into `modellang_core.logic` alongside theory
-  revision.  Conjecture discovery remains in `modellang_core.discovery`.
-- Move causal inference to `modellang_core.math.causal` and SI conversions to
-  `modellang_core.science.si`.  The `causal` and `si` commands and the `std.si` import are
-  unchanged.
-- Group native parsing, import resolution, and validation under `modellang_core.language`.  The
-  public parser, serializer, and SDK v1 exports remain unchanged.  See the
-  [native language migration] for internal paths.
+## [0.6.1] - 2026-12-31
+
+[MODEL v0.6.1] — Reorganized language and domain services, discovery, and proof verification while
+preserving public Python exports, CLI commands, and both certificate formats.
 
 ## [0.6.0] - 2026-12-31
 
@@ -440,7 +428,6 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 [MIT License]: LICENSE
 [roadmap]: ROADMAP.md
-[native language migration]: docs/architecture/domain-subpackages.md#native-language-services
 [release notes archive]: docs/releases/README.md
 [reading guide]: docs/releases/README.md#reading-the-records
 [MODEL v0.0.0]: docs/releases/v0.0.0.md
@@ -462,4 +449,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.5.1]: docs/releases/v0.5.1.md
 [MODEL v0.5.2]: docs/releases/v0.5.2.md
 [MODEL v0.6.0]: docs/releases/v0.6.0.md
+[MODEL v0.6.1]: docs/releases/v0.6.1.md
 [tests overview]: tests/README.md
