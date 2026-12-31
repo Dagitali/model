@@ -58,6 +58,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.4.1 | Reorganized ontology, package management, and editor services into separate Python subpackages.  Public Python exports, CLI commands, and package locks remain compatible. | [MODEL v0.4.1] |
 | 0.4.2 | Organized 28 guides by Python subpackage and added a single index for finding them.  Release checks now verify each guide’s location and contents in the source archive. | [MODEL v0.4.2] |
 | 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
+| 0.5.1 | Reorganized storage, interoperability, document processing, and analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a target-only proof for every selected theorem. | [MODEL v0.5.1] |
 
 ### Capability Guide
 
@@ -122,26 +123,26 @@ and tests before assigning a target version.  Review the [design guidance] and [
 for compatibility constraints.  For changes to shared repository checks, follow the
 [adoption playbook] for Popo.
 
-[Analogy]: ANALOGY.md
 [Causal inference]: CAUSAL.md
 [compatibility contract]: COMPATIBILITY.md#compatibility-contract
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
 [Discovery]: DISCOVERY.md
-[Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
-[Lean]: LEAN.md
 [Learning]: LEARNING.md
 [release status]: README.md#release-status
 [Unified reasoning]: REASONING.md
 [Release report]: RELEASE.md
 [SDK]: SDK.md
 [Search]: SEARCH.md
+[Analogy]: docs/analogy/README.md
 [change impact map]: docs/architecture/change-impact-map.md
+[Documents]: docs/documents/README.md
 [hosted settings]: docs/hosted-audit.md
 [Construction]: docs/interactive/construction.md
 [REPL]: docs/interactive/repl.md
 [Revision]: docs/interactive/repl.md#revising-assumptions
+[Lean]: docs/interop/lean.md
 [First-order logic]: docs/logic/README.md#fixed-arity-predicates
 [Propositional logic]: docs/logic/README.md#named-propositions
 [Knowledge and belief]: docs/logic/agents.md
@@ -170,6 +171,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
+[MODEL v0.5.1]: docs/releases/v0.5.1.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

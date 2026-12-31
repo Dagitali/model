@@ -24,6 +24,8 @@ CLIENTS = {
     'cli',
     '__main__',
     'dbcli',
+    'analogy_cli',
+    'document_cli',
     'search_cli',
     'editor',
     'interactive',
@@ -38,13 +40,26 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'editor', 'ontology')
+SERVICES = ('distribution', 'documents', 'editor', 'interop', 'ontology', 'storage')
 DOMAINS = {
+    'analogy': {
+        'mapping': 'bind',
+        'suggestion': 'suggest_analogies',
+        'theory': 'Theory',
+        'transfer': 'transfer_analogy',
+        'verification': 'verify_analogy',
+    },
     'distribution': {
         'packages': 'Project',
         'resolver': 'Resolver',
         'storage': 'read_lock',
         'trust': 'verify_publishers',
+    },
+    'documents': {
+        'citation': 'citations',
+        'extraction': 'extract',
+        'review': 'review_document',
+        'tracing': 'trace_document',
     },
     'editor': {
         'document': 'Doc',
@@ -58,6 +73,12 @@ DOMAINS = {
         'discourse': 'Context',
         'repl': 'Repl',
         'repl_help': 'lookup',
+    },
+    'interop': {
+        'exchange': 'build',
+        'graphview': 'diff',
+        'lean': 'export_lean',
+        'toon': 'from_toon',
     },
     'logic': {
         'arguments': 'explain_arguments',
@@ -117,6 +138,14 @@ DOMAINS = {
         'geology': 'KINDS',
         'meteorology': 'Reading',
         'physics': 'Quantity',
+    },
+    'storage': {
+        'benchmark': 'measure',
+        'database': 'Database',
+        'limits': 'row_limit',
+        'migration': 'migrate',
+        'query': 'execute',
+        'revision': 'RevisionStore',
     },
     'tech': {'computer_science': 'search'},
 }
@@ -204,6 +233,23 @@ def check_boundaries(root: Path) -> None:
     package_services = graph.copy()
     package_services.pop(f'{root.name}.module_syntax', None)
     for source, forbidden in (
+        (
+            'documents.citation',
+            {'documents.review', 'documents.tracing', 'documents.extraction'},
+        ),
+        ('documents.extraction', {'documents.review', 'documents.tracing'}),
+        ('documents.review', {'documents.tracing'}),
+        ('documents.tracing', {'documents.review'}),
+        ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
+        ('interop.toon', {'interop.exchange', 'interop.graphview'}),
+        ('interop.exchange', {'interop.graphview'}),
+        ('storage.limits', {'storage.query', 'discovery'}),
+        (
+            'storage.revision',
+            {'storage.database', 'storage.migration', 'storage.query'},
+        ),
+        ('storage.migration', {'storage.database'}),
+        ('discovery', {'storage.query', 'storage.database'}),
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
         ('distribution.trust', {'distribution.packages'}),
@@ -256,7 +302,7 @@ def check_boundaries(root: Path) -> None:
     readers = (
         f'{root.name}.{module}'
         for module in (
-            'analogy',
+            'analogy.verification',
             'discovery',
             'logic.modal',
             'math.probability',
@@ -279,7 +325,10 @@ def check_boundaries(root: Path) -> None:
             )
 
     recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
-    consumers = {f'{root.name}.{name}' for name in ('database', 'discovery', 'query')}
+    consumers = {
+        f'{root.name}.{name}'
+        for name in ('storage.database', 'discovery', 'storage.query')
+    }
     for route in dependency_paths(graph, recurrence):
         if route[-1] in consumers:
             raise AssertionError(
@@ -318,6 +367,22 @@ def check_boundaries(root: Path) -> None:
         for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
             if route[-1].startswith(language + '.'):
                 raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
+
+    # Theory validation reaches analogy plans through the shared linker.
+    # Check each implementation independently of that dispatch.
+    analogy = f'{root.name}.analogy'
+    for source, forbidden in (
+        ('theory', {'mapping', 'suggestion', 'verification', 'transfer'}),
+        ('mapping', {'suggestion', 'verification', 'transfer'}),
+        ('suggestion', {'verification', 'transfer'}),
+        ('verification', {'suggestion', 'transfer'}),
+        ('transfer', {'suggestion'}),
+    ):
+        for route in dependency_paths(engine_graph, [f'{analogy}.{source}']):
+            if route[-1].removeprefix(analogy + '.') in forbidden:
+                raise AssertionError(
+                    'Reversed analogy dependency: ' + ' -> '.join(route),
+                )
 
     # Follow even deferred imports within logic. Outside it, the ontology
     # loader legitimately reaches search through analogy declarations.
@@ -587,7 +652,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [(name, None) for name in (*SERVICES, 'science')],
+        + [(name, None) for name in (*SERVICES, 'analogy', 'science')],
     )
     def test_domain_contract(
         self: Self,
@@ -638,7 +703,7 @@ class TestArchitecture:
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified not in {'editor.document', 'logic.proofs'}
+            and qualified not in {'distribution.storage', 'logic.proofs'}
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -671,6 +736,51 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'analogy/__init__': '',
+                    'analogy/verification': 'def verify():\n    from .transfer import transfer_analogy',
+                    'analogy/transfer': '',
+                },
+                'Reversed analogy dependency: modellang_core.analogy.verification -> '
+                'modellang_core.analogy.transfer',
+            ),
+            (
+                {
+                    'documents/__init__': '',
+                    'documents/review': 'def show():\n    from ..document_cli import command',
+                    'document_cli': '',
+                },
+                'Reasoning imports client: modellang_core.documents.review -> '
+                'modellang_core.document_cli',
+            ),
+            (
+                {
+                    'interop/__init__': '',
+                    'interop/lean': 'def emit():\n    from .exchange import build',
+                    'interop/exchange': '',
+                },
+                'Reversed service dependency: modellang_core.interop.lean -> '
+                'modellang_core.interop.exchange',
+            ),
+            (
+                {
+                    'storage/__init__': '',
+                    'storage/migration': 'def copy():\n    from .database import Database',
+                    'storage/database': '',
+                },
+                'Reversed service dependency: modellang_core.storage.migration -> '
+                'modellang_core.storage.database',
+            ),
+            (
+                {
+                    'storage/__init__': '',
+                    'discovery': 'def select():\n    from .storage.query import row_limit',
+                    'storage/query': '',
+                },
+                'Reversed service dependency: modellang_core.discovery -> '
+                'modellang_core.storage.query',
+            ),
             (
                 {
                     'distribution/__init__': '',
@@ -831,22 +941,29 @@ class TestArchitecture:
                 'modellang_core.math.helper -> modellang_core.discovery',
             ),
             (
-                {'math/sequences': 'from ..database import Database', 'database': ''},
+                {
+                    'math/sequences': 'from ..storage.database import Database',
+                    'storage/database': '',
+                },
                 'Recurrence imports consumer: modellang_core.math.sequences -> '
-                'modellang_core.database',
-            ),
-            (
-                {'math/induction': 'from ..query import select', 'query': ''},
-                'Recurrence imports consumer: modellang_core.math.induction -> '
-                'modellang_core.query',
+                'modellang_core.storage.database',
             ),
             (
                 {
-                    'analogy': 'from .logic.contexts import bullets',
+                    'math/induction': 'from ..storage.query import select',
+                    'storage/query': '',
+                },
+                'Recurrence imports consumer: modellang_core.math.induction -> '
+                'modellang_core.storage.query',
+            ),
+            (
+                {
+                    'analogy/__init__': '',
+                    'analogy/verification': 'from ..logic.contexts import bullets',
                     'logic/__init__': '',
                     'logic/contexts': '',
                 },
-                'List reader loads proof engine: modellang_core.analogy -> '
+                'List reader loads proof engine: modellang_core.analogy.verification -> '
                 'modellang_core.logic.contexts',
             ),
             (
@@ -984,6 +1101,11 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'analogy-verification-transfer',
+            'document-terminal',
+            'lean-rdf',
+            'migration-database',
+            'discovery-query',
             'resolver-command',
             'standard-vocabulary',
             'document-server',

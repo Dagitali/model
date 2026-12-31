@@ -53,14 +53,18 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 
 | Python subpackage | Guides |
 | --- | --- |
+| `analogy` | [Analogy] |
 | `distribution` | [Packages] |
+| `documents` | [Documents] |
 | `editor` | [Editor] |
 | `interactive` | [REPL], [Proof construction] |
+| `interop` | [Interoperability], [Lean interchange] |
 | `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs] |
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
+| `storage` | [Database] |
 | `tech` | [Computer science] |
 
 ## Validate Documentation
@@ -129,11 +133,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Code of Conduct]: ../CODE_OF_CONDUCT.md
 [compatibility policy]: ../COMPATIBILITY.md
 [Contributing]: ../CONTRIBUTING.md
-[database]: ../DATABASE.md
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
-[documents]: ../DOCUMENTS.md
-[interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
@@ -151,11 +152,13 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Tests Overview]: ../tests/README.md
 [Configuration reference]: CONFIGURATION.md
 [tools]: REPOSITORY_TOOLS.md
+[Analogy]: analogy/README.md
 [Public API]: api/README.md
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
 [packages]: distribution/README.md
+[documents]: documents/README.md
 [editor]: editor/README.md
 [engineering guidance]: engineering.md
 [file policies]: file-policies.md
@@ -174,6 +177,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [Proof construction]: interactive/construction.md
 [REPL]: interactive/repl.md
+[interoperability]: interop/README.md
+[Lean interchange]: interop/lean.md
 [Prolog, SQL, Lean, and MODEL]: language-comparison.md
 [Logic]: logic/README.md
 [Knowledge and belief]: logic/agents.md
@@ -214,6 +219,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [SI units]: science/si.md
 [source inventory]: source-inventory.md
 [Inventory commands]: source-inventory.md#invocation
+[database]: storage/README.md
 [Computer science]: tech/computer-science.md
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md

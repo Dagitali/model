@@ -522,7 +522,7 @@ def link(
                         plan,
                     )
     if entry.minor >= 26:
-        from .document import citations
+        from .documents.citation import citations
 
         for m in modules:
             if 'citations' in m.graph_blocks:
@@ -531,7 +531,7 @@ def link(
                         m.source,
                     )
     if 'analogy' in entry.graph_blocks:
-        from .analogy import evaluate_plan
+        from .analogy.verification import evaluate_plan
 
         facts.schema['analogy'] = evaluate_plan(
             entry.graph_blocks['analogy'],

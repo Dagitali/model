@@ -54,7 +54,7 @@ in `integration/test_i_release.py`.
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Shell and proof construction | `interactive/`, `cli.py`, and `editor/workbench.py` | `python -m pytest tests/unit/interactive tests/integration/interactive tests/integration/editor/test_i_workbench.py` | Replay help, pronoun clarification, undo, editor proof sessions, and saved certificates |
 | Offline graph views | `modellang_core/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` | [Explorer controls and snapshots] |
-| RDF exchange, semantic comparison, and provenance viewer | `ontology/identity.py`, `exchange.py`, `graphview.py`, and `examples/interop/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_u_identity.py tests/unit/test_u_exchange.py tests/unit/test_u_graphview.py tests/integration/test_i_interop.py` | [Graph exchange] |
+| RDF, TOON, graph comparison, and Lean interchange | `ontology/identity.py`, `interop/`, `examples/interop/`, and `examples/lean/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_i_identity.py tests/unit/interop tests/integration/interop` | [Graph exchange] and [Lean interchange] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
 | Mathematical domains | `modellang_core/math/`, `discovery.py`, `logic/proofs/prover.py`, and `natural_language/passages.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
 | Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
@@ -62,10 +62,13 @@ in `integration/test_i_release.py`.
 | Propositional equivalence and argument explanations | `logic/truth_tables.py`, `logic/arguments.py`, and `certificates.py` | `python -m pytest tests/unit/logic tests/integration/logic -k 'truth_tables or arguments'` | Check normal forms, named steps, and counterexamples |
 | Predicate signatures, quantifiers, and countermodels | `declarations.py`, `logic/formulas.py`, and `logic/proofs/` | `python -m pytest tests/unit/logic tests/integration/logic -k 'formulas or prover or search or solver'` | Check argument locations, unique existence, verdicts, and solver timeouts |
 | Ontology dictionaries | `ontology/standard_library.py`, `stdlib/`, `ontology/vocabulary.py`, `ontology/identity.py`, and `editor/workspace.py` | `python -m pytest tests/unit/ontology tests/integration/ontology tests/integration/interactive/test_i_discourse.py tests/integration/editor` | [Dictionary lookup], [Editor], and [Specification] |
+| Analogy suggestions, verification, and theorem transfer | `analogy/`, `analogy_cli.py`, and `examples/analogy/` | `python -m pytest tests/unit/analogy tests/integration/analogy tests/unit/test_u_analogy_cli.py` | [Analogy guide] |
+| Document extraction, review, and tracing | `documents/`, `document_cli.py`, and `examples/documents/` | `python -m pytest tests/unit/documents tests/integration/documents tests/unit/test_u_document_cli.py tests/integration/test_i_document_cli.py` | [Document guide] |
 | Controlled-language translation | `natural_language/`, `ontology/vocabulary.py`, and `vocabulary.model` | `python -m pytest tests/unit/natural_language tests/integration/natural_language` | Check English and Spanish round trips, ambiguous labels, semantic comparisons, and review decisions |
 | Modal English and frame inspection | `modellang_core/natural_language/modal.py`, `cli.py`, `interactive/repl.py`, `__init__.py` | `python -m pytest tests/unit/natural_language/test_u_modal.py tests/integration/natural_language/test_i_modal.py tests/integration/test_i_agents.py` | Preserve round trips, unsupported-language diagnostics, and agent queries |
 | Context inheritance, modal frames, fuzzy grades, theory revision, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/test_i_agents.py tests/integration/math/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |
 | Proofs and verdicts | `modellang_core/logic/horn.py`, `modellang_core/logic/proofs/`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
+| SQLite snapshots, migrations, and queries | `modellang_core/storage/`, `dbcli.py`, and `discovery.py` | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_dbcli.py tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` | [Database guide], historical results, and proof steps |
 | Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/distribution/` | `python -m pytest tests/unit/distribution tests/integration/distribution` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py`, `spec/sdk-v1.json` | [SDK interoperability checks] and `python tools/conformance.py` | [SDK] and `spec/sdk-v1-cases.json` |
 | Editor and language server | `modellang_core/editor/`, `editors/vscode/client.js` | `python -m pytest tests/integration/editor` and the [client checks] | [Editor] and generated bundle |
@@ -108,7 +111,6 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
 [Explorer controls and snapshots]: ../../EXPLORER.md
-[Graph exchange]: ../../INTEROPERABILITY.md
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
@@ -119,14 +121,18 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [configuration reference]: ../CONFIGURATION.md
 [documentation index]: ../README.md
 [quality environment]: ../REPOSITORY_TOOLS.md
+[Analogy guide]: ../analogy/README.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
 [Packages]: ../distribution/README.md
+[Document guide]: ../documents/README.md
 [Editor]: ../editor/README.md
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
+[Graph exchange]: ../interop/README.md
+[Lean interchange]: ../interop/lean.md
 [Proofs]: ../logic/proofs.md
 [Dictionary lookup]: ../natural-language/README.md#search-the-standard-library
 [Dependency playbook]: ../playbooks/README.md#update-a-runtime-dependency
@@ -134,6 +140,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
 [Domain implementations]: ../source-inventory.md#domain-implementations
+[Database guide]: ../storage/README.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

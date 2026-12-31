@@ -151,11 +151,11 @@ engine compatibility, and the available reasoning context.  For example, `select
 `logic`, and `world` applies only to modal proofs.  A world name starts with an ASCII letter or
 underscore and continues with ASCII letters, digits, or underscores.
 
-Each request must contain exactly `version` (integer 1),
-`id` (nonempty string), `method`, and `params`.  In `params`, include `file` or `source` and the
-parameters for that method.  Duplicate JSON keys, invalid UTF-8, and nonfinite numbers are rejected.
-A response carries version 1, the request ID, and exactly one of `result` or `error`.  An unreadable
-or missing ID is returned as null.
+Each request must contain exactly `version` (integer 1), `id` (nonempty string), `method`, and
+`params`.  In `params`, include `file` or `source` and the parameters for that method.  Duplicate
+JSON keys, invalid UTF-8, and nonfinite numbers are rejected.  A response carries version 1, the
+request ID, and exactly one of `result` or `error`.  An unreadable or missing ID is returned as
+null.
 
 ```json
 {"version":1,"id":"q2","error":{"code":"UNKNOWN_METHOD","message":"expected check, ask, select or infer"}}
@@ -181,8 +181,8 @@ Invalid command options exit with code 2.
 
 Python raises `v1.SDKError` and Node.js raises `SDKError` for individual request failures.  Inspect
 `code` and `details`.  Node.js adds `TRANSPORT_ERROR` and `PROTOCOL_ERROR` for process and response
-failures.  The [Node.js client] is synchronous.  Use `batch` to amortize startup
-and receive individual response envelopes.
+failures.  The [Node.js client] is synchronous.  Use `batch` to amortize startup and receive
+individual response envelopes.
 
 ```js
 const replies = model.batch([
@@ -210,9 +210,9 @@ sequenceDiagram
 
 ## Check Interoperability
 
-From a checkout or extracted source distribution, use uv to install the test group and put the
-local `model` command on PATH for the Node.js client.  The runtime installation alone does not
-include pytest or the JSON Schema validator.
+From a checkout or extracted source distribution, use uv to install the test group and put the local
+`model` command on PATH for the Node.js client.  The runtime installation alone does not include
+pytest or the JSON Schema validator.
 
 ```sh
 uv run --group test python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_sdk_transport.py
@@ -222,13 +222,13 @@ uv run --no-sync node sdk/node/test.mjs
 Both clients use [the same cases].  The suite includes explicit negation, unknown claims, empty
 results, qualified imports, invalid files, and inconsistent premises.  The Python tests validate
 wire envelopes against the schema and check malformed lines, request isolation, and version
-rejection.  The Node.js tests check process failures and batch framing.
-See [graph exchange] for RDF workflows.
+rejection.  The Node.js tests check process failures and batch framing.  See [graph exchange] for
+RDF workflows.
 
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
-[graph exchange]: INTEROPERABILITY.md
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
+[graph exchange]: docs/interop/README.md
 [release archive]: docs/releases/README.md
 [example file]: examples/negation.model
 [GitHub release]: https://github.com/Dagitali/model/releases

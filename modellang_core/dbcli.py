@@ -10,7 +10,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .database import Database
+from .storage.database import Database
 
 # SECTION: FUNCTIONS
 
@@ -114,7 +114,7 @@ def command(
     result: object
     try:
         if action == 'benchmark':
-            from .benchmark import measure
+            from .storage.benchmark import measure
 
             result = measure(args.nodes, args.repeat)
         else:

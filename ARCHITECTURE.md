@@ -53,6 +53,10 @@ flowchart LR
 | Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
 | Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
+| Database storage | Preserve revision history, migrate SQLite snapshots, and query stored evidence | [database services] |
+| Graph and Lean interchange | Import and export RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
+| Document processing | Extract and review statements and trace citations to original passages | [document services] |
+| Analogy | Rank mappings, verify obligations, and replay selected claims against the target alone | [analogy services] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
@@ -140,13 +144,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [compatibility policy]: COMPATIBILITY.md
 [contribution guide]: CONTRIBUTING.md#documentation-synchronization
 [design guidance]: DESIGN.md
-[Lean interchange]: LEAN.md
 [security policy]: SECURITY.md
 [configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
 [publisher policy]: docs/distribution/README.md#verify-dictionary-provenance
 [shared guardrails]: docs/guardrails.md
+[Lean interchange]: docs/interop/lean.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
@@ -154,6 +158,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [extension]: editors/vscode/README.md
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core
+[analogy services]: modellang_core/analogy
 [certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
 [client requests]: modellang_core/client_requests.py
@@ -161,6 +166,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [diagnostics]: modellang_core/diagnostics.py
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
+[document services]: modellang_core/documents
 [editor]: modellang_core/editor/document.py
 [server]: modellang_core/editor/server.py
 [workbench]: modellang_core/editor/workbench.py
@@ -170,6 +176,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [discourse]: modellang_core/interactive/discourse.py
 [shell]: modellang_core/interactive/repl.py
 [shell help]: modellang_core/interactive/repl_help.py
+[interoperability services]: modellang_core/interop
 [kernel]: modellang_core/kernel.py
 [token patterns]: modellang_core/lexical.py
 [arguments]: modellang_core/logic/arguments.py
@@ -193,6 +200,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [atom rendering]: modellang_core/rendering.py
 [routing]: modellang_core/routing.py
 [source syntax]: modellang_core/source_syntax.py
+[database services]: modellang_core/storage
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py

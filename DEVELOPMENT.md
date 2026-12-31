@@ -196,16 +196,16 @@ validation with actionlint and the full source suite.
 
 [architecture map]: ARCHITECTURE.md
 [CI and delivery]: CI-CD-WORKFLOWS.md
-[Lean interchange]: LEAN.md
 [MIT License]: LICENSE
 [tool reference]: docs/REPOSITORY_TOOLS.md
 [coverage summaries]: docs/coverage-summaries.md
 [package guide]: docs/distribution/README.md#try-the-three-package-lesson
 [guardrails]: docs/guardrails.md
+[Lean interchange]: docs/interop/lean.md
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md
 [artifact contracts]: docs/release-contracts.md#artifact-contracts
 [release checklist]: docs/releases/README.md#release-checklist
 [test layout]: tests/README.md
 [domain suites]: tests/README.md#domain-suites
-[Lean tests]: tests/integration/test_i_lean.py
+[Lean tests]: tests/integration/interop/test_i_lean.py

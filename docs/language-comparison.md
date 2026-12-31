@@ -133,8 +133,8 @@ compare the outcomes.
 
 ## How the Languages Can Work Together
 
-Consider a quality inspection system.  SQL retrieves observations, Prolog searches for
-candidate classifications, MODEL explains decisions, and Lean checks selected formal claims.
+Consider a quality inspection system.  SQL retrieves observations, Prolog searches for candidate
+classifications, MODEL explains decisions, and Lean checks selected formal claims.
 
 ```mermaid
 flowchart LR
@@ -151,10 +151,10 @@ supported declarations.  The SQL and Prolog arrows describe adapters an applicat
 Preserve missing observations as unknown and check candidate classifications before using them as
 facts.  A verified proof still depends on the accuracy of those facts.
 
-[Lean interchange]: ../LEAN.md
 [MODEL REPL]: ../README.md#quickstart
 [Lean kernel]: https://lean-lang.org/doc/reference/latest/Elaboration-and-Compilation/
 [query planner]: https://www.postgresql.org/docs/current/planner-optimizer.html
 [recursive query]: https://www.postgresql.org/docs/current/queries-with.html
 [backtracking]: https://www.swi-prolog.org/pldoc/man?predicate=findall/3
+[Lean interchange]: interop/lean.md
 [first ontology tutorial]: tutorials/first-ontology.md

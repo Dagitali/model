@@ -118,13 +118,13 @@ The converted file uses indented blocks.  Both files prove the same two claims. 
 discard comments or alter layout.  Review the result before adopting it.  When moving to a typed
 module, declare classes, instances, signatures, and imports explicitly.  See [typed modules].
 
-[database migration guide]: DATABASE.md
 [manual]: MANUAL.md
 [typed modules]: MODULES.md
 [reasoning contract]: REASONING.md
 [move inventory]: docs/architecture/domain-subpackages.md#move-inventory
 [release archive]: docs/releases/README.md
 [v0.2.0 migration table]: docs/releases/v0.2.0.md#breaking-changes
+[database migration guide]: docs/storage/README.md
 [language specification]: spec/SPEC.md
 [conformance cases]: spec/conformance.json
 [EBNF]: spec/model.ebnf

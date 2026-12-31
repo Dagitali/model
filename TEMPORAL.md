@@ -233,7 +233,7 @@ contextual assumptions in their respective inputs.  Decode and roundtrip cover p
 the temporal translator.  In Python use `compile_time(text, name, today="2026-12-21")` and
 `decode_time(source)`.
 
-[revision selection]: DATABASE.md#select-a-revision
+[revision selection]: docs/storage/README.md#select-a-revision
 [correction]: examples/temporal/education.model
 [example database]: examples/temporal/education.modeldb
 [geometry example]: examples/temporal/geometry.model

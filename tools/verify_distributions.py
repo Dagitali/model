@@ -31,10 +31,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Required repository-relative paths shared with the guide index check.
 GUIDES = (
+    'docs/analogy/README.md',
     'docs/distribution/README.md',
+    'docs/documents/README.md',
     'docs/editor/README.md',
     'docs/interactive/construction.md',
     'docs/interactive/repl.md',
+    'docs/interop/README.md',
+    'docs/interop/lean.md',
     'docs/logic/README.md',
     'docs/logic/agents.md',
     'docs/logic/fuzzy.md',
@@ -58,6 +62,7 @@ GUIDES = (
     'docs/science/meteorology.md',
     'docs/science/physics.md',
     'docs/science/si.md',
+    'docs/storage/README.md',
     'docs/tech/computer-science.md',
 )
 

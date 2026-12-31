@@ -13,12 +13,13 @@ from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .cli import decode, encode, run
-from .document import build_document, review_document, trace_document
+from .documents.review import build_document, review_document
+from .documents.tracing import trace_document
 from .explorer import explore, explorer_html
 from .interactive.construct import ProofSession
 from .interactive.repl import Repl
-from .lean import export_lean, import_lean, verify_lean
-from .lean import roundtrip as lean_roundtrip
+from .interop.lean import export_lean, import_lean, verify_lean
+from .interop.lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
 from .natural_language.concepts import (
@@ -53,8 +54,8 @@ from .natural_language.translation import (
 from .syntax import dump_ir, parse, serialize
 
 if TYPE_CHECKING:
-    from .database import Database
     from .discovery import analyze as discover
+    from .storage.database import Database
 
 # SECTION: EXPORTS / PACKAGE API
 
@@ -143,7 +144,7 @@ if not TYPE_CHECKING:
             If the name is not a deferred export.
         """
         if name == 'Database':
-            from .database import Database
+            from .storage.database import Database
 
             globals()[name] = Database
             return Database

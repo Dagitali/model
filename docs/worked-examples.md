@@ -747,16 +747,11 @@ size limits.
 - [Testing and release validation][development setup]
 - [Engineering references] and [Python and repository tooling lessons]
 
-[the analogy guide]: ../ANALOGY.md
 [causal inference guide]: ../CAUSAL.md
-[database guide]: ../DATABASE.md
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
 [Conjecture discovery]: ../DISCOVERY.md
-[Document processing]: ../DOCUMENTS.md
 [explorer guide]: ../EXPLORER.md
-[Graph exchange]: ../INTEROPERABILITY.md
-[Lean interchange]: ../LEAN.md
 [guided example]: ../LEARNING.md
 [MODULES.md]: ../MODULES.md
 [quickstart]: ../README.md#quickstart
@@ -771,12 +766,16 @@ size limits.
 [interactive geometry example]: ../examples/interop/geometry.html
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
+[the analogy guide]: analogy/README.md
 [Ontology packages]: distribution/README.md
+[Document processing]: documents/README.md
 [VS Code guide]: editor/README.md
 [Engineering references]: https://github.com/Dagitali/engineering/blob/main/REFERENCES.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [guided proof tutorial]: interactive/construction.md
 [Revising assumptions]: interactive/repl.md#revising-assumptions
+[Graph exchange]: interop/README.md
+[Lean interchange]: interop/lean.md
 [logic guide]: logic/README.md
 [knowledge and belief guide]: logic/agents.md
 [fuzzy logic guide]: logic/fuzzy.md
@@ -800,4 +799,5 @@ size limits.
 [physics guide]: science/physics.md
 [SI guide]: science/si.md
 [new command grammar]: science/si.md#measurement-grammar
+[database guide]: storage/README.md
 [computer science guide]: tech/computer-science.md

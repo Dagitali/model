@@ -14,7 +14,7 @@ from collections.abc import Hashable
 from pathlib import Path
 from typing import Any, Self
 
-from .analogy import formula, local
+from .analogy.theory import formula, local
 from .logic.horn import Atom, Program, close
 from .logic.proofs.search import run_search
 from .module_loading import read_buffer
@@ -43,6 +43,41 @@ class Graph:
         self.title = title
         self.nodes: dict[Hashable, dict[str, Any]] = {}
         self.edges: dict[tuple[int, int, str], dict[str, int | str]] = {}
+
+    def data(self: Self) -> dict[str, Any]:
+        """
+        Export the nodes and edges for rendering.
+
+        Returns
+        -------
+        dict
+            Graph title, nodes, and edges.
+        """
+        return dict(
+            title=self.title,
+            nodes=list(self.nodes.values()),
+            edges=list(self.edges.values()),
+        )
+
+    def edge(
+        self: Self,
+        a: int,
+        b: int,
+        label: str,
+    ) -> None:
+        """
+        Connect two nodes with a labeled edge.
+
+        Parameters
+        ----------
+        a : int
+            Source node index.
+        b : int
+            Destination node index.
+        label : str
+            Name used to identify the statement in reports.
+        """
+        self.edges[a, b, label] = dict(source=a, target=b, label=label)
 
     def node(
         self: Self,
@@ -86,41 +121,6 @@ class Graph:
                 scope=scope,
             )
         return self.nodes[key]['id']
-
-    def edge(
-        self: Self,
-        a: int,
-        b: int,
-        label: str,
-    ) -> None:
-        """
-        Connect two nodes with a labeled edge.
-
-        Parameters
-        ----------
-        a : int
-            Source node index.
-        b : int
-            Destination node index.
-        label : str
-            Name used to identify the statement in reports.
-        """
-        self.edges[a, b, label] = dict(source=a, target=b, label=label)
-
-    def data(self: Self) -> dict[str, Any]:
-        """
-        Export the nodes and edges for rendering.
-
-        Returns
-        -------
-        dict
-            Graph title, nodes, and edges.
-        """
-        return dict(
-            title=self.title,
-            nodes=list(self.nodes.values()),
-            edges=list(self.edges.values()),
-        )
 
 
 # !SECTION

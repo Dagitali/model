@@ -10,7 +10,8 @@ from typing import ClassVar, Self
 
 import pytest
 
-from modellang_core import Database, benchmark
+from modellang_core import Database
+from modellang_core.storage import benchmark
 from tests import EXAMPLES
 
 # SECTION: CONSTANTS

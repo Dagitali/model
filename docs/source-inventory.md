@@ -54,16 +54,20 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
+| Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] and discovery share [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Compare theories and transfer claims | [analogy_cli.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
+| Build and trace document ontologies | [document_cli.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
-| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
+| Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
+| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
 | Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
@@ -72,15 +76,18 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 Expressions use integer operations.  [Discovery] and induction share sequence patterns.  Theory
 revision compares Horn snapshots.
 
-Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.
-For math and logic together, run
+Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.  For
+math and logic together, run
 `python -m pytest tests/unit/math tests/integration/math tests/unit/logic tests/integration/logic`.
 
 | Package | Implementation files |
 | --- | --- |
+| [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
+| [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
+| [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -88,6 +95,7 @@ For math and logic together, run
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [identity.py], [standard_library.py], [vocabulary.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
+| [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
@@ -97,8 +105,8 @@ package with only an initializer.
 
 Shared [SI conversions] and [element data] remain at the package root.  The [standard ontologies]
 live in `modellang_core/stdlib/`.  The [standard vocabulary] lists their import names and
-namespaces.  [standard_library.py] derives searchable terms and definition locations
-from those files.  Run `model dictionary --module std.geometry` to inspect one module.
+namespaces.  [standard_library.py] derives searchable terms and definition locations from those
+files.  Run `model dictionary --module std.geometry` to inspect one module.
 
 ## Invocation
 
@@ -153,6 +161,13 @@ built archives and test installed clients separately.
 [Client checks]: ../DEVELOPMENT.md
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
+[analogy package]: ../modellang_core/analogy/__init__.py
+[mapping.py]: ../modellang_core/analogy/mapping.py
+[suggestion.py]: ../modellang_core/analogy/suggestion.py
+[theory.py]: ../modellang_core/analogy/theory.py
+[transfer.py]: ../modellang_core/analogy/transfer.py
+[verification.py]: ../modellang_core/analogy/verification.py
+[analogy_cli.py]: ../modellang_core/analogy_cli.py
 [certificates.py]: ../modellang_core/certificates.py
 [conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py
@@ -162,6 +177,12 @@ built archives and test installed clients separately.
 [resolver.py]: ../modellang_core/distribution/resolver.py
 [storage.py]: ../modellang_core/distribution/storage.py
 [trust.py]: ../modellang_core/distribution/trust.py
+[document_cli.py]: ../modellang_core/document_cli.py
+[documents package]: ../modellang_core/documents/__init__.py
+[citation.py]: ../modellang_core/documents/citation.py
+[extraction.py]: ../modellang_core/documents/extraction.py
+[review.py]: ../modellang_core/documents/review.py
+[tracing.py]: ../modellang_core/documents/tracing.py
 [editor package]: ../modellang_core/editor/__init__.py
 [document.py]: ../modellang_core/editor/document.py
 [positions.py]: ../modellang_core/editor/positions.py
@@ -169,16 +190,19 @@ built archives and test installed clients separately.
 [workbench.py]: ../modellang_core/editor/workbench.py
 [workspace.py]: ../modellang_core/editor/workspace.py
 [element data]: ../modellang_core/elements.csv
-[exchange.py]: ../modellang_core/exchange.py
 [execution.py]: ../modellang_core/execution.py
 [explorer.html]: ../modellang_core/explorer.html
 [explorer.py]: ../modellang_core/explorer.py
-[graphview.py]: ../modellang_core/graphview.py
 [interactive package]: ../modellang_core/interactive/__init__.py
 [construct.py]: ../modellang_core/interactive/construct.py
 [discourse.py]: ../modellang_core/interactive/discourse.py
 [repl.py]: ../modellang_core/interactive/repl.py
 [repl_help.py]: ../modellang_core/interactive/repl_help.py
+[interop package]: ../modellang_core/interop/__init__.py
+[exchange.py]: ../modellang_core/interop/exchange.py
+[graphview.py]: ../modellang_core/interop/graphview.py
+[lean.py]: ../modellang_core/interop/lean.py
+[toon.py]: ../modellang_core/interop/toon.py
 [Proof kernel]: ../modellang_core/kernel.py
 [lexical.py]: ../modellang_core/lexical.py
 [logic package]: ../modellang_core/logic/__init__.py
@@ -245,6 +269,13 @@ built archives and test installed clients separately.
 [SI conversions]: ../modellang_core/si.py
 [source_syntax.py]: ../modellang_core/source_syntax.py
 [standard ontologies]: ../modellang_core/stdlib
+[storage package]: ../modellang_core/storage/__init__.py
+[storage.benchmark.py]: ../modellang_core/storage/benchmark.py
+[storage.database.py]: ../modellang_core/storage/database.py
+[storage.limits.py]: ../modellang_core/storage/limits.py
+[storage.migration.py]: ../modellang_core/storage/migration.py
+[storage.query.py]: ../modellang_core/storage/query.py
+[storage.revision.py]: ../modellang_core/storage/revision.py
 [tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py

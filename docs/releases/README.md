@@ -32,6 +32,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.5 Series
 
+- [MODEL v0.5.1] — 2026-12-30.  Reorganized storage, interoperability, document processing, and
+  analogy while preserving public Python imports and CLI commands.  Analogy transfer now requires a
+  target-only proof for every selected theorem.  See [changes for v0.5.1].
 - [MODEL v0.5.0] — 2026-12-30.  Added distributed ontology dictionaries, publisher verification, and
   offline proof replay across independent sources.  Conflict reports distinguish empty classes from
   inconsistent premises.  See [changes for v0.5.0].
@@ -176,6 +179,7 @@ headings and order below.
 [changes for v0.4.1]: ../../CHANGELOG.md#041---2026-12-30
 [changes for v0.4.2]: ../../CHANGELOG.md#042---2026-12-30
 [changes for v0.5.0]: ../../CHANGELOG.md#050---2026-12-30
+[changes for v0.5.1]: ../../CHANGELOG.md#051---2026-12-30
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -204,3 +208,4 @@ headings and order below.
 [MODEL v0.4.1]: v0.4.1.md
 [MODEL v0.4.2]: v0.4.2.md
 [MODEL v0.5.0]: v0.5.0.md
+[MODEL v0.5.1]: v0.5.1.md

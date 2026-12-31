@@ -75,7 +75,7 @@ def check_domain_inventory(
             # Qualify nested labels so sibling packages can reuse filenames.
             key = (
                 f'{domain}.{name}'
-                if len(relative.parts) > 1 or domain == 'natural_language'
+                if len(relative.parts) > 1 or domain in {'natural_language', 'storage'}
                 else name
             )
             links.append(f'[{name}][{key}]' if key != name else f'[{name}]')
@@ -454,7 +454,7 @@ class TestDocumentation(SubtestSuite):
                     directory = tmp_path / name / str(line)
                     directory.mkdir(parents=True)
                     example = directory / 'example.model'
-                    if name == Path('ANALOGY.md'):
+                    if name == Path('docs/analogy/README.md'):
                         for source in ('ecology.model', 'education.model'):
                             shutil.copy(ROOT / 'examples/analogy' / source, directory)
                     elif name == Path('docs/distribution/README.md'):

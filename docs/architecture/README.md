@@ -56,6 +56,11 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
 | `model dictionary` | `cli.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
+| `model db` | `dbcli.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
+| `model document` | `document_cli.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
+| `model analogy` | `analogy_cli.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
+| `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
+| `model lean` and `model export --format lean` | The Lean command dispatches to `interop.lean`. Certificate export calls the same translator without importing RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
@@ -231,22 +236,31 @@ Keep parsing, name resolution, and proof search outside the standalone kernel.  
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- `certificates.manifest` and `database.sources` re-export functions from `provenance`.  Both read
-  the linked module graph in depth-first declaration order, recording each namespace once and
-  retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
+- `certificates.manifest` and `storage.database.sources` re-export functions from `provenance`.
+  Both read the linked module graph in depth-first declaration order, recording each namespace once
+  and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
   source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
-- `distribution.packages` delegates file access and lock validation to `distribution.storage`. The storage
-  module uses name and commit patterns from `distribution.resolver` and checks `MODEL-packages/1` records without
-  constructing a project.  The original storage helpers remain available from `packages`.  Archive
-  handling and project commands stay in `packages`.
+- `distribution.packages` delegates file access and lock validation to `distribution.storage`.  The
+  storage module uses name and commit patterns from `distribution.resolver` and checks
+  `MODEL-packages/1` records without constructing a project.  The original storage helpers remain
+  available from `packages`.  Archive handling and project commands stay in `packages`.
+- `storage.revision.RevisionStore` manages SQLite transactions and revision history.
+  `storage.database.Database` extends it with inference, queries, and migration.  The migration
+  service copies proof rows through the revision store without importing the database facade.  Both
+  `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
 
-Run the focused tests after changing either boundary.
+Run the focused tests after changing these boundaries.
 
 ```sh
-python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution \
-    tests/integration/test_i_certificates.py tests/integration/test_i_database.py \
-tests/integration/distribution
+python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
+    tests/integration/test_i_certificates.py tests/integration/storage \
+    tests/integration/distribution
 ```
+
+The `model document` command delegates to `document_cli.py` for arguments, output files, and
+terminal messages.  In `documents/`, review selects proposed statements for citation rendering.
+Tracing independently extracts the original passages and checks their digest, locations, quotations,
+and targets.  The module loader reads citations without invoking the command.
 
 ### Import Cycles
 
@@ -267,6 +281,9 @@ initialized modules.  Check these paths before extracting a function.
 - `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
   imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
   Vocabulary validation has no dependency on the translation or proof machinery.
+- `modules.link` loads `documents.citation.citations` for citation blocks and
+  `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
+  back into validation.  Keep these imports local so linking can finish initialization.
 - The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
   editor and SDK can use it without dispatching a CLI command.
 
@@ -286,9 +303,9 @@ expected results independent of the implementation under test.
 | `test_proof_outcome` | Python and JSON Lines return the full answer including the explanation. The CLI prints the same verdict and exits with 0 for `PROVED` or 1 for `DISPROVED` and `UNKNOWN`. |
 | `test_diagnostic_location` | Syntax and resolution failures preserve the source path, one-based line and column, and message for stdin and imported files. The CLI exits with 2 and writes the diagnostic to stderr. |
 
-Run these checks on both sides of a move.  Investigate any difference against the original
-fixture before changing expectations.  Include editor buffers and standalone replay because
-neither path is exercised by an SDK response alone.
+Run these checks on both sides of a move.  Investigate any difference against the original fixture
+before changing expectations.  Include editor buffers and standalone replay because neither path is
+exercised by an SDK response alone.
 
 ```sh
 make conformance
