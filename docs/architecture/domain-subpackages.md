@@ -16,7 +16,7 @@ Maintainer Notes
 Proof engines and theory revision share `modellang_core.logic`.  Probability and information theory
 join algebra and expressions in `modellang_core.math`.  The natural sciences share
 `modellang_core.science`.  Computer science lives in `modellang_core.tech`.  Each implementation has
-one Python import path.  The tables compare this layout with revision
+a canonical module path.  The test and coverage baseline comes from revision
 `431f4355f013843d8a243d8e6f56126620961196`.
 
 - [Move Inventory](#move-inventory)
@@ -143,6 +143,17 @@ event loop.  Conversation parsing and learning stay at the root for shared clien
 The editor now lives in `modellang_core/editor/`.  Use `editor.document.Doc` for the source index
 and `editor.workspace.Workspace` for operations across open files.  The `model-lsp` entry point
 calls `editor.server.serve`.  The server uses the workbench for proof sessions.
+
+The following paths are relative to `modellang_core/`.  The [domain suites] list the corresponding
+test commands, including the CLI adapters that remain at the package root.
+
+| Former module | Current location |
+| --- | --- |
+| `database.py` | `storage/database.py` for inference and queries, plus `storage/revision.py` for revision history |
+| `benchmark.py`, `migration.py`, `query.py` | Same filenames under `storage/`. Queries and discovery share `storage/limits.py`. |
+| `exchange.py`, `graphview.py`, `lean.py` | Same filenames under `interop/`. TOON serialization moved from `exchange.py` to `interop/toon.py`. |
+| `document.py` | `documents/extraction.py`, `documents/citation.py`, `documents/review.py`, `documents/tracing.py`, and `document_cli.py` |
+| `analogy.py` | `analogy/theory.py`, `analogy/mapping.py`, `analogy/suggestion.py`, `analogy/verification.py`, `analogy/transfer.py`, and `analogy_cli.py` |
 
 Graph exchange and Lean translation live in `modellang_core.interop`.  Only the graph adapters load
 RDFLib.  The Lean command and root exports use `interop.lean` directly.  Graph exchange delegates
@@ -317,12 +328,15 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `presentation`, `rendering` | `certificates` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
-| Command dispatch spans domains. | `analogy_cli`, `cli`, `commands`, `dbcli`, `document_cli`, `search_cli` | `analogy_cli`, `document_cli` |
+| Command dispatch spans domains. | `analogy_cli`, `cli`, `commands`, `dbcli`, `document_cli`, `search_cli` | `document_cli` |
 | Conversation parsing serves multiple clients. | `conversation` | `conversation` |
 | Learning and discovery operate on programs from multiple subjects. | `discovery`, `learning` | `discovery`, `learning` |
 | Exploration and provenance span multiple domains. | `explorer`, `provenance` | `explorer` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks exercise the whole distribution. | `selftest` | — |
+
+The `analogy_cli` adapter has a unit suite at the root of `tests/unit/`.  Its integration cases
+live in `tests/integration/analogy/` alongside the operations they exercise.
 
 Keep the six additional integration suites at the integration root.  `agents` covers modal agents,
 and `sdk` and `sdk_transport` exercise clients.  `invariants`, `negation`, and `release` cover

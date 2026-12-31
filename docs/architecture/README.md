@@ -56,6 +56,9 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
 | `model dictionary` | `cli.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
+| `model db` | `dbcli.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
+| `model document` | `document_cli.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
+| `model analogy` | `analogy_cli.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
 | `model lean` and `model export --format lean` | The Lean command dispatches to `interop.lean`. Certificate export calls the same translator without importing RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
@@ -278,6 +281,9 @@ initialized modules.  Check these paths before extracting a function.
 - `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
   imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
   Vocabulary validation has no dependency on the translation or proof machinery.
+- `modules.link` loads `documents.citation.citations` for citation blocks and
+  `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
+  back into validation.  Keep these imports local so linking can finish initialization.
 - The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
   editor and SDK can use it without dispatching a CLI command.
 
