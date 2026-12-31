@@ -491,6 +491,12 @@ SDK v1 `infer` accepts a single-line expression and one operation from `prove`, 
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
+Classical entailment uses logical premises.  Modal proofs use a world and its frame, including
+accessible worlds of weight zero.  Probability and fuzzy membership establish numeric results within
+their respective profiles.  Neither probability one nor full membership asserts a classical fact or
+modal necessity.  Numeric calls cannot act as Boolean predicates, and modal operators cannot occur
+in probability events.  Unsupported combinations produce diagnostics.
+
 [SDK v1]: ../SDK.md
 [Analogies]: ../docs/analogy/README.md
 [Discovery]: ../docs/discovery/README.md

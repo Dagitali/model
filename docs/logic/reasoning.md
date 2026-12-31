@@ -19,6 +19,7 @@ declared proof obligations.
 
 - [Ask a Question](#ask-a-question)
 - [Select an Engine](#select-an-engine)
+- [Reasoning Profiles](#reasoning-profiles)
 - [Call an SDK](#call-an-sdk)
 - [Interpret a Result](#interpret-a-result)
 
@@ -100,6 +101,38 @@ expression order.  Fuzzy membership remains separate.  This interface does not c
 probabilities, derive new bridge rules between domains, or run arbitrary domain-specific commands.
 Use the dedicated tools for conversions, exploration, and certificate export.
 
+## Reasoning Profiles
+
+A profile determines what a proof establishes.  The expression, engine, and world select the profile
+for each request.  Sharing a name across profiles does not transfer evidence.
+
+| Profile | Meaning of a successful proof |
+| --- | --- |
+| Classical | The claim follows from the logical premises.  A projection selects matching rows. |
+| Modal | The formula holds at the selected world under the frame's valuation and accessibility rules. |
+| Probabilistic | A numeric comparison or independence assertion holds under the probability model.  Information and causal calculations also stay numeric. |
+| Fuzzy | A comparison holds for the specified membership grades.  Grade one means full membership at that input. |
+
+In the [profiles example], Clear has all the probability mass.  Overcast has zero weight but is
+reachable from Clear.  The classical proposition has no premise, and the fuzzy set peaks at 20.  Run
+each command separately from the repository root.
+
+```sh
+model infer prove examples/logic/profiles.model 'probability(Sunny) = 1'
+model infer prove examples/logic/profiles.model 'degree(Sunny, 20) = 1'
+model infer prove examples/logic/profiles.model Sunny --world Clear
+model infer prove examples/logic/profiles.model Sunny
+model infer prove examples/logic/profiles.model 'necessarily Sunny'
+```
+
+The first three requests return PROVED.  The fourth returns UNKNOWN.  The last returns REFUTED
+because Sunny is false in Overcast.  Probability one alone never establishes logical certainty.
+
+Keep Boolean combinations inside events, as in `probability(Sunny or Rain)`.  A modal formula such
+as `possibly Sunny` cannot serve as a probability event.  Nesting numeric calls, projecting numeric
+comparisons, or using `probability(Sunny) = 1 → Sunny` produces a diagnostic.  Ask each question
+separately and inspect its evidence.
+
 ## Call an SDK
 
 ```python
@@ -152,6 +185,7 @@ incompatible engine selection and MISSING_CONTEXT indicates missing model data. 
 [wire schema].
 
 [SDK v1]: ../../SDK.md
+[profiles example]: ../../examples/logic/profiles.model
 [forecast]: ../../examples/reasoning.model
 [sample session]: ../../examples/repl/reasoning.repl
 [wire schema]: ../../spec/sdk-v1.json
