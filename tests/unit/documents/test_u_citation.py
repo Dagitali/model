@@ -1,16 +1,15 @@
 """
-:mod:`tests.unit.test_u_document` module.
+:mod:`tests.unit.documents.test_u_citation` module.
 
 Test citation targets and escaping of extracted text in generated MODEL source.
 """
 
 import json
-from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import document
+from modellang_core.documents.citation import citations, quoted
 from tests import EXAMPLES
 
 # SECTION: TESTS
@@ -27,7 +26,7 @@ class TestDocumentCitations:
             '    description: Researcher(AdaLovelace)',
         )
         with pytest.raises(ValueError, match='citation target missing or changed'):
-            document.citations(changed)
+            citations(changed)
 
 
 class TestDocumentQuoting:
@@ -35,7 +34,6 @@ class TestDocumentQuoting:
 
     def test_comment_delimiter(self: Self) -> None:
         """Escape comment markers while preserving the original text."""
-        quoted: Callable[[str], str] = document.quoted
         source = 'note #1: "café"'
         encoded = quoted(source)
         assert '#' not in encoded

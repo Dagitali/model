@@ -128,7 +128,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
 [Discovery]: DISCOVERY.md
-[Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
 [Learning]: LEARNING.md
 [release status]: README.md#release-status
@@ -137,6 +136,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [SDK]: SDK.md
 [Search]: SEARCH.md
 [change impact map]: docs/architecture/change-impact-map.md
+[Documents]: docs/documents/README.md
 [hosted settings]: docs/hosted-audit.md
 [Construction]: docs/interactive/construction.md
 [REPL]: docs/interactive/repl.md

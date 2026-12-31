@@ -752,7 +752,6 @@ size limits.
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
 [Conjecture discovery]: ../DISCOVERY.md
-[Document processing]: ../DOCUMENTS.md
 [explorer guide]: ../EXPLORER.md
 [guided example]: ../LEARNING.md
 [MODULES.md]: ../MODULES.md
@@ -769,6 +768,7 @@ size limits.
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
 [Ontology packages]: distribution/README.md
+[Document processing]: documents/README.md
 [VS Code guide]: editor/README.md
 [Engineering references]: https://github.com/Dagitali/engineering/blob/main/REFERENCES.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
