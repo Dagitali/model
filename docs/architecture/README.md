@@ -243,8 +243,10 @@ flowchart TD
     Theory --> Consistency["Prover.consistent for formulas"]
     Extensions --> Plan["discovery.conjectures.prepare"]
     Assemble -->|scripted proof| Derive["verification.horn.derive"]
-    Main["cli.main"] --> Args["cli.arguments"] --> ProofCLI
-    Main --> Registry["cli.registry"] --> Infer["cli.reasoning"] --> Execute["reasoning.execution"]
+    Entry["model and python -m modellang_core"] --> Main["cli.main"]
+    SDKv1["v1.infer"] --> Execute
+    Main --> Args["cli.arguments"] --> ProofCLI
+    Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"] --> Execute["reasoning.execution"]
     ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
     ProofCLI --> Write["verification.serialization.output"]
     Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
@@ -334,7 +336,7 @@ and targets.  The module loader reads citations without invoking the command.
 
 Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
 The check rejects initialization cycles and includes deferred and type-only imports in cycle checks
-within `language`, `logic.proofs`, `discovery`, `reasoning`, and `verification`.  It rejects
+within `cli`, `language`, `logic.proofs`, `discovery`, `reasoning`, and `verification`.  It rejects
 reciprocal imports between a native language module and any other module.  It also follows
 function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL, and
 editor.  Inference reads session data through a protocol so it can run without importing the REPL.
@@ -343,6 +345,14 @@ and literal `importlib.import_module` and `__import__` calls without executing t
 module names are allowed for client command dispatch but rejected in the kernel, where the checker
 must be able to verify each dependency.  The certificate integration tests also run a copy of the
 kernel with `python -IS`.
+
+The runtime graph includes package initialization, deferred imports, the command registry, and
+self-test loaders.  It excludes type-only imports.  Two groups contain existing cycles, one
+involving the language linker and domain readers and another involving the CLI and REPL.
+`tests/meta/repository/runtime_cycles.json` records only the edges on those cycles.  A new edge that
+closes a cycle fails with its dependency path, even inside an existing group.  SDK modules must
+never reach the CLI.  The CLI initializer exposes `main` and leaves individual command adapters
+unloaded.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.

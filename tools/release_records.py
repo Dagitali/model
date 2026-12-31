@@ -35,7 +35,7 @@ README = 'README.md'
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: DATA CLASSES
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,57 @@ class Note:
 
 
 # SECTION: FUNCTIONS
+
+
+def check_dates(
+    pages: dict[str, str],
+    dates: dict[str, str],
+    *,
+    repair: bool = False,
+) -> None:
+    """
+    Check existing records and proposed changes against the dated notes.
+
+    Parameters
+    ----------
+    pages : dict
+        Public Markdown indexes.
+    dates : dict
+        Authored date for each release.
+    repair : bool, optional
+        Defer duplicate checks until identical entries have been removed.
+
+    Raises
+    ------
+    ValueError
+        If an index repeats a version or disagrees with the note.
+    """
+    pages = {name: visible_markdown(text) for name, text in pages.items()}
+    contents = pages[CHANGELOG].partition('\n## Unreleased')[0].splitlines()
+    if not repair and contents.count('- [Unreleased](#unreleased)') != 1:
+        raise ValueError('Expected one Unreleased link in CHANGELOG.md contents')
+    for name, pattern in (
+        (CHANGELOG, rf'^## \[v?({VERSION})\] - ({DAY})$'),
+        (ARCHIVE, rf'^- \[MODEL v({VERSION})\] — ({DAY})\.'),
+        (CHANGELOG, rf'^- \[\\\[({VERSION})\\\] - ({DAY})\]'),
+        (README, rf'^\[MODEL v({VERSION})\] — ({DAY})\.'),
+    ):
+        seen: dict[str, int] = {}
+        for line, text in enumerate(pages[name].splitlines(), 1):
+            match = re.match(pattern, text)
+            if not match:
+                continue
+            version, day = match.groups()
+            if not repair and version in seen:
+                raise ValueError(
+                    f'Duplicate version {version} in {name} '
+                    f'at lines {seen[version]} and {line}',
+                )
+            if dates.get(version) != day:
+                raise ValueError(
+                    f'Conflicting date or missing note for {version} in {name}',
+                )
+            seen[version] = line
 
 
 def read_notes(
@@ -123,6 +174,88 @@ def read_notes(
         dates[version] = date.fromisoformat(match[1]).isoformat()
         notes.append(Note(version, dates[version], match[2].strip()))
     return sorted(notes, key=lambda note: number(note.version))
+
+
+def render_records(
+    root: Path,
+    current: str,
+    *,
+    write: bool = False,
+    check: bool = False,
+) -> None:
+    """
+    Validate every release identity before displaying or applying the diff.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+    current : str
+        Public project version.
+    write : bool, optional
+        Apply validated changes.
+    check : bool, optional
+        Reject stale records without printing a diff.
+
+    Raises
+    ------
+    ValueError
+        If versions, dates, or managed sections disagree.
+    """
+    before = {
+        name: (root / name).read_bytes().decode()
+        for name in (ARCHIVE, CHANGELOG, ROADMAP, README)
+    }
+    pages = {name: text.replace('\r\n', '\n') for name, text in before.items()}
+    dates: dict[str, str] = {}
+    notes = read_notes(root, dates)
+    if not notes or notes[-1].version != current:
+        raise ValueError(f'Expected a dated note for latest project version {current}')
+    check_dates(pages, dates, repair=not check)
+    pages[CHANGELOG] = update_changelog(pages[CHANGELOG], notes)
+    pages[ARCHIVE] = update_archive(pages[ARCHIVE], notes)
+    pages[README] = update_readme(pages[README], notes[-1])
+    pages[ROADMAP] = update_roadmap(pages[ROADMAP], notes)
+    for name in (ARCHIVE, CHANGELOG, ROADMAP):
+        prefix = '' if name == ARCHIVE else 'docs/releases/'
+        pages[name] = update_entries(
+            pages[name],
+            rf'^\[MODEL v({VERSION})\]: [^\n]+',
+            {
+                n.version: f'[MODEL v{n.version}]: {prefix}v{n.version}.md'
+                for n in sorted(notes, key=lambda n: f'v{n.version}.md')
+            },
+            f'{name} release references',
+        )
+    pages[ARCHIVE] = update_entries(
+        pages[ARCHIVE],
+        rf'^\[changes for v({VERSION})\]: [^\n]+',
+        {
+            n.version: f'[changes for v{n.version}]: ../../CHANGELOG.md#{n.anchor}'
+            for n in sorted(notes, key=lambda n: n.anchor)
+        },
+        'archive changelog references',
+    )
+    versions = re.findall(
+        rf'^\| ({VERSION}) \|',
+        visible_markdown(pages[ROADMAP]),
+        re.M,
+    )
+    if len(versions) != len(set(versions)):
+        raise ValueError('Duplicate version in ROADMAP.md')
+    check_dates(pages, dates)
+    validate(pages[ROADMAP], current)
+    for name, text in before.items():
+        if '\r\n' in text:
+            pages[name] = pages[name].replace('\n', '\r\n')
+    if check:
+        for name in pages:
+            if pages[name] != before[name]:
+                raise ValueError(
+                    f'Stale {name}. Run tools/release_policy.py sync-records',
+                )
+        return
+    apply_changes(root, before, pages, write=write, label='records')
 
 
 def replace_one(
@@ -394,53 +527,6 @@ def update_entries(
     return text
 
 
-def update_roadmap(
-    text: str,
-    notes: list[Note],
-) -> str:
-    """
-    Update the version table in Delivered Milestones only.
-
-    Parameters
-    ----------
-    text : str
-        Public roadmap.
-    notes : list of Note
-        Managed releases in ascending version order.
-
-    Returns
-    -------
-    str
-        Roadmap with updated milestones.
-
-    Raises
-    ------
-    ValueError
-        If the milestone table is absent or ambiguous.
-    """
-    start, end = section(text, 'Delivered Milestones')
-    tables = list(
-        re.finditer(
-            r'^\| Version \| Capability \| Reference \|\n(?:\|[^\n]+\|\n?)+',
-            visible_markdown(text[start:end]),
-            re.M,
-        ),
-    )
-    if len(tables) != 1:
-        raise ValueError('Expected one delivered milestone table')
-    table = tables[0]
-    rows = update_entries(
-        table[0],
-        rf'^\| ({VERSION}) \| [^|\n]+ \| \[MODEL v\1\] \|$',
-        {
-            n.version: f'| {n.version} | {n.summary} | [MODEL v{n.version}] |'
-            for n in notes
-        },
-        'delivered milestones',
-    )
-    return text[: start + table.start()] + rows + text[start + table.end() :]
-
-
 def update_readme(
     text: str,
     note: Note,
@@ -487,137 +573,51 @@ def update_readme(
     )
 
 
-def check_dates(
-    pages: dict[str, str],
-    dates: dict[str, str],
-    *,
-    repair: bool = False,
-) -> None:
+def update_roadmap(
+    text: str,
+    notes: list[Note],
+) -> str:
     """
-    Check existing records and proposed changes against the dated notes.
+    Update the version table in Delivered Milestones only.
 
     Parameters
     ----------
-    pages : dict
-        Public Markdown indexes.
-    dates : dict
-        Authored date for each release.
-    repair : bool, optional
-        Defer duplicate checks until identical entries have been removed.
+    text : str
+        Public roadmap.
+    notes : list of Note
+        Managed releases in ascending version order.
+
+    Returns
+    -------
+    str
+        Roadmap with updated milestones.
 
     Raises
     ------
     ValueError
-        If an index repeats a version or disagrees with the note.
+        If the milestone table is absent or ambiguous.
     """
-    pages = {name: visible_markdown(text) for name, text in pages.items()}
-    contents = pages[CHANGELOG].partition('\n## Unreleased')[0].splitlines()
-    if not repair and contents.count('- [Unreleased](#unreleased)') != 1:
-        raise ValueError('Expected one Unreleased link in CHANGELOG.md contents')
-    for name, pattern in (
-        (CHANGELOG, rf'^## \[v?({VERSION})\] - ({DAY})$'),
-        (ARCHIVE, rf'^- \[MODEL v({VERSION})\] — ({DAY})\.'),
-        (CHANGELOG, rf'^- \[\\\[({VERSION})\\\] - ({DAY})\]'),
-        (README, rf'^\[MODEL v({VERSION})\] — ({DAY})\.'),
-    ):
-        seen: dict[str, int] = {}
-        for line, text in enumerate(pages[name].splitlines(), 1):
-            match = re.match(pattern, text)
-            if not match:
-                continue
-            version, day = match.groups()
-            if not repair and version in seen:
-                raise ValueError(
-                    f'Duplicate version {version} in {name} '
-                    f'at lines {seen[version]} and {line}',
-                )
-            if dates.get(version) != day:
-                raise ValueError(
-                    f'Conflicting date or missing note for {version} in {name}',
-                )
-            seen[version] = line
-
-
-def render_records(
-    root: Path,
-    current: str,
-    *,
-    write: bool = False,
-    check: bool = False,
-) -> None:
-    """
-    Validate every release identity before displaying or applying the diff.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root.
-    current : str
-        Public project version.
-    write : bool, optional
-        Apply validated changes.
-    check : bool, optional
-        Reject stale records without printing a diff.
-
-    Raises
-    ------
-    ValueError
-        If versions, dates, or managed sections disagree.
-    """
-    before = {
-        name: (root / name).read_bytes().decode()
-        for name in (ARCHIVE, CHANGELOG, ROADMAP, README)
-    }
-    pages = {name: text.replace('\r\n', '\n') for name, text in before.items()}
-    dates: dict[str, str] = {}
-    notes = read_notes(root, dates)
-    if not notes or notes[-1].version != current:
-        raise ValueError(f'Expected a dated note for latest project version {current}')
-    check_dates(pages, dates, repair=not check)
-    pages[CHANGELOG] = update_changelog(pages[CHANGELOG], notes)
-    pages[ARCHIVE] = update_archive(pages[ARCHIVE], notes)
-    pages[README] = update_readme(pages[README], notes[-1])
-    pages[ROADMAP] = update_roadmap(pages[ROADMAP], notes)
-    for name in (ARCHIVE, CHANGELOG, ROADMAP):
-        prefix = '' if name == ARCHIVE else 'docs/releases/'
-        pages[name] = update_entries(
-            pages[name],
-            rf'^\[MODEL v({VERSION})\]: [^\n]+',
-            {
-                n.version: f'[MODEL v{n.version}]: {prefix}v{n.version}.md'
-                for n in sorted(notes, key=lambda n: f'v{n.version}.md')
-            },
-            f'{name} release references',
-        )
-    pages[ARCHIVE] = update_entries(
-        pages[ARCHIVE],
-        rf'^\[changes for v({VERSION})\]: [^\n]+',
+    start, end = section(text, 'Delivered Milestones')
+    tables = list(
+        re.finditer(
+            r'^\| Version \| Capability \| Reference \|\n(?:\|[^\n]+\|\n?)+',
+            visible_markdown(text[start:end]),
+            re.M,
+        ),
+    )
+    if len(tables) != 1:
+        raise ValueError('Expected one delivered milestone table')
+    table = tables[0]
+    rows = update_entries(
+        table[0],
+        rf'^\| ({VERSION}) \| [^|\n]+ \| \[MODEL v\1\] \|$',
         {
-            n.version: f'[changes for v{n.version}]: ../../CHANGELOG.md#{n.anchor}'
-            for n in sorted(notes, key=lambda n: n.anchor)
+            n.version: f'| {n.version} | {n.summary} | [MODEL v{n.version}] |'
+            for n in notes
         },
-        'archive changelog references',
+        'delivered milestones',
     )
-    versions = re.findall(
-        rf'^\| ({VERSION}) \|',
-        visible_markdown(pages[ROADMAP]),
-        re.M,
-    )
-    if len(versions) != len(set(versions)):
-        raise ValueError('Duplicate version in ROADMAP.md')
-    check_dates(pages, dates)
-    validate(pages[ROADMAP], current)
-    for name, text in before.items():
-        if '\r\n' in text:
-            pages[name] = pages[name].replace('\n', '\r\n')
-    if check:
-        for name in pages:
-            if pages[name] != before[name]:
-                raise ValueError(
-                    f'Stale {name}. Run tools/release_policy.py sync-records',
-                )
-        return
-    apply_changes(root, before, pages, write=write, label='records')
+    return text[: start + table.start()] + rows + text[start + table.end() :]
 
 
 # !SECTION

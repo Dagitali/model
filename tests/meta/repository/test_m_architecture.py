@@ -5,6 +5,7 @@ Enforce MODEL import boundaries without executing package code.
 """
 
 import ast
+import json
 import sys
 from collections import deque
 from collections.abc import Iterable, Iterator
@@ -35,6 +36,7 @@ ENGINES = {
     'execution',
 }
 SERVICES = (
+    'cli',
     'discovery',
     'distribution',
     'documents',
@@ -46,6 +48,36 @@ SERVICES = (
     'storage',
     'verification',
 )
+SHARED_INTEGRATION = {
+    'cli.analogy': 'analogy/test_i_verification.py',
+    'cli.arguments': 'test_i_release.py',
+    'cli.causal': 'math/test_i_causal.py',
+    'cli.database': 'storage/test_i_database.py',
+    'cli.help': 'test_i_release.py',
+    'cli.reasoning': 'reasoning/test_i_execution.py',
+    'cli.registry': 'cli/test_i_main.py',
+    'cli.search': 'logic/proofs/test_i_search.py',
+    'cli.selftest': 'cli/test_i_main.py',
+    'cli.si': 'science/test_i_si.py',
+    'cli.verification': 'verification/test_i_certificates.py',
+    'language.loading': 'language/test_i_resolution.py',
+    'language.module_syntax': 'language/test_i_resolution.py',
+    **{
+        f'language.{name}': 'language/test_i_syntax.py'
+        for name in (
+            'constraints',
+            'declarations',
+            'domains',
+            'native',
+            'records',
+            'results',
+            'serialization',
+            'signatures',
+            'source',
+            'validation',
+        )
+    },
+}
 DOMAINS = {
     'analogy': {
         'mapping': 'bind',
@@ -252,12 +284,21 @@ def check_boundaries(root: Path) -> None:
     modules = set(files)
     packages = {name for name, path in files.items() if path.name == '__init__.py'}
     graph: Graph = {name: set() for name in files}
+    cli = f'{root.name}.cli'
+    runtime: Graph = {name: set() for name in files}
     eager: Graph = {name: set() for name in files}
     for name, path in files.items():
         package = name if path.name == '__init__.py' else name.rpartition('.')[0]
         tree = ast.parse(path.read_bytes(), filename=str(path))
+        typing = typing_sites(tree)
         for node, immediate in imports(tree, loaders(tree)):
             dependencies = targets(node, package, modules)
+            if (
+                isinstance(node, ast.Call)
+                and '<dynamic import>' in dependencies
+                and name != f'{root.name}.kernel'
+            ):
+                dependencies = set(resolve_loader(node, tree, package).values())
             if (
                 isinstance(node, ast.ImportFrom)
                 and f'{root.name}.logic.horn' in dependencies
@@ -281,6 +322,7 @@ def check_boundaries(root: Path) -> None:
                 if (
                     immediate
                     and name in initializers_to_check
+                    and not (name == cli and target == f'{cli}.main')
                     and target.partition('.')[0] not in sys.stdlib_module_names
                 ):
                     raise AssertionError(f'Heavy initializer: {name} -> {target}')
@@ -290,8 +332,18 @@ def check_boundaries(root: Path) -> None:
                     )
                 if target in modules:
                     graph[name].add(target)
+                    if node not in typing:
+                        runtime[name].add(target)
                     if immediate:
                         eager[name].add(target)
+
+    startup = {f'{cli}.{part}' for part in ('main', 'arguments', 'help', 'registry')}
+    for route in dependency_paths(eager, [cli]):
+        if route[-1].startswith(cli + '.') and route[-1] not in startup:
+            raise AssertionError('Eager CLI adapter: ' + ' -> '.join(route))
+    for route in dependency_paths(graph, [f'{root.name}.v1', f'{root.name}.protocol']):
+        if route[-1] == cli or route[-1].startswith(cli + '.'):
+            raise AssertionError('SDK imports CLI: ' + ' -> '.join(route))
 
     # A domain reader can use records, but those records cannot call back
     # into that same reader, even through a function-local or typing import.
@@ -590,6 +642,7 @@ def check_boundaries(root: Path) -> None:
     # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
     for package in (
+        cli,
         proofs,
         f'{root.name}.discovery',
         f'{root.name}.language',
@@ -610,6 +663,28 @@ def check_boundaries(root: Path) -> None:
     except CycleError as exc:
         cycle = ' -> '.join(reversed(exc.args[1]))
         raise AssertionError(f'Import cycle: {cycle}') from exc
+
+    # An edge participates in a cycle exactly when its target reaches its
+    # origin. Pin individual edges so even a shortcut within a cycle fails.
+    baseline = Path(__file__).with_name('runtime_cycles.json')
+    allowed = (
+        json.loads(baseline.read_bytes()) if root == ROOT / 'modellang_core' else {}
+    )
+    remaining = {(a, b) for a, deps in allowed.items() for b in deps}
+    for target in sorted(runtime):
+        for route in dependency_paths(runtime, [target]):
+            origin = route[-1]
+            if target in runtime[origin]:
+                edge = (
+                    origin.removeprefix(root.name + '.'),
+                    target.removeprefix(root.name + '.'),
+                )
+                if edge not in remaining:
+                    raise AssertionError(
+                        'New runtime cycle: ' + ' -> '.join((origin, *route)),
+                    )
+                remaining.remove(edge)
+    assert not remaining, f'Remove retired runtime cycle edges: {sorted(remaining)}'
 
 
 def dependency_paths(
@@ -711,6 +786,108 @@ def loaders(tree: ast.Module) -> set[str]:
                 if alias.name == 'import_module':
                     names.add(alias.asname or alias.name)
     return names
+
+
+def resolve_loader(
+    site: ast.Call,
+    tree: ast.Module,
+    package: str,
+) -> dict[str, str]:
+    """
+    Resolve the command registry and self-test dependency loop.
+
+    Parameters
+    ----------
+    site : ast.Call
+        Nonliteral loader call.
+    tree : ast.Module
+        Containing module.
+    package : str
+        Package for relative registry entries.
+
+    Returns
+    -------
+    dict
+        Selectors mapped to absolute imports.
+
+    Raises
+    ------
+    ValueError
+        If a new dynamic import requires review.
+    """
+    if not site.args:
+        raise ValueError(f'Unresolved loader: {ast.unparse(site)}')
+    if ast.unparse(site.args[0]) == 'COMMAND_MODULES[action]':
+        registry = next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(n, ast.Name) and n.id == 'COMMAND_MODULES'
+                for n in node.targets
+            )
+        )
+        return {
+            f'cli: {action}': resolve_name(target, package)
+            for action, target in registry.items()
+        }
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.For)
+            and site in ast.walk(node)
+            and ast.unparse(node.target) == ast.unparse(site.args[0])
+        ):
+            return {f'selftest: {dep}': dep for dep in ast.literal_eval(node.iter)}
+    raise ValueError(f'Unresolved loader: {ast.unparse(site)}')
+
+
+def suite_path(
+    relative: Path,
+    prefix: str,
+) -> Path:
+    """
+    Locate a mirrored suite or the integration suite for a shared workflow.
+
+    Parameters
+    ----------
+    relative : Path
+        Source file relative to the core package.
+    prefix : str
+        Unit or integration test prefix.
+
+    Returns
+    -------
+    Path
+        Suite relative to its test layer.
+    """
+    qualified = '.'.join(relative.with_suffix('').parts)
+    if prefix == 'i' and qualified in SHARED_INTEGRATION:
+        return Path(SHARED_INTEGRATION[qualified])
+    return relative.with_name(f'test_{prefix}_{relative.stem.strip('_')}.py')
+
+
+def typing_sites(tree: ast.Module) -> set[ast.AST]:
+    """
+    Identify imports guarded by TYPE_CHECKING.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        Parsed module.
+
+    Returns
+    -------
+    set
+        Nodes excluded from runtime cycle checks.
+    """
+    return {
+        child
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and ast.unparse(node.test) in {'TYPE_CHECKING', 'typing.TYPE_CHECKING'}
+        for item in node.body
+        for child in ast.walk(item)
+    }
 
 
 def targets(
@@ -842,7 +1019,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [(name, None) for name in (*SERVICES, 'analogy', 'cli', 'science')],
+        + [(name, None) for name in (*SERVICES, 'analogy', 'science')],
     )
     def test_domain_contract(
         self: Self,
@@ -932,15 +1109,11 @@ class TestArchitecture:
             # Expressions share one integration suite. Proofs have one per engine.
             if layer == 'integration' and (
                 (package and qualified != 'math.expressions')
-                # Adapter loading shares the CLI dispatch integration suite.
-                or (
-                    domain == 'cli' and module not in {'main', 'documents', 'discovery'}
-                )
                 or qualified == 'math.algebra'
-                or domain in ('math.expressions', 'language')
+                or domain == 'math.expressions'
             ):
                 continue
-            suite = root / relative.with_name(f'test_{prefix}_{module}.py')
+            suite = root / suite_path(relative.with_suffix('.py'), prefix)
             if package and layer == 'unit':
                 assert not suite.exists(), suite
                 suite = root / relative / 'test_u_init.py'
@@ -950,6 +1123,56 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'cli/__init__': 'from .main import main',
+                    'cli/main': 'from . import discovery',
+                    'cli/discovery': '',
+                },
+                'Eager CLI adapter: modellang_core.cli -> modellang_core.cli.main -> modellang_core.cli.discovery',
+            ),
+            (
+                {
+                    'v1': 'from . import bridge',
+                    'bridge': 'def f():\n    from .cli import main',
+                    'cli/__init__': '',
+                },
+                'SDK imports CLI: modellang_core.v1 -> modellang_core.bridge -> modellang_core.cli',
+            ),
+            (
+                {
+                    'reasoning/answers': 'from .. import bridge',
+                    'bridge': 'from .cli.documents import command',
+                    'cli/documents': '',
+                },
+                'Reasoning imports client: modellang_core.reasoning.answers -> modellang_core.bridge -> modellang_core.cli.documents',
+            ),
+            (
+                {
+                    'language/syntax': 'from .. import bridge',
+                    'bridge': 'from .editor.server import serve',
+                    'editor/server': '',
+                },
+                'Reasoning imports client: modellang_core.language.syntax -> modellang_core.bridge -> modellang_core.editor.server',
+            ),
+            (
+                {
+                    'reasoning/answers': 'from .. import bridge',
+                    'bridge': 'def f():\n    from .reasoning import answers',
+                },
+                'New runtime cycle: modellang_core.reasoning.answers -> modellang_core.bridge -> modellang_core.reasoning.answers',
+            ),
+            (
+                {'cli/a': 'def f():\n    from . import b', 'cli/b': 'from . import a'},
+                'Import cycle: modellang_core.cli.a -> modellang_core.cli.b -> modellang_core.cli.a',
+            ),
+            (
+                {
+                    'reasoning/a': 'def f():\n    from . import b',
+                    'reasoning/b': 'from . import a',
+                },
+                'Import cycle: modellang_core.reasoning.a -> modellang_core.reasoning.b -> modellang_core.reasoning.a',
+            ),
             (
                 {
                     'reasoning/evidence': 'def render():\n    from .execution import execute',
@@ -1439,6 +1662,13 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'lazy-cli',
+            'sdk-cli',
+            'answers-cli',
+            'syntax-editor',
+            'runtime-cycle',
+            'cli-cycle',
+            'reasoning-cycle',
             'evidence-execution',
             'causal-routing',
             'discovery-certificate',

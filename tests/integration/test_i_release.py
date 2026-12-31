@@ -20,10 +20,8 @@ from modellang_core.cli.help import ACTIONS
 from modellang_core.cli.registry import SUBCOMMANDS
 from modellang_core.distribution.packages import COMMANDS
 from modellang_core.editor.server import Server
-from modellang_core.language.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke_json
-from tests.support.workspace import WorkspaceSuite
 from tools.release_policy import read_version
 
 # SECTION: CONSTANTS
@@ -186,14 +184,6 @@ class TestRelease:
         """Require a known exchange format for imports."""
         assert 'unknown format' in cli_error('import', EXAMPLES / 'standard.model')
 
-    def test_ir(self: Self) -> None:
-        """Inspect the intermediate representation."""
-        path = EXAMPLES / 'standard.model'
-        program = parse(path.read_text(encoding='utf-8'), path)
-        original = dump_ir(program)
-        assert original == dump_ir(parse(serialize(program, True), path))
-        assert len(json.loads(original)['namespaces']) == 6
-
     def test_lint_warnings(self: Self) -> None:
         """Report lint warnings."""
         text = 'ontology: X  \nis_a:\n  A: A\nfacts:\n  - x is_a A\n  - x is_a A\n'
@@ -327,32 +317,6 @@ class TestRelease:
         assert message in diagnostic['message']
         assert invalid in diagnostic['source']
         assert diagnostic['source'] == modified.splitlines()[diagnostic['line'] - 1]
-
-
-class TestImportDiagnostics(WorkspaceSuite):
-    """Check lint diagnostics for local and standard imports."""
-
-    def test_import_diagnostic(self: Self) -> None:
-        """Locate errors in imported sources."""
-        path = self.root / 'a.model'
-        path.write_text(
-            'ontology: X\nversion: 1\nimports:\n  b: b.model',
-            encoding='utf8',
-        )
-        (self.root / 'b.model').write_text(
-            'ontology: Y\nversion: 1\nclasses:\n   - C',
-            encoding='utf8',
-        )
-        findings = invoke_json(list, 'lint', path, '--json', expected=2)
-        assert findings[0]['path'].endswith('b.model')
-
-    def test_unused_import(self: Self) -> None:
-        """Identify unused imports."""
-        path = self.root / 'a.model'
-        path.write_text('ontology: X\nversion: 1\nimports:\n  g: std.geometry')
-        assert 'W002' in cli_output('lint', path, expected=1)
-        path.write_text(path.read_text().replace('std.geometry', 'std.unknown'))
-        cli_error('lint', path)
 
 
 # !SECTION
