@@ -454,7 +454,7 @@ class TestDocumentation(SubtestSuite):
                     directory = tmp_path / name / str(line)
                     directory.mkdir(parents=True)
                     example = directory / 'example.model'
-                    if name == Path('ANALOGY.md'):
+                    if name == Path('docs/analogy/README.md'):
                         for source in ('ecology.model', 'education.model'):
                             shutil.copy(ROOT / 'examples/analogy' / source, directory)
                     elif name == Path('docs/distribution/README.md'):

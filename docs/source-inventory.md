@@ -61,6 +61,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Compare theories and transfer claims | [analogy_cli.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
 | Build and trace document ontologies | [document_cli.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
@@ -81,6 +82,7 @@ math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
+| [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
@@ -159,6 +161,13 @@ built archives and test installed clients separately.
 [Client checks]: ../DEVELOPMENT.md
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
+[analogy package]: ../modellang_core/analogy/__init__.py
+[mapping.py]: ../modellang_core/analogy/mapping.py
+[suggestion.py]: ../modellang_core/analogy/suggestion.py
+[theory.py]: ../modellang_core/analogy/theory.py
+[transfer.py]: ../modellang_core/analogy/transfer.py
+[verification.py]: ../modellang_core/analogy/verification.py
+[analogy_cli.py]: ../modellang_core/analogy_cli.py
 [certificates.py]: ../modellang_core/certificates.py
 [conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py

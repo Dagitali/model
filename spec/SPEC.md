@@ -486,7 +486,6 @@ SDK v1 `infer` accepts a single-line expression and one operation from `prove`, 
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
-[Analogies]: ../ANALOGY.md
 [causal guide]: ../CAUSAL.md
 [Discovery]: ../DISCOVERY.md
 [Native grammar]: ../LANGUAGE.md
@@ -496,6 +495,7 @@ rules.  Routing never retries a failed proof under another semantics.
 [SDK v1]: ../SDK.md
 [Proof search]: ../SEARCH.md
 [Time and context]: ../TEMPORAL.md
+[Analogies]: ../docs/analogy/README.md
 [Packages]: ../docs/distribution/README.md
 [Documents]: ../docs/documents/README.md
 [Editing]: ../docs/editor/README.md

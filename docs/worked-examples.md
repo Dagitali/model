@@ -747,7 +747,6 @@ size limits.
 - [Testing and release validation][development setup]
 - [Engineering references] and [Python and repository tooling lessons]
 
-[the analogy guide]: ../ANALOGY.md
 [causal inference guide]: ../CAUSAL.md
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
@@ -767,6 +766,7 @@ size limits.
 [interactive geometry example]: ../examples/interop/geometry.html
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
+[the analogy guide]: analogy/README.md
 [Ontology packages]: distribution/README.md
 [Document processing]: documents/README.md
 [VS Code guide]: editor/README.md

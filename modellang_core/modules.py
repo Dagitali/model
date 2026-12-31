@@ -531,7 +531,7 @@ def link(
                         m.source,
                     )
     if 'analogy' in entry.graph_blocks:
-        from .analogy import evaluate_plan
+        from .analogy.verification import evaluate_plan
 
         facts.schema['analogy'] = evaluate_plan(
             entry.graph_blocks['analogy'],

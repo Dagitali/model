@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Required repository-relative paths shared with the guide index check.
 GUIDES = (
+    'docs/analogy/README.md',
     'docs/distribution/README.md',
     'docs/documents/README.md',
     'docs/editor/README.md',
