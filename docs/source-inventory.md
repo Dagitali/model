@@ -73,7 +73,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
-| Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
+| Validate and route requests | [validation.py] checks programs and derived facts. [routing.py][reasoning.routing.py] selects engines, [execution.py][reasoning.execution.py] invokes them, and [evidence.py][reasoning.evidence.py] formats results. |
 | Verify evidence | [verification_cli.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles proofs from [horn.py][verification.horn.py] or [deduction.py][verification.deduction.py] and calls the [Proof kernel] before [serialization.py][verification.serialization.py] writes an artifact. |
 
 ### Domain Implementations
@@ -103,6 +103,7 @@ math and logic together, run
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [labels.py], [standard_library.py], [vocabulary.py] |
+| [`modellang_core.reasoning`][reasoning package] | [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [routing.py][reasoning.routing.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
@@ -288,9 +289,11 @@ built archives and test installed clients separately.
 [presentation.py]: ../modellang_core/presentation.py
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
-[reasoning.py]: ../modellang_core/reasoning.py
+[reasoning package]: ../modellang_core/reasoning/__init__.py
+[reasoning.evidence.py]: ../modellang_core/reasoning/evidence.py
+[reasoning.execution.py]: ../modellang_core/reasoning/execution.py
+[reasoning.routing.py]: ../modellang_core/reasoning/routing.py
 [rendering.py]: ../modellang_core/rendering.py
-[routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py
 [biology.py]: ../modellang_core/science/biology.py

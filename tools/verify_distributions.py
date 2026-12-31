@@ -85,6 +85,7 @@ GUIDES = (
     'docs/natural-language/advanced.md',
     'docs/natural-language/semantics.md',
     'docs/ontology/concepts.md',
+    'docs/reasoning/README.md',
     'docs/science/README.md',
     'docs/science/astronomy.md',
     'docs/science/biology.md',

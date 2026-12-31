@@ -515,7 +515,6 @@ in probability events.  Unsupported combinations produce diagnostics.
 [Fuzzy logic]: ../docs/logic/fuzzy.md
 [Modal semantics]: ../docs/logic/modal.md
 [Proofs]: ../docs/logic/proofs.md
-[routing and evidence contract]: ../docs/logic/reasoning.md
 [Proof search]: ../docs/logic/search.md
 [Time and context]: ../docs/logic/temporal.md
 [Mathematics]: ../docs/math/README.md
@@ -530,6 +529,7 @@ in probability events.  Unsupported combinations produce diagnostics.
 [Advanced English]: ../docs/natural-language/advanced.md
 [Semantic normalization]: ../docs/natural-language/semantics.md
 [Semantic rules and English]: ../docs/ontology/concepts.md
+[routing and evidence contract]: ../docs/reasoning/README.md
 [Astronomy]: ../docs/science/astronomy.md
 [astronomy guide]: ../docs/science/astronomy.md
 [Biology]: ../docs/science/biology.md

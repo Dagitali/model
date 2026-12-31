@@ -176,7 +176,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [editor]: modellang_core/editor/document.py
 [server]: modellang_core/editor/server.py
 [workbench]: modellang_core/editor/workbench.py
-[evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [proof sessions]: modellang_core/interactive/construct.py
 [discourse]: modellang_core/interactive/discourse.py
@@ -214,9 +213,10 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [vocabulary]: modellang_core/ontology/vocabulary.py
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
-[reasoning]: modellang_core/reasoning.py
+[evidence]: modellang_core/reasoning/evidence.py
+[reasoning]: modellang_core/reasoning/execution.py
+[routing]: modellang_core/reasoning/routing.py
 [atom rendering]: modellang_core/rendering.py
-[routing]: modellang_core/routing.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
 [certificates]: modellang_core/verification/certificates.py

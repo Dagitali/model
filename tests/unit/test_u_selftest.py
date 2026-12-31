@@ -30,7 +30,7 @@ class TestInstallationChecks:
                 'missing dependency',
             ),
             (
-                'reasoning.execute',
+                'reasoning.execution.execute',
                 [SimpleNamespace(status='UNKNOWN')],
                 'geometry import did not prove class inclusion',
             ),

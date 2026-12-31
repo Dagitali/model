@@ -777,7 +777,6 @@ size limits.
 [fuzzy logic guide]: logic/fuzzy.md
 [Modal logic]: logic/modal.md
 [Proof construction and replay]: logic/proofs.md
-[Unified reasoning]: logic/reasoning.md
 [Proof search]: logic/search.md
 [timelines, spatial relations and local assumptions]: logic/temporal.md
 [The mathematics guide]: math/README.md
@@ -791,6 +790,7 @@ size limits.
 [advanced English guide]: natural-language/advanced.md
 [From controlled language to meaning]: natural-language/semantics.md
 [class definitions and controlled English]: ontology/concepts.md
+[Unified reasoning]: reasoning/README.md
 [astronomy guide]: science/astronomy.md
 [Biology]: science/biology.md
 [chemistry guide]: science/chemistry.md

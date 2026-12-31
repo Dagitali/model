@@ -69,7 +69,8 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `verification_cli.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
+| `model infer` and `:infer` | Both use `reasoning.execution.command`. Shared binding and projection helpers remain in the top-level `execution` module. |
+| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `language.resolution.link` calls `language.loading.load` to traverse imports, then passes the bound graph to `language.resolution.link_modules`. The loader parses each source with `language.module_syntax.split` and calls `language.declarations.bind` after visiting its dependencies. |
@@ -173,13 +174,13 @@ including the location of a failure inside an import.
 
 For `v1.infer`, trace the request through three steps.
 
-1. `routing.Request.route` checks the operation, expression, engine constraint, and optional world
+1. `reasoning.routing.Request.route` checks the operation, expression, engine constraint, and optional world
    before loading the ontology.  A combined expression lists each engine once in first-use order.
    Parsers, engines, and the router recognize calls through `numeric_syntax`.  The router assigns
    those names to engines and checks which profiles a request can combine.
-2. `reasoning.execute` obtains the required context and invokes the selected engine.  Ground
-   questions and projections share `reasoning._logic` with the SDK's ask and select operations.
-3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
+2. `reasoning.execution.execute` obtains the required context and invokes the selected engine.  Ground
+   questions and projections share `reasoning.execution._logic` with the SDK's ask and select operations.
+3. `reasoning.evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
    payload, preserving empty projections.  `render` formats that payload for terminal clients.
 
 When the logical solver cannot decide a necessary check, it returns `INCONCLUSIVE` with a reason.  A
@@ -251,10 +252,11 @@ flowchart TD
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
-validated program.  For ground questions, `reasoning._logic` calls `conversation.answer`.  For
-quantified questions, it parses the formula and asks the prover for a verdict.  The parser expands
-restricted quantifiers and unique existence into ordinary binders, connectives, and equality.  The
-same fallback handles propositions and declared predicate calls.  Selections project query bindings.
+validated program.  For ground questions, `reasoning.execution._logic` calls `conversation.answer`.
+For quantified questions, it parses the formula and asks the prover for a verdict.  The parser
+expands restricted quantifiers and unique existence into ordinary binders, connectives, and
+equality.  The same fallback handles propositions and declared predicate calls.  Selections project
+query bindings.
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
@@ -318,15 +320,15 @@ and targets.  The module loader reads citations without invoking the command.
 
 Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
 The check rejects initialization cycles and includes deferred and type-only imports in cycle checks
-within `language`, `logic.proofs`, `discovery`, and `verification`.  It rejects reciprocal imports
-between a native language module and any other module.  It also follows function-local and type-only
-imports when tracing paths from reasoning engines to the CLI, REPL, and editor.  Inference reads
-session data through a protocol so it can run without importing the REPL.  The standalone kernel may
-import only standard-library modules.  The checker reads import statements and literal
-`importlib.import_module` and `__import__` calls without executing them.  Computed module names are
-allowed for client command dispatch but rejected in the kernel, where the checker must be able to
-verify each dependency.  The certificate integration tests also run a copy of the kernel with
-`python -IS`.
+within `language`, `logic.proofs`, `discovery`, `reasoning`, and `verification`.  It rejects
+reciprocal imports between a native language module and any other module.  It also follows
+function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL, and
+editor.  Inference reads session data through a protocol so it can run without importing the REPL.
+The standalone kernel may import only standard-library modules.  The checker reads import statements
+and literal `importlib.import_module` and `__import__` calls without executing them.  Computed
+module names are allowed for client command dispatch but rejected in the kernel, where the checker
+must be able to verify each dependency.  The certificate integration tests also run a copy of the
+kernel with `python -IS`.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.

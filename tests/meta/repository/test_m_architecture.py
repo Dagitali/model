@@ -36,8 +36,6 @@ CLIENTS = {
 }
 ENGINES = {
     'reasoning',
-    'routing',
-    'evidence',
     'logic',
     'math',
     'execution',
@@ -50,6 +48,7 @@ SERVICES = (
     'interop',
     'language',
     'ontology',
+    'reasoning',
     'storage',
     'verification',
 )
@@ -171,6 +170,11 @@ DOMAINS = {
         'labels': 'dictionary_terms',
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
+    },
+    'reasoning': {
+        'evidence': 'Result',
+        'execution': 'execute',
+        'routing': 'Request',
     },
     'science': {
         'astronomy': 'BODIES',
@@ -309,9 +313,9 @@ def check_boundaries(root: Path) -> None:
         for name in sorted(modules)
         if name.removeprefix(root.name + '.').partition('.')[0] in lower_layers
     )
-    orchestration = {f'{root.name}.{name}' for name in ('routing', 'reasoning')}
+    services = f'{root.name}.reasoning'
     for route in dependency_paths(graph, parsers_and_engines):
-        if route[-1] in orchestration:
+        if route[-1] == services or route[-1].startswith(services + '.'):
             raise AssertionError(
                 'Parser or engine imports orchestration: ' + ' -> '.join(route),
             )
@@ -336,6 +340,8 @@ def check_boundaries(root: Path) -> None:
             'science.si',
             {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
         ),
+        ('reasoning.routing', {'reasoning.execution', 'reasoning.evidence'}),
+        ('reasoning.evidence', {'reasoning.execution', 'reasoning.routing'}),
         ('verification.certificates', {'verification.serialization'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
@@ -574,6 +580,7 @@ def check_boundaries(root: Path) -> None:
         proofs,
         f'{root.name}.discovery',
         f'{root.name}.language',
+        services,
         f'{root.name}.verification',
     ):
         members = {
@@ -880,6 +887,7 @@ class TestArchitecture:
                 'analogy.verification',
                 'discovery.verification',
                 'distribution.storage',
+                'reasoning.execution',
                 'logic.proofs',
                 'language.source',
                 'language.loading',
@@ -894,7 +902,7 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified in ('discovery', 'editor', 'language'):
+            if qualified in ('discovery', 'editor', 'language', 'reasoning'):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
@@ -919,12 +927,20 @@ class TestArchitecture:
         [
             (
                 {
+                    'reasoning/evidence': 'def render():\n    from .execution import execute',
+                    'reasoning/execution': '',
+                },
+                'Reversed service dependency: modellang_core.reasoning.evidence -> '
+                'modellang_core.reasoning.execution',
+            ),
+            (
+                {
                     'math/causal': 'from ..helper import compute',
-                    'helper': 'def compute():\n    from .routing import Request',
-                    'routing': '',
+                    'helper': 'def compute():\n    from .reasoning.routing import Request',
+                    'reasoning/routing': '',
                 },
                 'Parser or engine imports orchestration: modellang_core.math.causal -> '
-                'modellang_core.helper -> modellang_core.routing',
+                'modellang_core.helper -> modellang_core.reasoning.routing',
             ),
             (
                 {
@@ -1256,11 +1272,11 @@ class TestArchitecture:
             (
                 {
                     'math/probability': 'from ..helper import calls',
-                    'helper': 'def calls():\n    from .routing import Request',
-                    'routing': '',
+                    'helper': 'def calls():\n    from .reasoning.routing import Request',
+                    'reasoning/routing': '',
                 },
                 'Parser or engine imports orchestration: modellang_core.math.probability -> '
-                'modellang_core.helper -> modellang_core.routing',
+                'modellang_core.helper -> modellang_core.reasoning.routing',
             ),
             (
                 {
@@ -1398,6 +1414,7 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'evidence-execution',
             'causal-routing',
             'discovery-certificate',
             'si-physics',

@@ -150,7 +150,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Fuzzy logic]: docs/logic/fuzzy.md
 [Modal logic]: docs/logic/modal.md
 [Proof certificates]: docs/logic/proofs.md
-[Unified reasoning]: docs/logic/reasoning.md
 [Search]: docs/logic/search.md
 [Category theory]: docs/math/category.md
 [Causal inference]: docs/math/causal.md
@@ -158,6 +157,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Information theory]: docs/math/information.md
 [Probability]: docs/math/probability.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
+[Unified reasoning]: docs/reasoning/README.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Initial release]: docs/releases/v0.0.0.md

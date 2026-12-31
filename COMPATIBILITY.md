@@ -125,7 +125,7 @@ module, declare classes, instances, signatures, and imports explicitly.  See [ty
 [move inventory]: docs/architecture/domain-subpackages.md#move-inventory
 [typed modules]: docs/language/modules.md
 [proof formats]: docs/logic/proofs.md#trust-boundary
-[reasoning contract]: docs/logic/reasoning.md
+[reasoning contract]: docs/reasoning/README.md
 [release archive]: docs/releases/README.md
 [v0.2.0 migration table]: docs/releases/v0.2.0.md#breaking-changes
 [database migration guide]: docs/storage/README.md

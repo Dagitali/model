@@ -166,11 +166,11 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Knowledge and belief]: docs/logic/agents.md
 [Modal English]: docs/logic/modal.md#controlled-english
 [Proofs]: docs/logic/proofs.md
-[Unified reasoning]: docs/logic/reasoning.md
 [Spatial rules]: docs/logic/temporal.md#spatial-rules
 [Probability]: docs/math/probability.md#which-worlds-count
 [controlled language]: docs/natural-language/README.md
 [Standard dictionary lookup]: docs/natural-language/README.md#search-the-standard-library
+[Unified reasoning]: docs/reasoning/README.md
 [release archive]: docs/releases/README.md
 [science examples]: docs/science/README.md
 [SI]: docs/science/si.md
