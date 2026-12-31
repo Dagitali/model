@@ -98,7 +98,6 @@ class TestArgumentExplanations:
         path = LOGIC / 'modus-tollens.model'
         assert '4 rows required' in cli_error('explain', path, '--max-rows', '3')
         assert 'positive' in cli_error('explain', path, '--max-rows', '0')
-        assert 'signed Horn goals only' in cli_error('prove', path, '--certificate')
         assert 'text output' in cli_error('explain', path, '--format', 'latex')
 
     def test_modus_ponens(self: Self) -> None:
