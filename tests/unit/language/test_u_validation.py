@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core import verification_cli
+from modellang_core.cli import verification
 from modellang_core.language.syntax import Facts, parse
 from modellang_core.language.validation import checked, validate_theory
 
@@ -22,7 +22,7 @@ class TestValidation:
     def test_checked_source(self: Self) -> None:
         """Preserve source text for manifest hashing through both imports."""
         source = 'ontology: Demo\nversion: 1\n# Keep this comment.\n'
-        assert verification_cli.checked is checked
+        assert verification.checked is checked
         _, facts, _, _ = checked(source, None)
         assert isinstance(facts, Facts)
         assert facts.original == source

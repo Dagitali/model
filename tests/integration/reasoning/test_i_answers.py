@@ -107,6 +107,7 @@ from modellang_core import v1
 path = 'examples/negation.model'
 assert v1.ask('Tile is_a Square', file=path)['status'] == 'PROVED'
 assert v1.select('?x where ?x is_a Square', file=path)['rows'] == [['Tile']]
+assert 'modellang_core.cli' not in sys.modules
 assert 'modellang_core.interactive.repl' not in sys.modules
 assert 'modellang_core.interactive.repl_help' not in sys.modules
 from modellang_core import Repl

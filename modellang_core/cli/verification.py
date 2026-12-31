@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.verification_cli` module.
+:mod:`modellang_core.cli.verification` module.
 
 Dispatch proof, verification, explanation, and export commands.
 """
@@ -10,14 +10,14 @@ import json
 from argparse import Namespace
 from pathlib import Path
 
-from .kernel import replay, require
-from .language.records import Facts
-from .language.serialization import dump_ir
-from .language.source import source_level
-from .language.validation import checked, checked_file
-from .provenance import manifest
-from .verification.certificates import certificate
-from .verification.serialization import output
+from ..kernel import replay, require
+from ..language.records import Facts
+from ..language.serialization import dump_ir
+from ..language.source import source_level
+from ..language.validation import checked, checked_file
+from ..provenance import manifest
+from ..verification.certificates import certificate
+from ..verification.serialization import output
 
 # SECTION: FUNCTIONS
 
@@ -83,7 +83,7 @@ def dispatch(
             or 'natural_functions' in program[1].module.graph_blocks
         )
     ):
-        from .interop.lean import export_lean
+        from ..interop.lean import export_lean
 
         print(export_lean(src, path), end='')
         return
@@ -93,8 +93,8 @@ def dispatch(
         and isinstance(facts, Facts)
         and getattr(facts, 'schema', {}).get('formulas')
     ):
-        from .logic.arguments import explain_arguments
-        from .logic.truth_tables import DEFAULT_MAX_ROWS
+        from ..logic.arguments import explain_arguments
+        from ..logic.truth_tables import DEFAULT_MAX_ROWS
 
         require(args.fmt != 'latex', 'propositional explanations require text output')
         require(
@@ -117,7 +117,7 @@ def dispatch(
         output(path, '.modelproof', doc)
         print('PROVED', len(doc['payload']['claims']), 'claim(s)')
     else:
-        from .presentation import explain, lean
+        from ..presentation import explain, lean
 
         print(
             lean(doc['payload'])

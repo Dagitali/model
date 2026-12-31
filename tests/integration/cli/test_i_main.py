@@ -21,16 +21,21 @@ class TestDispatch:
         script = """
 import sys
 from modellang_core.cli import main
-from modellang_core.cli.main import command_module
+from modellang_core.cli.registry import command_module
 
 adapters = {
     'analogy': 'analogy',
+    'causal': 'causal',
     'db': 'database',
+    'discover': 'discovery',
+    'infer': 'reasoning',
+    'si': 'si',
     'document': 'documents',
     'search': 'search',
     'self-test': 'selftest',
 }
 assert main(['--help']) == 0
+assert 'modellang_core.cli.verification' not in sys.modules
 for action, module in adapters.items():
     name = 'modellang_core.cli.' + module
     assert name not in sys.modules, name

@@ -16,7 +16,7 @@ from types import ModuleType
 
 import modellang_core
 from modellang_core import v1
-from modellang_core.cli.main import COMMAND_MODULES
+from modellang_core.cli.registry import COMMAND_MODULES
 from tests.meta.repository import ROOT
 from tests.meta.repository.test_m_architecture import (
     Graph,

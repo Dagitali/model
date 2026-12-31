@@ -23,8 +23,6 @@ from . import ROOT
 CLIENTS = {
     'cli',
     '__main__',
-    'discovery_cli',
-    'verification_cli',
     'editor',
     'interactive',
     'v1',
@@ -58,11 +56,19 @@ DOMAINS = {
     },
     'cli': {
         'analogy': 'command',
+        'arguments': 'parse_file_arguments',
+        'causal': 'command',
         'database': 'command',
+        'discovery': 'command',
         'documents': 'command',
+        'help': 'show_help',
         'main': 'main',
+        'reasoning': 'command',
+        'registry': 'command_module',
         'search': 'command',
         'selftest': 'command',
+        'si': 'command',
+        'verification': 'dispatch',
     },
     'discovery': {
         'analysis': 'analyze',
@@ -159,6 +165,7 @@ DOMAINS = {
         'validation': 'setup',
     },
     'natural_language': {
+        'basic': 'encode',
         'concepts': 'encode',
         'conversation': 'translate',
         'lexicon': 'Lexicon',
@@ -871,7 +878,9 @@ class TestArchitecture:
         former = {
             'cli.analogy': [Path('analogy_cli')],
             'cli.database': [Path('dbcli')],
+            'cli.discovery': [Path('discovery_cli')],
             'cli.documents': [Path('document_cli')],
+            'cli.verification': [Path('verification_cli')],
             'cli.search': [Path('search_cli')],
             'cli.selftest': [Path('selftest')],
             'distribution.storage': [Path('package_storage')],
@@ -924,8 +933,9 @@ class TestArchitecture:
             if layer == 'integration' and (
                 (package and qualified != 'math.expressions')
                 # Adapter loading shares the CLI dispatch integration suite.
-                or qualified
-                in {'cli.analogy', 'cli.database', 'cli.search', 'cli.selftest'}
+                or (
+                    domain == 'cli' and module not in {'main', 'documents', 'discovery'}
+                )
                 or qualified == 'math.algebra'
                 or domain in ('math.expressions', 'language')
             ):

@@ -293,7 +293,7 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from ..cli.main import command_module
+        from ..cli.registry import command_module
         from ..execution import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
@@ -350,7 +350,7 @@ class Repl:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return None
         if op == ':infer':
-            from ..reasoning.execution import command as infer_command
+            from ..cli.reasoning import command as infer_command
 
             infer_command(arg.split(), self)
             return None

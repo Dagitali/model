@@ -16,7 +16,8 @@ from typing import Self
 import pytest
 
 from modellang_core.cli import main
-from modellang_core.cli.main import ACTIONS, SUBCOMMANDS
+from modellang_core.cli.help import ACTIONS
+from modellang_core.cli.registry import SUBCOMMANDS
 from modellang_core.distribution.packages import COMMANDS
 from modellang_core.editor.server import Server
 from modellang_core.language.syntax import dump_ir, parse, serialize
