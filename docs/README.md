@@ -69,7 +69,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `editor` | [Editor] |
 | `interactive` | [REPL], [Proof construction], [Explorer] |
 | `interop` | [Interoperability], [Lean interchange] |
-| `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [reasoning], [search], [Time and context] |
+| `logic` | [Logic], [Advanced logic prototypes], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs], [reasoning], [search], [Time and context] |
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability], [Causal inference] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
@@ -196,6 +196,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Period-terminated statements]: language/legacy.md
 [modules]: language/modules.md
 [Logic]: logic/README.md
+[Advanced logic prototypes]: logic/advanced.md
 [Knowledge and belief]: logic/agents.md
 [Fuzzy logic]: logic/fuzzy.md
 [Modal logic]: logic/modal.md

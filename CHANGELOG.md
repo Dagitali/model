@@ -48,6 +48,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Document and test isolated description, temporal, deontic, and defeasible reasoning prototypes
+  with executable counterexamples in `docs/logic/advanced.md`.
 - Define classical, modal, probabilistic, and fuzzy reasoning profiles.  Diagnose mixed claims and
   reject nested numeric calls that could be mistaken for Boolean membership.
 - Extend standalone proof replay to selected natural deduction, resolution, equality, and finite set
