@@ -143,14 +143,17 @@ and Markdown style.  MODEL's tests check the file headers and contents labels.
 | Release indexes | The README, changelog, roadmap, and release archive against the project version and all matching `docs/releases/v*.md` notes, including untracked notes |
 | Python package exports | The Package Exports table in `docs/api/README.md` against `modellang_core.__all__` |
 
+When moving a root document into a guide directory, remove its old path from `ROOT_DOCUMENTS`,
+update its reference in `docs/README.md`, and add the new path to `GUIDES`.  Keep a reference to
+each remaining root document in the index.
+
 List cross-package topics in the first table under Domain and Subsystem Guides.  Each topic label
 maps to its lowercase directory, such as API to `docs/api/`.  In the second table, give each direct
-Python subpackage one row and put its name in backticks.  Replace
-underscores with hyphens in directory names.  For example, `natural_language` maps to
-`docs/natural-language/`.  Link each guide once in its row and use its full repository-relative path
-in `GUIDES`.  When moving a guide, stage the move, inbound links, index, and archive path together.
-Run `make docs` to check the inventory and `make check-release` to verify the files in the built
-source archive.
+Python subpackage one row and put its name in backticks.  Replace underscores with hyphens in
+directory names.  For example, `natural_language` maps to `docs/natural-language/`.  Link each guide
+once in its row and use its full repository-relative path in `GUIDES`.  Stage the move, inbound
+links, index, and archive inventory together.  Run `make docs` to check the inventory and
+`make check-release` to verify the files in the built source archive.
 
 Use a `model` fence for a complete ontology and `text` for a fragment.  Each complete example is
 checked with `v1.check` and executed with `model run` in its own temporary directory.  The analogy
