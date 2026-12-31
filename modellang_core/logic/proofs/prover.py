@@ -20,7 +20,7 @@ from .solver import core_labels, countermodel, instantiate, open_universal
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
 
-    from ...language.syntax import Facts
+    from ...language.records import Facts
     from .strategies import Plan
 
 # SECTION: CLASSES

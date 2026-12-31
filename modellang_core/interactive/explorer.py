@@ -17,7 +17,7 @@ from typing import Any, Self
 
 from ..analogy.theory import formula, local
 from ..language.loading import read_buffer
-from ..language.syntax import tree
+from ..language.source import tree
 from ..language.validation import checked
 from ..logic.horn import Atom, Program, close
 from ..logic.proofs.search import run_search

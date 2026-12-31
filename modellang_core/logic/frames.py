@@ -17,8 +17,7 @@ from ..parsing import MODAL_ALIASES, MODAL_PREFIX
 from .temporal import day
 
 if TYPE_CHECKING:
-    from ..language.resolution import Module
-    from ..language.syntax import Facts
+    from ..language.records import Facts, Module
 
 # SECTION: CONSTANTS
 

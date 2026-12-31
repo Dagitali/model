@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from ..diagnostics import SourceError
-from ..language.syntax import Facts, atom
+from ..language.records import Facts
+from ..language.source import atom
 from ..lexical import ID
 from ..logic.horn import Atom, Rule
 
 if TYPE_CHECKING:
-    from ..language.declarations import Signature
-    from ..language.resolution import Module
+    from ..language.records import Module, Signature
 
 # SECTION: FUNCTIONS
 

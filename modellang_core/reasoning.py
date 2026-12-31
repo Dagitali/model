@@ -22,7 +22,7 @@ from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
-from .language.syntax import Facts
+from .language.records import Facts
 from .language.validation import checked, prepare
 from .lexical import ID as ID
 from .logic import fuzzy, modal

@@ -29,6 +29,12 @@ class TestSourceSyntax:
         with pytest.raises(ValueError, match='line 4: use two spaces'):
             source.tree('classes:\n# comment\n\n   - Tile\n')
 
+    def test_legacy_header(self: Self) -> None:
+        """Use the first statement after comments and blank lines."""
+        assert source.is_legacy('# comment\r\n\r\n  ontology T. # header')
+        assert not source.is_legacy('# ontology T.\nontology: T\n')
+        assert not source.is_legacy('  # empty\n')
+
     def test_nested_diagnostic(self: Self) -> None:
         """Keep the child's location when validating a whole declaration."""
         (section,) = source.tree('items:\n  - First\n').children

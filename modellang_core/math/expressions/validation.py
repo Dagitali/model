@@ -21,7 +21,7 @@ from .parser import BUILTINS, NEW, OPS, SECTIONS, TYPES, Expression, natural_ter
 from .structures import NaturalFunction, Table, as_set, finite, show, table
 
 if TYPE_CHECKING:
-    from ...language.resolution import Module
+    from ...language.records import Module
 
 # SECTION: FUNCTIONS
 

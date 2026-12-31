@@ -17,7 +17,7 @@ from ..ontology.vocabulary import clean, key, validate_dictionary
 from ..rendering import complement
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
+    from ..language.records import Module
 
 # SECTION: TYPE ALIASES
 

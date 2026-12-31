@@ -56,7 +56,8 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
-| Link declarations | [loading.py] resolves imports. [declarations.py] binds symbols and invokes domain handlers. [resolution.py] registers induction and probability declarations. |
+| Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
+| Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
 | Discover conjectures | [discovery_cli.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] checks both `SELECT` and `DISCOVER` with [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
@@ -95,13 +96,13 @@ math and logic together, run
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
-| [`modellang_core.language`][language package] | [declarations.py], [loading.py], [module_syntax.py], [resolution.py], [source.py], [syntax.py], [validation.py] |
+| [`modellang_core.language`][language package] | [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
-| [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [standard_library.py], [vocabulary.py] |
+| [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [labels.py], [standard_library.py], [vocabulary.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
@@ -218,10 +219,17 @@ built archives and test installed clients separately.
 [toon.py]: ../modellang_core/interop/toon.py
 [Proof kernel]: ../modellang_core/kernel.py
 [language package]: ../modellang_core/language/__init__.py
+[constraints.py]: ../modellang_core/language/constraints.py
 [declarations.py]: ../modellang_core/language/declarations.py
+[domains.py]: ../modellang_core/language/domains.py
 [loading.py]: ../modellang_core/language/loading.py
 [module_syntax.py]: ../modellang_core/language/module_syntax.py
+[native.py]: ../modellang_core/language/native.py
+[records.py]: ../modellang_core/language/records.py
 [resolution.py]: ../modellang_core/language/resolution.py
+[results.py]: ../modellang_core/language/results.py
+[serialization.py]: ../modellang_core/language/serialization.py
+[signatures.py]: ../modellang_core/language/signatures.py
 [source.py]: ../modellang_core/language/source.py
 [syntax.py]: ../modellang_core/language/syntax.py
 [validation.py]: ../modellang_core/language/validation.py
@@ -273,6 +281,7 @@ built archives and test installed clients separately.
 [ontology package]: ../modellang_core/ontology/__init__.py
 [concepts.py]: ../modellang_core/ontology/concepts.py
 [identity.py]: ../modellang_core/ontology/identity.py
+[labels.py]: ../modellang_core/ontology/labels.py
 [standard_library.py]: ../modellang_core/ontology/standard_library.py
 [vocabulary.py]: ../modellang_core/ontology/vocabulary.py
 [parsing.py]: ../modellang_core/parsing.py

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
-from ..language.resolution import validate
+from ..language.constraints import validate
 from ..language.syntax import Facts, dump_ir, parse
 from ..logic.horn import Atom as Atom
 from ..logic.inference import _extend

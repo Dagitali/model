@@ -45,8 +45,7 @@ from .storage import write as write
 from .trust import verify_publishers
 
 if TYPE_CHECKING:
-    from ..language.declarations import Module
-    from ..language.syntax import Facts
+    from ..language.records import Facts, Module
 
 # SECTION: CONSTANTS
 
@@ -661,7 +660,8 @@ def docs(
     ValueError
         If the project lacks ontology declarations.
     """
-    from ..language.syntax import Facts, compact
+    from ..language.records import Facts
+    from ..language.serialization import compact
 
     _, facts, rules, goals = project.check()
     if not isinstance(facts, Facts):

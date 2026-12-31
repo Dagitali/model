@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from ..commands import run_report
-from ..language.syntax import Facts
+from ..language.records import Facts
 from ..language.validation import checked, checked_file
 from .formulas import Parser
 
