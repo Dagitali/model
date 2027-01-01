@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.7.1\] - 2027-01-01](#071---2027-01-01)
 - [\[0.7.0\] - 2026-12-31](#070---2026-12-31)
 - [\[0.6.2\] - 2026-12-31](#062---2026-12-31)
 - [\[0.6.1\] - 2026-12-31](#061---2026-12-31)
@@ -52,17 +53,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Check execution dependencies and mirrored tests, and verify the public runner, SDK replies, and
-  exact information measures in both Python installations.
-- Separate probability and information calculations by sharing exact distributions, event masses,
-  and Shannon measures.  Modal frames now read calendar dates without loading temporal reasoning.
-- Group source diagnostics and provenance under `language`.  Certificate manifests and database
-  snapshots share the same traversal of linked sources.
-- Group atom wording, analogy reports, proof explanations, and search output under `presentation`
-  and move Horn proof export to `interop.lean_proofs`.
+## [0.7.1] - 2027-01-01
 
-- Separate temporary questions, query projection, program execution, and terminal reporting while
-  preserving the public `modellang_core.run` entry point.
+[MODEL v0.7.1] — Separated program execution from evidence formatting and shared exact calculations
+between probability and information theory.
 
 ## [0.7.0] - 2026-12-31
 
@@ -476,4 +470,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.6.1]: docs/releases/v0.6.1.md
 [MODEL v0.6.2]: docs/releases/v0.6.2.md
 [MODEL v0.7.0]: docs/releases/v0.7.0.md
+[MODEL v0.7.1]: docs/releases/v0.7.1.md
 [tests overview]: tests/README.md

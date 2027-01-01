@@ -34,6 +34,8 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.7 Series
 
+- [MODEL v0.7.1] — 2027-01-01.  Separated program execution from evidence formatting and shared
+  exact calculations between probability and information theory.  See [changes for v0.7.1].
 - [MODEL v0.7.0] — 2026-12-31.  Extended RDF vocabulary mappings and added typed imports for CSV,
   JSON, SQL, and SPARQL results with row and column citations.  See [changes for v0.7.0].
 
@@ -206,6 +208,7 @@ headings and order below.
 [changes for v0.6.1]: ../../CHANGELOG.md#061---2026-12-31
 [changes for v0.6.2]: ../../CHANGELOG.md#062---2026-12-31
 [changes for v0.7.0]: ../../CHANGELOG.md#070---2026-12-31
+[changes for v0.7.1]: ../../CHANGELOG.md#071---2027-01-01
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -240,3 +243,4 @@ headings and order below.
 [MODEL v0.6.1]: v0.6.1.md
 [MODEL v0.6.2]: v0.6.2.md
 [MODEL v0.7.0]: v0.7.0.md
+[MODEL v0.7.1]: v0.7.1.md
