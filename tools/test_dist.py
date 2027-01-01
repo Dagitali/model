@@ -260,7 +260,7 @@ def verify_sdk(
     Raises
     ------
     ValueError
-        If installed responses or diagnostics differ from the checkout.
+        If either SDK process fails or their replies or diagnostics differ.
     """
     cases = json.loads((root / 'spec/sdk-v1-cases.json').read_bytes())
     requests = ''.join(
@@ -269,24 +269,32 @@ def verify_sdk(
         for i, c in enumerate(cases, 1)
     )
     # Only the reference process may import the checkout.
-    reference = subprocess.run(
-        [sys.executable, '-m', 'modellang_core', 'sdk'],
-        cwd=root,
-        env={**environment, 'PYTHONPATH': str(Path.cwd())},
-        capture_output=True,
-        encoding='utf-8',
-        input=requests,
-        check=True,
-    )
-    installed = subprocess.run(
-        [cli, 'sdk'],
-        cwd=root,
-        env=environment,
-        capture_output=True,
-        encoding='utf-8',
-        input=requests,
-        check=True,
-    )
+    results = []
+    for origin, command, env in (
+        (
+            'checkout',
+            [sys.executable, '-m', 'modellang_core', 'sdk'],
+            {**environment, 'PYTHONPATH': str(Path.cwd())},
+        ),
+        ('installed', [str(cli), 'sdk'], environment),
+    ):
+        result = subprocess.run(
+            command,
+            cwd=root,
+            env=env,
+            capture_output=True,
+            encoding='utf-8',
+            input=requests,
+            check=False,
+        )
+        if result.returncode:
+            detail = result.stderr.strip() or 'no stderr'
+            raise ValueError(
+                f'{package.name}: {origin} SDK exited with status '
+                f'{result.returncode}: {detail}',
+            )
+        results.append(result)
+    reference, installed = results
     if installed.stderr != reference.stderr:
         raise ValueError(f'{package.name}: SDK stderr differs from checkout')
     expected = reference.stdout.splitlines()

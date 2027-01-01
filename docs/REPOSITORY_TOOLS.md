@@ -203,10 +203,11 @@ Use a fresh output directory for release testing.  The default is `dist/`.  To k
 artifacts, run `make check-release PYTHON_DIST_DIR="release output"` with an unused directory.  The
 Python, Node, and VSIX builds and their checks all use that directory.
 
-For the default directory, run `python tools/test_dist.py dist` after `make build` to install the
-wheel and source archive in separate disposable environments.  Add `--check-types` to include the
-same client type checks as `make test-e2e`.  The [development guide] covers the Node client, VSIX,
-and desktop tests.  The [guardrails guide] describes enforcement and how to update the tools.
+After `make setup` and `make build`, run `uv run --no-sync python tools/test_dist.py dist` to
+compare the project SDK with separate wheel and source installations.  The project interpreter
+provides the reference SDK’s runtime dependencies.  Add `--check-types` to include the same client
+type checks as `make test-e2e`.  The [development guide] covers the Node client, VSIX, and desktop
+tests.  The [guardrails guide] describes enforcement and how to update the tools.
 
 ## Adoption and Evidence
 

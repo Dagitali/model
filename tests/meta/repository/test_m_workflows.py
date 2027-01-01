@@ -128,7 +128,66 @@ class TestWorkflow(SubtestSuite):
             ['ubuntu-latest', 'macos-latest', 'windows-latest'],
         )
         assert Counter(matrix['python-version']) == Counter(['3.13', '3.14'])
-        assert 'python tools/test_dist.py dist' in [s.get('run') for s in job['steps']]
+
+    @pytest.mark.parametrize(
+        ('name', 'job', 'command'),
+        [
+            (
+                'cd',
+                'build',
+                '"$GITHUB_WORKSPACE/.venv/bin/python" tools/test_dist.py dist',
+            ),
+            (
+                'ci',
+                'artifacts',
+                '.venv/bin/python tools/test_dist.py dist --check-types',
+            ),
+            (
+                'ci',
+                'test',
+                'uv run --no-sync python tools/test_dist.py "$RUNNER_TEMP/dist"',
+            ),
+            (
+                'deployment-test',
+                'install-test',
+                'uv run --no-sync python tools/test_dist.py dist',
+            ),
+        ],
+    )
+    def test_distribution_interpreter(
+        self: Self,
+        name: str,
+        job: str,
+        command: str,
+    ) -> None:
+        """
+        Require project dependencies before comparing SDK installations.
+
+        Parameters
+        ----------
+        name : str
+            Workflow file stem.
+        job : str
+            Job that invokes the harness.
+        command : str
+            Invocation for this platform and working directory.
+        """
+        steps = workflow(name)['jobs'][job]['steps']
+        (setup,) = (
+            index
+            for index, step in enumerate(steps)
+            if step.get('uses') == './.github/actions/setup-python-project'
+        )
+        assert steps[setup]['with'].get('install', 'true') == 'true'
+        runs = [
+            (index, line.strip())
+            for index, step in enumerate(steps)
+            for line in step.get('run', '').splitlines()
+            if 'tools/test_dist.py' in line
+        ]
+        (invocation,) = runs
+        assert invocation[0] > setup
+        assert invocation[1] == command
 
     def test_documentation_checks(self: Self) -> None:
         """Check docs on every PR target, including code-only changes."""

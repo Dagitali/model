@@ -210,7 +210,8 @@ jobs:
           test -f "dist/modellang_core-$VERSION-py3-none-any.whl"
           test -f "dist/modellang_core-$VERSION.tar.gz"
           uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
-          python tools/test_dist.py dist
+          # Development builds run in a source copy without its own .venv.
+          "$GITHUB_WORKSPACE/.venv/bin/python" tools/test_dist.py dist
           git -C "$GITHUB_WORKSPACE" diff --exit-code HEAD
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
