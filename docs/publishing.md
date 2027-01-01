@@ -235,7 +235,13 @@ digests, and Python setup before retrying.  A failed check does not undo an uplo
 
 After [development setup], run `make check-release` from a clean checkout with an empty `dist/`
 directory.  The [distribution harness] installs each local package in a fresh environment outside
-the checkout.  It checks dependencies, exercises the typed client, and runs the CLI self-test.
+the checkout.  It checks dependencies, exercises the typed client, compares SDK replies, and
+runs the CLI self-test.
+
+If the harness reports `checkout SDK exited`, inspect the reference interpreter and the captured
+error first.  A missing dependency there can stop the comparison before the installed SDK runs.  For
+`installed SDK exited`, check the named wheel or source archive and its installed dependencies.
+After correcting the environment, follow the [artifact contracts] to rerun the comparison.
 
 Both archives must embed the [package description] as Markdown.  Use absolute GitHub links to files
 on `main` there so PyPI and TestPyPI can resolve them.  Keep checkout-relative links in the
@@ -288,6 +294,7 @@ version and artifacts from the successful build.
 [PyPI publishing]: https://pypi.org/manage/account/publishing/
 [TestPyPI]: https://test.pypi.org/
 [TestPyPI publishing]: https://test.pypi.org/manage/account/publishing/
+[artifact contracts]: release-contracts.md#artifact-contracts
 [release notes]: releases/README.md
 [release checklist]: releases/README.md#release-checklist
 [delivery runbook]: runbooks/README.md

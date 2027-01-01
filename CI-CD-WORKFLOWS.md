@@ -194,8 +194,13 @@ make workflows
 make test-meta
 uv build --out-dir build/check
 uvx twine@6.2.0 check --strict build/check/*.whl build/check/*.tar.gz
-uv run python tools/test_dist.py build/check
+uv run --no-sync python tools/test_dist.py build/check
 ```
+
+Run the harness from the project root.  The path argument selects the archives.  The working
+directory selects the reference source.  After `make setup`, `--no-sync` keeps the quality tools
+available for subsequent checks.  Add `--check-types` to reproduce the Linux artifact job’s
+installed-client type checks.
 
 The tests create temporary Git repositories and virtual environments.  They never tag the working
 repository or contact an upload endpoint.  To reproduce a failure, inspect the failing job and its
