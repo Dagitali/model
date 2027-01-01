@@ -108,6 +108,37 @@ class TestWorkflow(SubtestSuite):
         for name in ('select-release', 'build'):
             assert jobs[name]['permissions'] == {'contents': 'read'}
 
+    def test_dependency_audits(self: Self) -> None:
+        """Fail source checks if an audit fails on a PR or merge group."""
+        jobs = workflow('pr')['jobs']
+        audits = jobs['dependencies']
+        assert audits['uses'] == './.github/workflows/security.yml'
+        assert audits['if'] == "github.event_name != 'push'"
+        checks = jobs['check']
+        assert checks['needs'] == 'dependencies'
+        assert '!cancelled()' in checks['if']
+        gate = checks['steps'][0]
+        assert gate['if'] == (
+            "github.event_name != 'push' && needs.dependencies.result != 'success'"
+        )
+        assert gate['run'] == 'exit 1'
+
+        policy = workflow('security')
+        assert {'workflow_call', 'schedule', 'workflow_dispatch'} <= policy['on'].keys()
+        for name, command in (
+            ('audit', 'pip-audit@'),
+            ('quality-audit', 'pip-audit@'),
+            ('editor-audit', 'npm audit --package-lock-only --include=dev'),
+        ):
+            job = policy['jobs'][name]
+            assert job['permissions'] == {'contents': 'read'}
+            assert 'continue-on-error' not in job
+            steps = job['steps']
+            (audit,) = (s for s in steps if command in s.get('run', ''))
+            assert 'if' not in audit and 'continue-on-error' not in audit
+            assert 'always()' in steps[-1]['if']
+            assert steps[-1]['uses'].startswith('actions/upload-artifact@')
+
     def test_disposable_installation(self: Self) -> None:
         """
         Keep manual installation coverage aligned with the CI platform matrix.
@@ -268,7 +299,7 @@ class TestWorkflow(SubtestSuite):
                 assert 'sha256sum "${files[@]}" | cmp - SHA256SUMS' in command
                 assert 'test "${#entries[@]}" -eq "$((${#files[@]} + 1))"' in command
                 assert (
-                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)'
                     in command
                 )
                 assert 'modellang_core-$VERSION-py3-none-any.whl' in command
@@ -328,6 +359,7 @@ class TestWorkflow(SubtestSuite):
                 'dist/*.whl',
                 'dist/*.vsix',
                 'dist/*.tgz',
+                'dist/editor-sbom.json',
                 'dist/python-sbom.json',
                 'dist/SHA256SUMS',
             ]
@@ -341,6 +373,10 @@ class TestWorkflow(SubtestSuite):
         assert check < inventory
         assert runtime in commands[inventory:]
         assert '--validate --output-file dist/python-sbom.json' in commands[inventory:]
+        comparison = commands.index('diff -u "$RUNNER_TEMP/sbom.txt" -')
+        audit = commands.index('pip-audit@')
+        assert inventory < comparison < audit < commands.index('sha256sum ./*.whl')
+        assert '--requirement "$RUNNER_TEMP/sbom.txt"' in commands[audit:]
         assert (
             'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS'
             in commands[inventory:]
@@ -408,14 +444,22 @@ class TestWorkflow(SubtestSuite):
         assert steps.index(build) < steps.index(smoke)
         assert steps.index(smoke) < steps.index(bundle)
         assert 'npm install --offline --ignore-scripts' in smoke['run']
+        editor = next(
+            s for s in steps if 'bash tools/client/sbom.sh' in s.get('run', '')
+        )
+        assert editor['if'] == smoke['if']
+        assert steps.index(build) < steps.index(editor) < steps.index(bundle)
+        assert 'npm audit --package-lock-only' in editor['run']
+        assert 'git diff --exit-code HEAD' in editor['run']
         assert 'clients=()' in bundle['run']
         assert (
-            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)'
             in bundle['run']
         )
         publish = jobs['release']['steps'][-1]['run'].split('gh release create', 1)[1]
         assert (
-            './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS' in publish
+            './*.whl ./*.tar.gz ./*.vsix ./*.tgz editor-sbom.json python-sbom.json SHA256SUMS'
+            in publish
         )
 
     @pytest.mark.parametrize(

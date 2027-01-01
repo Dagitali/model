@@ -10,7 +10,8 @@
 # Responsibilities
 # - Validate an existing annotated version tag on the default branch history.
 # - Build once and verify the distributions, checksums, and Python SBOM.
-# - Include the VSIX and Node.js SDK only in stable GitHub releases.
+# - Audit the installed runtime and check the editor inventory against the VSIX.
+# - Include the VSIX, editor SBOM, and Node.js SDK only in stable releases.
 # - Publish development builds to TestPyPI and tagged releases to GitHub
 #   before production PyPI.
 # - Check both published digests and smoke-test the wheel from the selected index.
@@ -65,6 +66,7 @@ permissions: {}
 
 env:
   ARTIFACT_RETENTION_DAYS: '14'
+  PIP_AUDIT_VERSION: '2.10.1'
   CYCLONEDX_BOM_VERSION: '7.2.2'
   DEFAULT_PYTHON_VERSION: '3.13'
 
@@ -250,6 +252,28 @@ jobs:
             ((.components | type) == "array")
           ' dist/python-sbom.json > /dev/null
 
+      - name: Audit the installed release dependencies from the Python SBOM
+        working-directory: ${{ steps.development.outputs.source || github.workspace }}
+        run: |
+          set -euo pipefail
+          jq -er '.components[] | select(.name != "modellang-core") |
+            "\(.name)==\(.version)"' dist/python-sbom.json | sort > "$RUNNER_TEMP/sbom.txt"
+          uv pip list --python "$RUNNER_TEMP/runtime/bin/python" --format json |
+            jq -er '.[] | select(.name != "modellang-core") | "\(.name)==\(.version)"' |
+            sort | diff -u "$RUNNER_TEMP/sbom.txt" -
+          uvx "pip-audit@$PIP_AUDIT_VERSION" --strict --disable-pip --no-deps \
+            --requirement "$RUNNER_TEMP/sbom.txt"
+
+      - name: Audit editor dependencies and inventory the stable extension
+        if: needs.select-release.outputs.mode == 'release'
+        run: |
+          set -euo pipefail
+          (cd tools/client && npm audit --package-lock-only --include=dev)
+          (cd tools/client && npm ci --ignore-scripts --no-audit)
+          node tools/client/build.cjs
+          git diff --exit-code HEAD -- editors/vscode/extension.js editors/vscode/THIRD_PARTY.md
+          bash tools/client/sbom.sh dist
+
       - name: Generate checksums
         working-directory: ${{ steps.development.outputs.source || github.workspace }}
         id: bundle
@@ -262,7 +286,7 @@ jobs:
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           clients=()
           if [[ "$MODE" == release ]]; then
-            clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")
+            clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)
           fi
           sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS
           echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -276,6 +300,7 @@ jobs:
             ${{ steps.development.outputs.source || github.workspace }}/dist/*.whl
             ${{ steps.development.outputs.source || github.workspace }}/dist/*.vsix
             ${{ steps.development.outputs.source || github.workspace }}/dist/*.tgz
+            ${{ steps.development.outputs.source || github.workspace }}/dist/editor-sbom.json
             ${{ steps.development.outputs.source || github.workspace }}/dist/python-sbom.json
             ${{ steps.development.outputs.source || github.workspace }}/dist/SHA256SUMS
           if-no-files-found: error
@@ -312,7 +337,7 @@ jobs:
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
           files=("./modellang_core-$VERSION-py3-none-any.whl" "./modellang_core-$VERSION.tar.gz")
           case "$MODE" in
-            release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz") ;;
+            release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json) ;;
             develop) ;;
             *) exit 1 ;;
           esac
@@ -342,7 +367,7 @@ jobs:
           current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
           test "$current_tag" = "$EXPECTED_TAG_OBJECT"
           gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes \
-            "${latest_args[@]}" ./*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS
+            "${latest_args[@]}" ./*.whl ./*.tar.gz ./*.vsix ./*.tgz editor-sbom.json python-sbom.json SHA256SUMS
 
   testpypi:
     name: Publish to TestPyPI using OIDC

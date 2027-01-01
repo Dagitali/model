@@ -1,9 +1,9 @@
 # Bundled Client Licenses
 
-- [`@isaacs/nonrecursive-glob-match` 1.1.11](#isaacsnonrecursive-glob-match-1111)
+- [`@isaacs/nonrecursive-glob-match` 1.1.15](#isaacsnonrecursive-glob-match-1115)
 - [`balanced-match` 4.0.4](#balanced-match-404)
 - [`brace-expansion` 5.1.6](#brace-expansion-516)
-- [`minimatch` 11.0.23](#minimatch-11023)
+- [`minimatch` 11.0.33](#minimatch-11033)
 - [`semver` 7.8.6](#semver-786)
 - [`vscode-jsonrpc` 10.0.2](#vscode-jsonrpc-1002)
 - [`vscode-languageclient` 12.0.0](#vscode-languageclient-1200)
@@ -11,7 +11,7 @@
 - [`vscode-languageserver-textdocument` 1.0.16](#vscode-languageserver-textdocument-1016)
 - [`vscode-languageserver-types` 3.18.6](#vscode-languageserver-types-3186)
 
-## `@isaacs/nonrecursive-glob-match` 1.1.11
+## `@isaacs/nonrecursive-glob-match` 1.1.15
 
 ```text
 # Blue Oak Model License
@@ -127,7 +127,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## `minimatch` 11.0.23
+## `minimatch` 11.0.33
 
 ```text
 # Blue Oak Model License

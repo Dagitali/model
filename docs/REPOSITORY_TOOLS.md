@@ -223,7 +223,17 @@ commands in Make, the hook, and CI.  Run `pre-commit run popo --all-files` to ex
 
 Review hosted CI results and [security checks] separately.  MODEL's quality audit exports locked
 registry dependencies for `pip-audit`, including Popo's registry dependencies.  It omits Popo itself
-from the export.  Review that dependency by its pinned Git revision.
+from the export.  For Popo and other Git dependencies, complete these steps before accepting a
+revision change.
+
+1. Confirm the upstream owner and repository.  Match the full commit ID in the manifest to the
+   resolved revision in `uv.lock`.  Review the upstream diff from the previous pin.
+2. Check changes to build hooks, executable entry points, network access, and transitive
+   dependencies.  Record the old and new revisions and the review outcome in the PR.
+3. In a disposable checkout, run `make setup`, `make guardrails`, `popo check-guardrail-parity`, and
+   `make check`.  Compare the results with the previous pin and explain lost checks.
+4. Confirm that the quality dependency audit passes.  If the revision cannot be verified, keep the
+   previous pin until the maintainer resolves the discrepancy.
 
 [common.mk]: ../.make/common.mk
 [policy.mk]: ../.make/policy.mk
