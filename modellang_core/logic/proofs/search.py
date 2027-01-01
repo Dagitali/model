@@ -15,7 +15,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
-from ...rendering import render
+from ...presentation.rendering import render
 from ..horn import Program, required_steps
 from .prover import Prover
 from .solver import countermodel, flatten, instantiate, open_universal

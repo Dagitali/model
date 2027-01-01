@@ -328,7 +328,7 @@ def compile_passage(
         formatted = serialize(parse(formatted), table)
         validate_program(parse(formatted))
     except ValueError as exc:
-        from ..diagnostics import SourceError
+        from ..language.diagnostics import SourceError
 
         raise SourceError('<generated>', formatted, str(exc)) from None
     return formatted, items

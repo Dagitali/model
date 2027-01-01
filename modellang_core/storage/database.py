@@ -14,10 +14,10 @@ from typing import Self
 
 from ..kernel import require
 from ..language.constraints import validate
+from ..language.provenance import sources as sources
 from ..language.syntax import Facts, dump_ir, parse
 from ..logic.horn import Atom as Atom
 from ..logic.inference import _extend
-from ..provenance import sources as sources
 from .revision import SUMMARY, Revision, RevisionStore, inserted_id
 
 # SECTION: CLASSES

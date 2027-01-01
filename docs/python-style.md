@@ -76,7 +76,7 @@ limitations, and maintainer guidance.  Keep command help separate from documenta
 
 ```python
 """
-:mod:`modellang_core.diagnostics` module.
+:mod:`modellang_core.language.diagnostics` module.
 
 Report syntax errors and lint warnings in MODEL source.
 
@@ -148,7 +148,7 @@ Run these checks from the repository root after `make setup`.
 See [SDK v1] and [logic] for examples.
 
 [CheckResult]: ../modellang_core/contracts.py
-[diagnostics module]: ../modellang_core/diagnostics.py
+[diagnostics module]: ../modellang_core/language/diagnostics.py
 [logic]: ../modellang_core/logic/horn.py
 [SDK v1]: ../modellang_core/v1.py
 [pyproject.toml]: ../pyproject.toml

@@ -33,7 +33,16 @@ ENGINES = {
     'reasoning',
     'logic',
     'math',
-    'execution',
+    'runtime',
+}
+# Package names permit all members. Dotted names permit only that leaf
+# and its implicit package initializer.
+EXECUTION_DEPENDENCIES: dict[str, set[str]] = {
+    'interop': {'language', 'presentation.rendering'},
+    'language': {'presentation.rendering'},
+    'presentation': set(),
+    'reasoning': {'language', 'presentation.explanations', 'presentation.rendering'},
+    'runtime': {'language', 'presentation', 'reasoning.binding'},
 }
 SERVICES = (
     'cli',
@@ -44,7 +53,9 @@ SERVICES = (
     'interop',
     'language',
     'ontology',
+    'presentation',
     'reasoning',
+    'runtime',
     'storage',
     'verification',
 )
@@ -60,8 +71,12 @@ SHARED_INTEGRATION = {
     'cli.selftest': 'cli/test_i_main.py',
     'cli.si': 'science/test_i_si.py',
     'cli.verification': 'verification/test_i_certificates.py',
+    'interop.lean_proofs': 'interop/test_i_lean.py',
+    'language.composition': 'interactive/test_i_repl.py',
+    'language.diagnostics': 'test_i_sdk.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
+    'language.provenance': 'storage/test_i_database.py',
     **{
         f'language.{name}': 'language/test_i_syntax.py'
         for name in (
@@ -77,6 +92,14 @@ SHARED_INTEGRATION = {
             'validation',
         )
     },
+    'math.distributions': 'math/test_i_probability.py',
+    'math.measures': 'math/test_i_information.py',
+    'presentation.analogy': 'analogy/test_i_verification.py',
+    'presentation.explanations': 'reasoning/test_i_answers.py',
+    'presentation.rendering': 'test_i_negation.py',
+    'presentation.search': 'logic/proofs/test_i_search.py',
+    'reasoning.binding': 'reasoning/test_i_execution.py',
+    'runtime.reporting': 'runtime/test_i_execution.py',
 }
 DOMAINS = {
     'analogy': {
@@ -138,17 +161,21 @@ DOMAINS = {
         'exchange': 'build',
         'graphview': 'diff',
         'lean': 'export_lean',
+        'lean_proofs': 'lean',
         'structured': 'import_data',
         'toon': 'from_toon',
         'vocabularies': 'normalize',
     },
     'language': {
+        'composition': 'merge',
         'constraints': 'validate',
         'declarations': 'bind',
+        'diagnostics': 'SourceError',
         'domains': 'register',
         'loading': 'load',
         'module_syntax': 'split',
         'native': 'compile_native',
+        'provenance': 'manifest',
         'records': 'Module',
         'resolution': 'link',
         'results': 'DomainResults',
@@ -184,10 +211,12 @@ DOMAINS = {
         'algebra': 'polynomial',
         'category': 'check_table',
         'causal': 'evaluate',
+        'distributions': 'Distribution',
         'expressions': 'Expression',
         'induction': 'collect',
         'information': 'entropy',
         'integers': 'compute',
+        'measures': 'evaluate',
         'probability': 'Engine',
         'sequences': 'patterns',
         'symbolic': 'formula',
@@ -217,12 +246,20 @@ DOMAINS = {
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
     },
+    'presentation': {
+        'analogy': 'display_analogy',
+        'explanations': 'explain',
+        'rendering': 'render',
+        'search': 'format_search',
+    },
     'reasoning': {
         'answers': 'answer',
+        'binding': 'bind',
         'evidence': 'Result',
         'execution': 'execute',
         'routing': 'Request',
     },
+    'runtime': {'execution': 'run', 'reporting': 'report'},
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',
@@ -432,9 +469,21 @@ def check_boundaries(root: Path) -> None:
             'science.si',
             {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
         ),
+        ('interop.lean_proofs', {'interop.exchange', 'interop.lean'}),
+        ('runtime.reporting', {'runtime.execution'}),
+        ('reasoning.binding', {'runtime.execution', 'runtime.reporting'}),
+        ('distribution.packages', {'runtime.execution', 'runtime.reporting'}),
         ('reasoning.routing', {'reasoning.execution', 'reasoning.evidence'}),
         ('reasoning.evidence', {'reasoning.execution', 'reasoning.routing'}),
-        ('verification.certificates', {'verification.serialization'}),
+        (
+            'language.provenance',
+            {'storage.database', 'verification.certificates'},
+        ),
+        (
+            'verification.certificates',
+            {'storage.database', 'verification.serialization'},
+        ),
+        ('storage.database', {'verification.certificates'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
             'storage.revision',
@@ -471,17 +520,14 @@ def check_boundaries(root: Path) -> None:
         origin = f'{root.name}.verification.{leaf}'
         for route in dependency_paths(graph, [origin]):
             target = route[-1].removeprefix(root.name + '.')
-            if target == 'provenance' or (
-                route[-1] != origin
-                and target.startswith(
-                    (
-                        'verification.',
-                        'language.',
-                        'logic.proofs.',
-                        'discovery.',
-                        'storage.',
-                    ),
-                )
+            if route[-1] != origin and target.startswith(
+                (
+                    'verification.',
+                    'language.',
+                    'logic.proofs.',
+                    'discovery.',
+                    'storage.',
+                ),
             ):
                 raise AssertionError(
                     'Reversed service dependency: ' + ' -> '.join(route),
@@ -583,6 +629,22 @@ def check_boundaries(root: Path) -> None:
     engine_graph = graph.copy()
     engine_graph.pop(f'{root.name}.language.resolution', None)
 
+    # File commands go through the linker, but the math services must
+    # never reach one another through shared helpers, even lazily.
+    for source, forbidden in (
+        ('information', {'probability'}),
+        ('probability', {'information'}),
+        ('measures', {'information', 'probability'}),
+        ('distributions', {'information', 'probability', 'measures'}),
+    ):
+        start = f'{root.name}.math.{source}'
+        targets_to_avoid = {f'{root.name}.math.{name}' for name in forbidden}
+        for route in dependency_paths(engine_graph, [start]):
+            if route[-1] in targets_to_avoid:
+                raise AssertionError(
+                    'Reversed math dependency: ' + ' -> '.join(route),
+                )
+
     # Planning, observation, and goal checks meet only in analysis.
     # A candidate verdict does not require a portable certificate.
     for route in dependency_paths(engine_graph, sorted(discovery)):
@@ -658,7 +720,14 @@ def check_boundaries(root: Path) -> None:
             raise AssertionError(
                 'Frame construction imports modal evaluation: ' + ' -> '.join(route),
             )
-    output = {f'{root.name}.execution', f'{root.name}.presentation'}
+    output = {
+        f'{root.name}.runtime.execution',
+        f'{root.name}.runtime.reporting',
+        f'{root.name}.presentation.analogy',
+        f'{root.name}.presentation.explanations',
+        f'{root.name}.presentation.search',
+        f'{root.name}.interop.lean_proofs',
+    }
     for route in dependency_paths(internal, [f'{proofs}.search']):
         if route[-1] in output:
             raise AssertionError('Search imports output: ' + ' -> '.join(route))
@@ -666,14 +735,19 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{proofs}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
+    check_execution_dependencies(graph, root.name)
+
     # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
     for package in (
         cli,
         proofs,
         f'{root.name}.discovery',
+        f'{root.name}.interop',
         f'{root.name}.language',
+        f'{root.name}.presentation',
         services,
+        f'{root.name}.runtime',
         f'{root.name}.verification',
     ):
         members = {
@@ -712,6 +786,43 @@ def check_boundaries(root: Path) -> None:
                     )
                 remaining.remove(edge)
     assert not remaining, f'Remove retired runtime cycle edges: {sorted(remaining)}'
+
+
+def check_execution_dependencies(
+    graph: Graph,
+    package: str,
+) -> None:
+    """
+    Check transitive imports across execution services, including helpers.
+
+    Parameters
+    ----------
+    graph : Graph
+        All imports, including deferred and type-only dependencies.
+    package : str
+        Import name of the root package.
+
+    Raises
+    ------
+    AssertionError
+        If a service reaches a forbidden dependency.
+    """
+    for service, allowed in EXECUTION_DEPENDENCIES.items():
+        prefix = f'{package}.{service}'
+        roots = sorted(
+            name for name in graph if name == prefix or name.startswith(prefix + '.')
+        )
+        initializers = {name.partition('.')[0] for name in allowed}
+        for route in dependency_paths(graph, roots):
+            target = route[-1].removeprefix(package + '.')
+            domain = target.partition('.')[0]
+            if domain == service or domain not in EXECUTION_DEPENDENCIES:
+                continue
+            if domain in allowed or target in allowed or target in initializers:
+                continue
+            raise AssertionError(
+                'Forbidden execution dependency: ' + ' -> '.join(route),
+            )
 
 
 def check_service_inventory(
@@ -1080,6 +1191,9 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('service', 'missing'),
         [
+            ('interop', 'tests/unit/interop/test_u_lean_proofs.py'),
+            ('presentation', 'tests/unit/presentation/test_u_rendering.py'),
+            ('runtime', 'tests/unit/runtime/test_u_execution.py'),
             ('language', 'tests/integration/language/test_i_syntax.py'),
             ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
             ('cli', 'tests/integration/cli/test_i_main.py'),
@@ -1210,8 +1324,8 @@ class TestArchitecture:
                 'analogy.verification',
                 'discovery.verification',
                 'distribution.storage',
-                'reasoning.execution',
                 'logic.proofs',
+                'presentation.analogy',
                 'language.source',
                 'language.loading',
                 'language.resolution',
@@ -1225,7 +1339,14 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified in ('cli', 'discovery', 'editor', 'language', 'reasoning'):
+            if qualified in (
+                'cli',
+                'discovery',
+                'editor',
+                'language',
+                'presentation',
+                'reasoning',
+            ):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
@@ -1314,6 +1435,105 @@ class TestArchitecture:
                     'reasoning/b': 'from . import a',
                 },
                 'Import cycle: modellang_core.reasoning.a -> modellang_core.reasoning.b -> modellang_core.reasoning.a',
+            ),
+            (
+                {
+                    'language/validation': 'from .. import bridge',
+                    'bridge': 'def report():\n    from .runtime import reporting',
+                    'runtime/reporting': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.language.validation -> '
+                'modellang_core.bridge -> '
+                'modellang_core.runtime.reporting',
+            ),
+            (
+                {
+                    'presentation/search': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from ..language import syntax',
+                    'language/syntax': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.presentation.search -> '
+                'modellang_core.language.syntax',
+            ),
+            (
+                {
+                    'reasoning/answers': 'from ..interop import lean_proofs',
+                    'interop/lean_proofs': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.reasoning.answers -> '
+                'modellang_core.interop.lean_proofs',
+            ),
+            (
+                {
+                    'runtime/execution': 'from ..reasoning import execution',
+                    'reasoning/execution': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.runtime.execution -> '
+                'modellang_core.reasoning.execution',
+            ),
+            (
+                {
+                    'interop/exchange': 'from importlib import import_module\nimport_module("modellang_core.runtime.execution")',
+                    'runtime/execution': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.interop.exchange -> '
+                'modellang_core.runtime.execution',
+            ),
+            (
+                {
+                    'math/information': 'from . import helper',
+                    'math/helper': 'def calc():\n    from .probability import engine',
+                    'math/probability': '',
+                },
+                'Reversed math dependency: modellang_core.math.information -> '
+                'modellang_core.math.helper -> modellang_core.math.probability',
+            ),
+            (
+                {
+                    'math/probability': 'from .information import evaluate',
+                    'math/information': '',
+                },
+                'Reversed math dependency: modellang_core.math.probability -> '
+                'modellang_core.math.information',
+            ),
+            (
+                {
+                    'presentation/search': 'def show():\n    from ..interactive import repl',
+                    'interactive/repl': '',
+                },
+                'Reasoning imports client: modellang_core.presentation.search -> '
+                'modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'storage/database': 'from ..language import provenance',
+                    'language/provenance': 'def read():\n    from ..verification import certificates',
+                    'verification/certificates': '',
+                },
+                'Reversed service dependency: modellang_core.language.provenance -> '
+                'modellang_core.verification.certificates',
+            ),
+            (
+                {
+                    'verification/certificates': 'from .. import helper',
+                    'helper': 'from .storage import database',
+                    'storage/database': '',
+                },
+                'Reversed service dependency: modellang_core.verification.certificates -> '
+                'modellang_core.helper -> modellang_core.storage.database',
+            ),
+            (
+                {
+                    'runtime/reporting': 'from .. import bridge',
+                    'bridge': 'from .runtime.execution import run',
+                    'runtime/execution': '',
+                },
+                'Reversed service dependency: modellang_core.runtime.reporting -> '
+                'modellang_core.bridge -> modellang_core.runtime.execution',
             ),
             (
                 {
@@ -1681,23 +1901,23 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
-                    'logic/horn': 'from ..rendering import render',
-                    'rendering': 'def render():\n    from .science.biology import sentence',
+                    'logic/horn': 'from ..presentation.rendering import render',
+                    'presentation/rendering': 'def render():\n    from ..science.biology import sentence',
                     'science/__init__': '',
                     'science/biology': '',
                 },
                 'Horn imports biology: modellang_core.logic.horn -> '
-                'modellang_core.rendering -> modellang_core.science.biology',
+                'modellang_core.presentation.rendering -> modellang_core.science.biology',
             ),
             (
                 {
                     'logic/__init__': '',
                     'logic/proofs/search': 'from .. import helper',
-                    'logic/helper': 'def show():\n    from ..presentation import format_search',
-                    'presentation': '',
+                    'logic/helper': 'def show():\n    from ..presentation.search import format_search',
+                    'presentation/search': '',
                 },
                 'Search imports output: modellang_core.logic.proofs.search -> '
-                'modellang_core.logic.helper -> modellang_core.presentation',
+                'modellang_core.logic.helper -> modellang_core.presentation.search',
             ),
             (
                 {
@@ -1813,6 +2033,17 @@ class TestArchitecture:
             'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
+            'language-to-runtime',
+            'presentation-to-language',
+            'reasoning-to-interop',
+            'runtime-to-reasoning',
+            'interop-to-runtime',
+            'information-probability',
+            'probability-information',
+            'formatter-repl',
+            'provenance-certificates',
+            'certificates-database',
+            'reporting-execution',
             'evidence-execution',
             'causal-routing',
             'discovery-certificate',

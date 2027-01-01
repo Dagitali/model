@@ -13,9 +13,10 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Repl, presentation
+from modellang_core import Repl
 from modellang_core.interop import exchange
-from modellang_core.kernel import Payload, replay
+from modellang_core.interop.lean_proofs import lean
+from modellang_core.kernel import replay
 from modellang_core.language import syntax
 from modellang_core.language.validation import checked
 from modellang_core.logic.horn import Atom
@@ -29,7 +30,6 @@ from tests.support.repl import ReplSuite, run_script
 
 
 build: Callable[[str], object] = exchange.build
-lean: Callable[[Payload], str] = presentation.lean
 atom: Callable[[str], Atom] = syntax.atom
 
 SOURCE = (EXAMPLES / 'negation.model').read_text(encoding='utf8')

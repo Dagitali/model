@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.rendering` module.
+:mod:`modellang_core.presentation.rendering` module.
 
 Describe signed atoms without loading inference or domain compilers.
 """

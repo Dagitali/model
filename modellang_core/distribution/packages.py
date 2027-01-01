@@ -14,7 +14,7 @@ import re
 import sys
 import tempfile
 import zipfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
@@ -728,6 +728,8 @@ def docs(
 
 def command(
     argv: list[str],
+    *,
+    runner: Callable[[str, Path], bool],
 ) -> int:
     """
     Run the packages command.
@@ -736,6 +738,8 @@ def command(
     ----------
     argv : list[str]
         Command-line arguments following the command name.
+    runner : callable
+        Run the installed entry file for the test command.
 
     Returns
     -------
@@ -844,10 +848,8 @@ def command(
                 for n, p in sorted(project.packages.items()):
                     print(n, p.version, '->', ', '.join(sorted(p.deps)) or '(leaf)')
             else:
-                from ..execution import run
-
                 return int(
-                    not run(
+                    not runner(
                         project.main.source.decode(),
                         project.paths[project.main.name],
                     ),

@@ -67,12 +67,14 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
 | `interactive` | Shell scripts, help examples, discourse resolution, undo, graph exploration, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `interop` | Typed imports and row citations, RDF and TOON round trips, graph comparisons, and Lean translation | `python -m pytest tests/unit/interop tests/integration/interop` |
-| `language` | Native parsing, import resolution, diagnostics, and round trips | `python -m pytest tests/unit/language tests/integration/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
+| `language` | Native parsing, import resolution, diagnostics, source provenance, and round trips | `python -m pytest tests/unit/language tests/integration/language tests/integration/test_i_release.py tests/integration/test_i_invariants.py` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, assumption proposals, contexts, modal logic, fuzzy grades, spatial constraints, and temporal reasoning | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, causal inference, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Conversational input, bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Class definitions, exclusions, signatures, identity, multilingual labels, and standard dictionaries | `python -m pytest tests/unit/ontology tests/integration/ontology` |
+| `presentation` | Analogy reports, signed atoms, explanations, search evidence, and Lean proof output | `python -m pytest tests/unit/presentation tests/unit/interop/test_u_lean_proofs.py` |
 | `reasoning` | Ground answers, engine selection, execution, and evidence across clients | `python -m pytest tests/unit/reasoning tests/integration/reasoning` |
+| `runtime` | Command order, proof outcomes, terminal output, and exit status | `python -m pytest tests/unit/runtime tests/integration/runtime` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
 | `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/cli/test_u_database.py tests/integration/discovery/test_i_analysis.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |

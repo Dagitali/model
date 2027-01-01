@@ -83,7 +83,9 @@ def check_domain_inventory(
                     'cli',
                     'discovery',
                     'natural_language',
+                    'presentation',
                     'reasoning',
+                    'runtime',
                     'storage',
                     'verification',
                 }

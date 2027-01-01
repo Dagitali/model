@@ -87,7 +87,9 @@ GUIDES = (
     'docs/natural-language/advanced.md',
     'docs/natural-language/semantics.md',
     'docs/ontology/concepts.md',
+    'docs/presentation/README.md',
     'docs/reasoning/README.md',
+    'docs/runtime/README.md',
     'docs/science/README.md',
     'docs/science/astronomy.md',
     'docs/science/biology.md',
@@ -102,6 +104,12 @@ GUIDES = (
 )
 
 # Each fragment identifies a result, beyond a successful parse or exit.
+EXECUTION_FIXTURES = (
+    'examples/legacy/unknown.model',
+    'examples/logic/affirming-the-consequent.model',
+    'examples/reasoning.model',
+    'spec/sdk-v1-cases.json',
+)
 EXAMPLES = {
     'advanced/mathematics': 'PROVED theorem Example.goals_1',
     'algebra/divisibility': 'greatest_common_factor = 12',
@@ -113,6 +121,8 @@ EXAMPLES = {
     'logic/modus-tollens': 'PROVED theorem ModusTollens.conclusion',
     'logic/propositions': 'PROVED theorem ModusPonens.conclusion',
     'math/category': 'PROVED goal Diagrams.Chain is a StdCategory.VerifiedCategory',
+    'negation': 'PROVED Tile is a NonCircularSquare',
+    'probability/information': 'shared = 1/2 [exact Shannon expressions in bits]',
     'proofs/deductions': 'PROVED theorem Deductions.both',
     'proofs/squares': 'PROVED theorem Shapes.square_is_quadrilateral',
     'sciences/astronomy': 'PROVED goal SolarSystem.Sun is a StdAstronomy.Star',
@@ -320,6 +330,7 @@ def verify_payload(
     if 'modellang_core/py.typed' not in paths:
         raise ValueError('Missing modellang_core/py.typed in checkout')
     fixtures = {f'examples/{stem}.model' for stem in EXAMPLES}
+    fixtures.update(EXECUTION_FIXTURES)
     fixtures.update(
         path.relative_to(ROOT).as_posix()
         for path in (ROOT / 'examples').rglob('*.modelproof')

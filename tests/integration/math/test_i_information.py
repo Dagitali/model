@@ -8,6 +8,8 @@ Notes
 Compare independent and identical events and reject invalid tables.
 """
 
+import subprocess
+import sys
 from collections.abc import Callable
 from fractions import Fraction as F
 from math import log2
@@ -35,6 +37,44 @@ BASE = SRC.split('evaluate:')[0]
 
 
 # SECTION: TESTS
+
+
+class TestIndependentCalculators:
+    """Reject even deferred dependencies on the sibling calculator."""
+
+    @pytest.mark.parametrize('blocked', ['probability', 'information'])
+    def test_isolated_import(
+        self: Self,
+        blocked: str,
+    ) -> None:
+        """
+        Evaluate the same fair bit with the other module unavailable.
+
+        Parameters
+        ----------
+        blocked : str
+            Sibling module excluded from the fresh interpreter.
+        """
+        script = """
+import sys
+from fractions import Fraction
+from types import SimpleNamespace
+
+blocked = sys.argv[1]
+sys.modules['modellang_core.math.' + blocked] = None
+data = dict(variables={'X': {'0': '1/2', '1': '1/2'}}, weights={}, bayesian={})
+schema = dict(namespace='S', probability={'S': data})
+if blocked == 'probability':
+    from modellang_core.math.information import describe
+    program = ('S', SimpleNamespace(schema=schema), [], [])
+    assert describe(program, ['entropy', 'X']) == '1 bit'
+else:
+    from modellang_core.math.probability import engine
+    calculator = engine(schema, 'S')
+    assert calculator.value('expectation(X)') == Fraction(1, 2)
+    assert calculator.result('entropy(X) = 1', True)['status'] == 'PROVED'
+"""
+        subprocess.run([sys.executable, '-c', script, blocked], check=True)
 
 
 class TestInformation:

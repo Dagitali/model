@@ -11,7 +11,7 @@ import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from ..diagnostics import SourceError
+from ..language.diagnostics import SourceError
 from ..language.records import Facts
 from ..language.source import atom
 from ..lexical import ID

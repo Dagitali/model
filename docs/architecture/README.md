@@ -60,17 +60,17 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model document` | `cli.documents.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
 | `model analogy` | `cli.analogy.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
 | `model import`, `export`, `graph`, and `diff` | Mapped result sets use `interop.structured`. Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
-| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `cli.verification.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
+| `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `cli.verification.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `interop.lean_proofs.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
-| `model prove` | `cli.main` calls `execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
+| `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers remain in the top-level `execution` module. |
-| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
+| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
+| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `language.resolution.link` calls `language.loading.load` to traverse imports, then passes the bound graph to `language.resolution.link_modules`. The loader parses each source with `language.module_syntax.split` and calls `language.declarations.bind` after visiting its dependencies. |
@@ -147,6 +147,11 @@ function.  Concept, modal, probability, and time adapters translate wording for 
 engines.  The module linker asks the probability adapter to validate quoted claims before
 calculating distributions.  These claims remain unasserted.
 
+The information command and probability engine share finite distributions and exact Shannon
+measures.  They can evaluate linked data independently.  File commands still validate the whole
+program before reporting results.  Modal frames use `language.source.day` to parse dates without
+loading temporal reasoning.  `logic.temporal.day` remains available to callers.
+
 The console script and module entry point call `cli.main`.  The dispatcher handles overview and
 topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
 English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
@@ -171,10 +176,10 @@ path directly.  Each request retains its own program, proof, index, and optional
 reuses that state for diagnostics and proofs within one request.  A later request checks the current
 buffer and imports again.
 
-`execution.bind` adds a temporary question without editing the document.  The CLI, SDK, and REPL use
-`execution.project` to return distinct rows in the same order.  The editor converts one-based source
-diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path, line, and column,
-including the location of a failure inside an import.
+`reasoning.binding.bind` adds a temporary question without editing the document.  The CLI, SDK, and
+REPL use `reasoning.binding.project` to return distinct rows in the same order.  The editor converts
+one-based source diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path,
+line, and column, including the location of a failure inside an import.
 
 ### Engine Selection and Evidence
 
@@ -202,14 +207,31 @@ need it.  A client that already has a certificate can replay it without loading 
 
 ```mermaid
 flowchart TD
-    CLI["execution.run"] --> Prepare["language.validation.prepare"]
+    CLI["runtime.execution.run"] --> Prepare["language.validation.prepare"]
     Editor["Doc.diagnostics"] --> Prepare
-    CLI --> Report["execution.report"]
-    Editor --> Report
+    CLI --> Runner["runtime.execution.execute_prepared"]
+    Editor --> Proofs["Doc._proofs"] --> Runner
+    Editor --> Diagnostic["language.diagnostics.error"]
+    Main --> Diagnostic
+    Requests["client_requests.sdk_errors"] --> Diagnostic
+    Runner --> Report["runtime.reporting.report"]
+    Runner --> Commands["runtime.execution.execute_commands"]
+    Commands -->|select| Project["reasoning.binding.project"]
+    Runner --> Prove["runtime.execution.prove"]
+    Prove -->|automatic| SearchReport["runtime.reporting.search"]
+    SearchReport --> SearchText["presentation.search.format_search"]
+    SearchCLI["cli.search.command"] --> SearchText
+    Report --> AnalogyText["presentation.analogy.display_analogy"]
     SDK["v1.check"] --> Check["language.validation.checked"]
-    Ask["v1.ask / v1.select"] --> Bind["execution.bind"]
-    REPL["Repl.request"] --> Bind
-    Bind --> Temporary["execution.temporary"]
+    Ask["v1.ask / v1.select"] --> LogicRequest["reasoning.execution._logic"]
+    LogicRequest --> Bind["reasoning.binding.bind"]
+    LogicRequest -->|select| Project
+    REPL["Repl.question"] --> Bind
+    REPL -->|select| Commands
+    REPL -->|ground question| Answer["reasoning.answers.answer"]
+    LogicRequest -->|ground question| Answer
+    Bind --> Merge["language.composition.merge"]
+    Bind --> Temporary["language.composition.temporary"]
     Bind --> Prepare
     Check --> Prepare
     Prepare --> Parse["language.syntax.parse"]
@@ -229,6 +251,12 @@ flowchart TD
     Install --> Contexts["logic.contexts.collect"]
     Declarations --> Logic["logic.formulas.collect"]
     Install --> Math["math.expressions.validation.setup and math.algebra.setup"]
+    Extensions --> Probability["math.probability.collect"]
+    Probability --> Measures["math.measures"]
+    Info["math.information.describe"] --> Measures
+    Measures --> Distributions["math.distributions"]
+    Probability --> Distributions
+    Info --> Distributions
     Register --> Category["math.category.read_block"]
     Register --> Science["science subject readers"]
     Register --> Tech["tech.computer_science.read_block"]
@@ -244,10 +272,12 @@ flowchart TD
     Extensions --> Plan["discovery.conjectures.prepare"]
     Assemble -->|scripted proof| Derive["verification.horn.derive"]
     Entry["model and python -m modellang_core"] --> Main["cli.main"]
+    Main -->|run, check, prove| CLI
     SDKv1["v1.infer"] --> Execute
     Main --> Args["cli.arguments"] --> ProofCLI
     Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"] --> Execute["reasoning.execution"]
     ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
+    ProofCLI -->|Horn proof export| LeanProof["interop.lean_proofs.lean"]
     ProofCLI --> Write["verification.serialization.output"]
     Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
     Certificate --> Derive
@@ -256,14 +286,15 @@ flowchart TD
     Pack --> Replay["kernel.replay"]
     ProofCLI -->|verify proof| Replay
     ProofCLI -->|verify proof against source| Certificate
-    ProofCLI -->|verify lock against source| Manifest["provenance.manifest"]
+    ProofCLI -->|verify lock against source| Manifest["language.provenance.manifest"]
     Certificate --> Manifest
 ```
 
 The shell resolves references before `natural_language.conversation.translate` turns a sentence into
-a native request.  `execution.bind` merges a temporary section into a separate source string so
-questions leave the session premises unchanged.  Both clients use `reasoning.answers.answer` for
-ground verdicts.  The root package loads `Repl` on demand, so SDK queries run without the shell.
+a native request.  `reasoning.binding.bind` merges a temporary section into a separate source string
+so questions leave the session premises unchanged.  Both clients use `reasoning.answers.answer` for
+ground verdicts.  The root package loads `Repl` and `run` on demand.  SDK queries can bind and
+project rows without loading the shell or terminal reporting.
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
@@ -284,10 +315,11 @@ sources through `language.validation` and writes artifacts through
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- Certificate assembly and database snapshots use `provenance.manifest` and `provenance.sources`.
-  Both read the linked module graph in depth-first declaration order, recording each namespace once
-  and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
-  source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
+- Certificate assembly uses `language.provenance.manifest`.  Database snapshots use
+  `language.provenance.sources`.  Neither consumer imports the other.  Both read the linked module
+  graph in depth-first declaration order, recording each namespace once and retaining aliases on
+  every parent.  The certificate lock (`MODEL-lock/1`) records versions and source hashes.  Database
+  snapshots retain the source text.  Neither operation reopens files.
 - `distribution.packages` delegates file access and lock validation to `distribution.storage`.  The
   storage module uses name and commit patterns from `distribution.resolver` and checks
   `MODEL-packages/1` records without constructing a project.  The original storage helpers remain
@@ -314,6 +346,7 @@ flowchart TD
     Assess --> Observe["discovery.observations.summarize"]
     Assess -->|verification requested| Goal["discovery.verification.check_goal"]
     Assess --> Patterns["math.sequences.patterns"]
+    Load --> Sources["language.provenance.sources"]
     Load -->|save results| Snapshot["Revision bindings"]
     Query["storage.query.execute"] -->|read DISCOVER rows| Snapshot
     Query --> Limit["storage.limits.row_limit"]
@@ -322,7 +355,7 @@ flowchart TD
 Run the focused tests after changing these boundaries.
 
 ```sh
-python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
+python -m pytest tests/unit/language/test_u_provenance.py tests/unit/distribution tests/unit/storage \
     tests/integration/verification tests/integration/storage tests/integration/discovery \
     tests/integration/distribution
 ```
@@ -356,6 +389,19 @@ unloaded.  Startup cannot reach other clients through a helper.  Imports in deco
 arguments run when Python defines the function, even if nobody calls it.  The body of a function or
 lambda runs later.
 
+The architecture tests also trace deferred, literal dynamic, and type-only imports through
+intermediate modules.  Within the five execution packages, the following table lists the allowed
+destinations in *other* packages.  A named module permits its initializer but no sibling modules.  A
+violation reports a shortest import path from the offending service.
+
+| Importing Package | Allowed Destinations Within This Group |
+| --- | --- |
+| `interop` | `language`, `presentation.rendering` |
+| `language` | `presentation.rendering` |
+| `presentation` | None |
+| `reasoning` | `language`, `presentation.explanations`, `presentation.rendering` |
+| `runtime` | `language`, `presentation`, `reasoning.binding` |
+
 The installed client checks the SDK result against the exported reasoning result before loading the
 CLI.  It then resolves both console scripts, checks the startup module set, and loads each
 registered command from the installation.  The distribution smoke test exercises both `model` and
@@ -371,8 +417,8 @@ initialized modules.  Check these paths before extracting a function.
 - `language.resolution._link_extensions` loads `documents.citation.citations` for citation blocks
   and `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
   back into validation.  Keep these imports local so linking can finish initialization.
-- The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
-  editor and SDK can use it without dispatching a CLI command.
+- The REPL imports the CLI command registry locally.  The editor uses `runtime.execution` directly.
+  The SDK binds questions without importing the terminal runner.
 
 ### Behavior Checks
 
@@ -425,8 +471,10 @@ flowchart TD
 ```
 
 The [core boundary baseline] records the v0.6.0 import graph, public bindings, test paths, and
-proposed moves.  The [domain subpackage map] lists current imports and test locations for domain
-engines, ontology dictionaries, package management, and interactive and editor services.
+proposed moves.  The [execution baseline] maps v0.7.0 callers, proposed extractions, test
+coverage, and recorded client and proof results.  The [domain subpackage map] lists current imports
+and test locations for domain engines, ontology dictionaries, package management, and interactive
+and editor services.
 
 ### Possible Future Package Structure
 
@@ -461,4 +509,5 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [change-impact map]: change-impact-map.md
 [core boundary baseline]: core-boundaries.md
 [domain subpackage map]: domain-subpackages.md
+[execution baseline]: execution-dependencies.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

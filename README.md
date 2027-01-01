@@ -85,8 +85,8 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.7.0] — 2026-12-31.  Extended RDF vocabulary mappings and added typed imports for CSV,
-JSON, SQL, and SPARQL results with row and column citations.
+[MODEL v0.7.1] — 2027-01-01.  Separated program execution from evidence formatting and shared exact
+calculations between probability and information theory.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -392,7 +392,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.7.0]: docs/releases/v0.7.0.md
+[MODEL v0.7.1]: docs/releases/v0.7.1.md
 [repository safety]: docs/repository-safety.md
 [scientific ontology previews]: docs/science/README.md
 [source inventory]: docs/source-inventory.md
@@ -410,6 +410,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.7.0-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.7.1-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

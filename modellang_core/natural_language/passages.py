@@ -17,7 +17,7 @@ from ..language.validation import validated_closure
 from ..lexical import ID, POSITIVE
 from ..logic.proofs.prover import Prover
 from ..math.symbolic import INT, operands
-from ..rendering import ADJECTIVES, RELATIONAL_VERBS, complement
+from ..presentation.rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]

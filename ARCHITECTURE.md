@@ -41,6 +41,11 @@ flowchart LR
     execute --> engine["Native language and reasoning engines"]
     node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
     python["Python client"] --> api
+    python -->|run| runner["runtime.execution.run"]
+    cli -->|run, check, prove| runner
+    runner --> validation
+    runner --> reporting["runtime.reporting"]
+    reporting --> formatting["presentation"]
     api -->|infer| request
     api -->|check| validation["language.validation"] --> engine
     extension["VS Code extension"] --> server["editor.server"] --> workspace["editor.workspace"]
@@ -72,7 +77,8 @@ flowchart LR
 | Propositional logic | Enumerate assignments, compare formulas, and explain arguments | [truth tables], [arguments] |
 | Evidence | Render signed atoms and adapt engine results for the SDK, CLI, and REPL | [atom rendering], [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
-| Request handling | Validate client inputs, bind questions, and execute checked programs | [client requests], [execution] |
+| Request handling | Validate client inputs, compose temporary questions, and project rows | [client requests], [composition], [binding] |
+| Program execution | Run checked programs and print results | [execution], [reporting] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
 | Controlled language | Load vocabulary, translate statements, and compile passages | [lexicon], [translation], [passages] |
 | Interactive tools | Resolve references, explain commands, and construct proofs in the shell and editor | [shell], [shell help], [discourse], [proof sessions], [workbench] |
@@ -175,7 +181,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [analogy services]: modellang_core/analogy
 [CLI]: modellang_core/cli/main.py
 [client requests]: modellang_core/client_requests.py
-[diagnostics]: modellang_core/diagnostics.py
 [discovery services]: modellang_core/discovery
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
@@ -183,19 +188,21 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [editor]: modellang_core/editor/document.py
 [server]: modellang_core/editor/server.py
 [workbench]: modellang_core/editor/workbench.py
-[execution]: modellang_core/execution.py
 [proof sessions]: modellang_core/interactive/construct.py
 [discourse]: modellang_core/interactive/discourse.py
 [shell]: modellang_core/interactive/repl.py
 [shell help]: modellang_core/interactive/repl_help.py
 [interoperability services]: modellang_core/interop
 [kernel]: modellang_core/kernel.py
+[composition]: modellang_core/language/composition.py
 [constraints]: modellang_core/language/constraints.py
 [declarations]: modellang_core/language/declarations.py
+[diagnostics]: modellang_core/language/diagnostics.py
 [domain registration]: modellang_core/language/domains.py
 [module loading]: modellang_core/language/loading.py
 [module syntax]: modellang_core/language/module_syntax.py
 [native compiler]: modellang_core/language/native.py
+[provenance]: modellang_core/language/provenance.py
 [program records]: modellang_core/language/records.py
 [modules]: modellang_core/language/resolution.py
 [domain results]: modellang_core/language/results.py
@@ -218,12 +225,14 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [labels]: modellang_core/ontology/labels.py
 [standard library]: modellang_core/ontology/standard_library.py
 [vocabulary]: modellang_core/ontology/vocabulary.py
+[atom rendering]: modellang_core/presentation/rendering.py
 [protocol]: modellang_core/protocol.py
-[provenance]: modellang_core/provenance.py
+[binding]: modellang_core/reasoning/binding.py
 [evidence]: modellang_core/reasoning/evidence.py
 [reasoning]: modellang_core/reasoning/execution.py
 [routing]: modellang_core/reasoning/routing.py
-[atom rendering]: modellang_core/rendering.py
+[execution]: modellang_core/runtime/execution.py
+[reporting]: modellang_core/runtime/reporting.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
 [certificates]: modellang_core/verification/certificates.py

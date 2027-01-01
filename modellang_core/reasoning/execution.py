@@ -10,7 +10,6 @@ from pathlib import Path
 from ..client_requests import sdk_errors
 from ..contracts import AskResult, SelectResult
 from ..contracts import SDKError as SDKError
-from ..execution import bind, project
 from ..language.records import Facts
 from ..language.validation import checked, prepare
 from ..logic import fuzzy, modal
@@ -18,6 +17,7 @@ from ..logic.formulas import Parser
 from ..math import probability
 from . import evidence
 from .answers import answer
+from .binding import bind, project
 from .evidence import Result as Result
 from .routing import Request as Request
 

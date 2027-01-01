@@ -10,7 +10,7 @@ import re
 from copy import deepcopy
 from fractions import Fraction
 from itertools import product
-from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
+from typing import TYPE_CHECKING, Any, Self
 
 from ..contracts import Evaluation
 from ..kernel import require
@@ -29,11 +29,18 @@ from ..numeric_syntax import (
 )
 from ..numeric_syntax import FUNCTIONS as FUNCTIONS
 from ..numeric_syntax import is_probabilistic as relevant
-from . import information
+from . import measures
+from .distributions import (
+    Distribution,
+    ProbabilityData,
+    distribution,
+    event,
+)
+from .distributions import collect as collect_joint
 
 if TYPE_CHECKING:
-    import sympy as sp
-    import z3
+    import sympy as sp  # type: ignore[import-untyped]
+    import z3  # type: ignore[import-untyped]
 
     from ..language.records import Module
 
@@ -46,20 +53,13 @@ class _Explanation(Evaluation, total=False):
     approximation: dict[str, str | int]
 
 
-class _Mass(NamedTuple):
-    """Cache an exact total alongside the worlds used to explain it."""
-
-    total: Fraction
-    worlds: dict[str, str]
-
-
 # !SECTION
 
 
 # SECTION: CLASSES
 
 
-class Engine:
+class Engine(Distribution):
     """Evaluate probability expressions over a finite model."""
 
     # SECTION: Magic Methods (Object Lifecycle)
@@ -84,14 +84,7 @@ class Engine:
         ValueError
             If weighted worlds lack a modal frame.
         """
-        self.data = data
-        self.frame = frame
-        self.weights = {k: Fraction(v) for k, v in data['weights'].items()}
-        if self.weights and frame is None:
-            raise ValueError('weighted worlds require a frame')
-        self.checker = Checker(frame) if frame is not None and self.weights else None
-        self.cache: dict[tuple[Any, ...], _Mass] = {}
-        self.trace: list[dict[str, object]] = []
+        super().__init__(data, frame)
         self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
 
     # !SECTION
@@ -132,7 +125,7 @@ class Engine:
         if not self._rows:
             self.trace.append(dict(left=str(x), operator=op, right=str(y)))
         if any('measure' in step for step in self.trace[start:]):
-            return information.compare(x, op, y)
+            return measures.compare(x, op, y)
         return OPS[op](x, y)
 
     def mass(
@@ -163,26 +156,7 @@ class Engine:
 
             matching = [v for row, v in self._rows if indicator(tree, row)]
             return z3.Sum(matching) if matching else z3.RealVal(0)
-        if self.checker is None:
-            raise ValueError('probability evaluation requires weighted worlds')
-        if tree not in self.cache:
-            hits = {}
-            total = Fraction(0)
-            for w, p in self.weights.items():
-                if not p:
-                    continue
-                check = self.checker.check(self.checker.eval(w, tree))
-                if check['status'] == 'UNKNOWN':
-                    if reason := check.get('reason'):
-                        raise ValueError(f'event check inconclusive at {w}: {reason}')
-                    raise ValueError(
-                        f'event is undetermined at {w}. Supply a fact or use valuation: complete',
-                    )
-                if check['status'] == 'PROVED':
-                    hits[w] = str(p)
-                    total += p
-            self.cache[tree] = _Mass(total, hits)
-        return self.cache[tree].total
+        return self.weighted_mass(tree)
 
     def result(
         self: Self,
@@ -431,7 +405,7 @@ class Engine:
             self.trace.append(trace)
             return value
         if fn in MEASURES:
-            return information.evaluate(self, fn, arg)
+            return measures.evaluate(self, fn, arg)
         if fn == 'posterior':
             model = self.data['bayesian'].get(arg)
             if not model:
@@ -463,7 +437,7 @@ class Engine:
 
     # !SECTION
 
-    # SECTION: PROTECTED INSTANCE METHODS
+    # SECTION: Protected Instance Methods
 
     def _evidence_mass(
         self: Self,
@@ -496,19 +470,6 @@ class Engine:
         return total
 
     # !SECTION
-
-
-class ProbabilityData(TypedDict):
-    """Store exact model inputs and optional linked probability results."""
-
-    weights: dict[str, str]
-    variables: dict[str, dict[str, str]]
-    bayesian: dict[str, dict[str, Any]]
-    evaluations: NotRequired[dict[str, Evaluation]]
-    proofs: NotRequired[list[Evaluation]]
-    causal: NotRequired[dict[str, dict[str, Any]]]
-    pairs: NotRequired[dict[str, dict[str, Any]]]
-    claims: NotRequired[dict[str, dict[str, Any]]]
 
 
 # !SECTION
@@ -557,14 +518,17 @@ def bayes(
     with declaration.locate_errors():
         p = number(prior, True)
     table = {}
-    for event, _, row in data['likelihoods'][1].mapping():
-        row.check(re.fullmatch(ID, event) and event != h, 'invalid evidence name')
+    for observation, _, row in data['likelihoods'][1].mapping():
+        row.check(
+            re.fullmatch(ID, observation) and observation != h,
+            'invalid evidence name',
+        )
         pair = {}
         for branch, value, field in row.mapping():
             with field.locate_errors():
                 pair[branch] = number(value, True)
         row.check(set(pair) == {h, 'not ' + h}, 'likelihoods require both branches')
-        table[event] = pair
+        table[observation] = pair
     evidence = data['evidence'][1]
     observations = list(bullets(evidence))
     evidence.check(observations, 'missing evidence')
@@ -577,14 +541,14 @@ def bayes(
     seen = set()
     steps = []
     for row, obs in zip(evidence.children, observations, strict=True):
-        event = obs.removeprefix('not ')
+        observation = obs.removeprefix('not ')
         row.check(
-            event in table and event not in seen,
+            observation in table and observation not in seen,
             'missing or repeated evidence: ' + obs,
         )
-        seen.add(event)
-        a, b = table[event][h], table[event]['not ' + h]
-        if event != obs:
+        seen.add(observation)
+        a, b = table[observation][h], table[observation]['not ' + h]
+        if observation != obs:
             a, b = 1 - a, 1 - b
         yes, no = p * a, (1 - p) * b
         row.check(yes + no > 0, 'zero-probability evidence: ' + obs)
@@ -671,8 +635,6 @@ def collect(
             else:
                 data['bayesian'][key] = bayes(key, node)
     if 'joint_distributions' in blocks:
-        from .information import collect as collect_joint
-
         collect_joint(blocks['joint_distributions'], data)
     if 'causal' in blocks:
         from .causal import collect as collect_causal
@@ -689,45 +651,6 @@ def collect(
         with claim.locate_errors():
             data['proofs'].append(engine.result(claim.text, True))
     return data
-
-
-def distribution(
-    node: Node,
-) -> dict[str, str]:
-    """
-    Normalize a finite distribution by outcome.
-
-    Parameters
-    ----------
-    node : Node
-        Parsed declaration with its source location.
-
-    Returns
-    -------
-    dict
-        Exact weights indexed by outcome.
-    """
-    entries = list(node.mapping())
-    node.check(len(entries) == 1, 'expected one distribution')
-    header, _, table = entries[0]
-    m = re.fullmatch(r'distribution\[([0-9]+)\]\{value,probability\}', header)
-    table.check(
-        m and int(m[1]) == len(table.children) > 0,
-        'expected distribution[N]{value,probability} with N rows',
-    )
-    outcomes = {}
-    for row in table.children:
-        cols = row.leaf().split(',')
-        row.check(len(cols) == 2, 'expected value, probability')
-        with row.locate_errors():
-            value = number(cols[0].strip())
-        row.check(value not in outcomes, 'duplicate outcome')
-        with row.locate_errors():
-            outcomes[value] = number(cols[1].strip(), True)
-    total = sum(outcomes.values())
-    if total != 1:
-        table.fail(f'distribution probabilities must sum to 1, found {total}')
-    return {str(k): str(v) for k, v in outcomes.items()}
 
 
 def engine(
@@ -754,54 +677,7 @@ def engine(
     ValueError
         If the namespace lacks a probability model.
     """
-    data = schema.get('probability', {}).get(scope)
-    if data is None:
-        raise ValueError('no probability model in ' + scope)
-    return Engine(data, schema.get('modal', {}).get(scope))
-
-
-def event(
-    text: str,
-    names: set[str] | None = None,
-) -> tuple[Any, ...]:
-    """
-    Parse a Boolean event expression.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-    names : set of str, optional
-        Accumulate the atomic events needed for symbolic enumeration.
-
-    Returns
-    -------
-    tuple
-        Logical tree for the event.
-    """
-    t = parse_formula(text)
-
-    def check(
-        a: tuple[Any, ...],
-    ) -> None:
-        """
-        Validate a component of the event expression.
-
-        Parameters
-        ----------
-        a : object
-            Left operand or item under consideration.
-        """
-        if a[0] in ('atom', 'member'):
-            if names is not None:
-                names.add(Checker.key(a))
-            return
-        require(a[0] in ('¬', '∧', '∨', '⇒', '⇔'), 'expected a Boolean event')
-        for child in a[1:]:
-            check(child)
-
-    check(t)
-    return t
+    return Engine.from_schema(schema, scope)
 
 
 def indicator(

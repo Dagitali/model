@@ -58,8 +58,9 @@ from modellang_core import v1
 
 for module in (modellang_core, v1):
     for name in sorted(module.__all__):
-        getattr(module, name)
-        print(module.__name__, name)
+        obj = getattr(module, name)
+        origin = f'{obj.__module__}.{obj.__qualname__}' if callable(obj) else repr(obj)
+        print(module.__name__, name, origin)
 """
     exports = subprocess.check_output([sys.executable, '-c', export_probe])
     prefix = f'modellang_core-{version}'
@@ -127,6 +128,7 @@ for module in (modellang_core, v1):
             )
             if installed != exports:
                 raise ValueError(f'{package.name}: public exports differ from checkout')
+            verify_sdk(root, cli, environment, package)
             if check_types:
                 run(
                     sys.executable,
@@ -233,6 +235,67 @@ for module in (modellang_core, v1):
                             f'got {actual}',
                         )
             print(package.name, expected)
+
+
+def verify_sdk(
+    root: Path,
+    cli: Path,
+    environment: dict[str, str],
+    package: Path,
+) -> None:
+    """
+    Compare SDK v1 replies using identical input files and working paths.
+
+    Parameters
+    ----------
+    root : Path
+        Isolated directory containing the verified source fixtures.
+    cli : Path
+        Installed console script.
+    environment : dict
+        Environment without checkout paths.
+    package : Path
+        Artifact under test.
+
+    Raises
+    ------
+    ValueError
+        If installed responses or diagnostics differ from the checkout.
+    """
+    cases = json.loads((root / 'spec/sdk-v1-cases.json').read_bytes())
+    requests = ''.join(
+        json.dumps(dict(version=1, id=str(i), method=c['method'], params=c['params']))
+        + '\n'
+        for i, c in enumerate(cases, 1)
+    )
+    # Only the reference process may import the checkout.
+    reference = subprocess.run(
+        [sys.executable, '-m', 'modellang_core', 'sdk'],
+        cwd=root,
+        env={**environment, 'PYTHONPATH': str(Path.cwd())},
+        capture_output=True,
+        encoding='utf-8',
+        input=requests,
+        check=True,
+    )
+    installed = subprocess.run(
+        [cli, 'sdk'],
+        cwd=root,
+        env=environment,
+        capture_output=True,
+        encoding='utf-8',
+        input=requests,
+        check=True,
+    )
+    if installed.stderr != reference.stderr:
+        raise ValueError(f'{package.name}: SDK stderr differs from checkout')
+    expected = reference.stdout.splitlines()
+    actual = installed.stdout.splitlines()
+    if len(actual) != len(cases) or len(expected) != len(cases):
+        raise ValueError(f'{package.name}: expected {len(cases)} SDK replies')
+    for index, (left, right) in enumerate(zip(expected, actual, strict=True), 1):
+        if json.loads(left) != json.loads(right):
+            raise ValueError(f'{package.name}: SDK case {index} differs from checkout')
 
 
 # !SECTION

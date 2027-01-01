@@ -11,11 +11,11 @@ from argparse import Namespace
 from pathlib import Path
 
 from ..kernel import replay, require
+from ..language.provenance import manifest
 from ..language.records import Facts
 from ..language.serialization import dump_ir
 from ..language.source import source_level
 from ..language.validation import checked, checked_file
-from ..provenance import manifest
 from ..verification.certificates import certificate
 from ..verification.serialization import output
 
@@ -117,7 +117,8 @@ def dispatch(
         output(path, '.modelproof', doc)
         print('PROVED', len(doc['payload']['claims']), 'claim(s)')
     else:
-        from ..presentation import explain, lean
+        from ..interop.lean_proofs import lean
+        from ..presentation.explanations import explain
 
         print(
             lean(doc['payload'])

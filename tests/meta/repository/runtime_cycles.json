@@ -41,21 +41,8 @@
     "interactive.repl"
   ],
   "distribution.packages": [
-    "distribution.resolver",
-    "distribution.storage",
-    "execution",
     "language.validation",
     "ontology.vocabulary"
-  ],
-  "distribution.resolver": [
-    "language.module_syntax"
-  ],
-  "distribution.storage": [
-    "distribution.resolver"
-  ],
-  "execution": [
-    "language.validation",
-    "logic.proofs.search"
   ],
   "interactive.repl": [
     "cli",
@@ -79,23 +66,15 @@
   ],
   "language.loading": [
     "distribution.packages",
-    "language.declarations",
-    "language.module_syntax"
-  ],
-  "language.module_syntax": [
-    "logic.frames"
+    "language.declarations"
   ],
   "language.resolution": [
     "analogy",
     "analogy.verification",
     "language.constraints",
     "language.loading",
-    "language.module_syntax",
-    "logic.frames",
     "logic.fuzzy",
-    "logic.modal",
     "logic.temporal",
-    "math.probability",
     "natural_language.probability",
     "science.biology"
   ],
@@ -106,14 +85,8 @@
     "language.constraints",
     "language.syntax"
   ],
-  "logic.frames": [
-    "logic.temporal"
-  ],
   "logic.fuzzy": [
     "language.validation"
-  ],
-  "logic.modal": [
-    "logic.frames"
   ],
   "logic.proofs.search": [
     "language.validation"
@@ -124,17 +97,8 @@
   "math.category": [
     "language.validation"
   ],
-  "math.information": [
-    "language.validation",
-    "math.probability"
-  ],
-  "math.probability": [
-    "logic.modal",
-    "math.information"
-  ],
   "natural_language.probability": [
-    "language.syntax",
-    "math.probability"
+    "language.syntax"
   ],
   "ontology.vocabulary": [
     "language.syntax"

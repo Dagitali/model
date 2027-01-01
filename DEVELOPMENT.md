@@ -112,7 +112,7 @@ relative to `modellang_core/` unless a different directory is shown.
 | Horn inference, assumption proposals, propositional analysis, spatial and temporal reasoning, and proof search | `logic/` |
 | Computer science | `tech/computer_science.py` |
 | Controlled-language translation | `natural_language/`, `ontology/vocabulary.py`, and `vocabulary.model` |
-| Diagnostics and standard ontologies | `diagnostics.py` and `stdlib/` |
+| Diagnostics and standard ontologies | `language/diagnostics.py` and `stdlib/` |
 | Optional local chat adapter | `tools/local_chat_adapter.py` |
 | Regression tests and runnable examples | `tests/` and `examples/` |
 | Grammar and semantics | `spec/` |
@@ -189,6 +189,11 @@ integration tests.  For example, after activating the environment, run
 strict set from the full-package audit.  Use `make coverage` to find missed branches and
 `make test-meta` for offline repository checks.  See [coverage summaries] to read the report or
 display a single module as Markdown.
+
+After changing execution dependencies, run
+`python -m pytest tests/meta/repository/test_m_architecture.py tests/meta/repository/test_m_delivery.py`.
+Use `python -m tools.core_boundaries --behavior` to compare CLI, SDK, and proof results with
+`spec/execution-baseline.json`.  Review platform-specific paths and system error messages.
 
 For a release, run `make check-release` after `make setup`.  This builds the artifacts and checks a
 typed client against each installed Python distribution.  Use `make check-all` to include workflow

@@ -11,10 +11,12 @@ The distribution checks run this example outside the source checkout.
 import json
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from importlib import import_module
 from importlib.metadata import distribution, version
 from importlib.resources import files
 from importlib.util import find_spec
+from io import StringIO
 from pathlib import Path
 
 from modellang_core import (
@@ -32,6 +34,7 @@ from modellang_core import (
     explore,
     explorer_html,
     parse,
+    run,
     search_proofs,
     serialize,
     v1,
@@ -71,10 +74,12 @@ from modellang_core.math import (
     algebra,
     category,
     causal,
+    distributions,
     expressions,
     induction,
     information,
     integers,
+    measures,
     probability,
     sequences,
     symbolic,
@@ -90,6 +95,7 @@ from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
 from modellang_core.ontology import DEFAULT_VOCABULARY, STD, concepts, standard_library
 from modellang_core.reasoning import execution, routing
+from modellang_core.runtime.execution import run as run_program
 from modellang_core.science import (
     astronomy,
     biology,
@@ -118,6 +124,15 @@ for resource in ('py.typed', 'elements.csv', 'explorer.html', 'vocabulary.model'
     assert (package / resource).is_file(), resource
 assert STD == package / 'stdlib'
 assert DEFAULT_VOCABULARY == package / 'vocabulary.model'
+assert run is run_program
+program_path = Path('examples/negation.model')
+with redirect_stdout(StringIO()) as transcript:
+    assert run(program_path.read_text(encoding='utf8'), program_path)
+assert transcript.getvalue().endswith('noncircles\n?x\nTile\n(1 rows)\n')
+program_path = Path('examples/legacy/unknown.model')
+with redirect_stdout(StringIO()) as transcript:
+    assert not run(program_path.read_text(encoding='utf8'), program_path)
+assert 'UNKNOWN R is a Square' in transcript.getvalue()
 assert parse is v1.parse is syntax.parse
 assert serialize is v1.serialize is syntax.serialize
 assert dump_ir is v1.dump_ir is syntax.dump_ir
@@ -186,6 +201,10 @@ for domain in (
     'chemistry',
     'computer_science',
     'concepts',
+    'diagnostics',
+    'execution',
+    'provenance',
+    'rendering',
     'explorer',
     'geology',
     'meteorology',
@@ -246,7 +265,8 @@ assert si.convert('1', 'km', 'm') == 1000
 assert callable(revision.Snapshot) and callable(learning.propose)
 assert callable(spatial.check)
 assert temporal.iso(temporal.day('2024-02-29')) == '2024-02-29'
-assert callable(information.entropy) and callable(probability.Engine)
+assert information.entropy is measures.entropy
+assert issubclass(probability.Engine, distributions.Distribution)
 assert callable(induction.collect) and callable(integers.compute)
 assert callable(sequences.patterns) and callable(symbolic.formula)
 assert astronomy.meters('au') == 149597870700

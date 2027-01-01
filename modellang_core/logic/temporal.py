@@ -14,6 +14,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from ..language.source import Node, bullets
+from ..language.source import day as day
 from ..lexical import ID
 from .proofs.solver import check_claim, core_labels
 
@@ -43,32 +44,6 @@ RELATIONS = {
 
 
 # SECTION: FUNCTIONS
-
-
-def day(
-    s: str,
-) -> int:
-    """
-    Convert an ISO calendar date to an ordinal.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-
-    Returns
-    -------
-    int
-        Ordinal day in the proleptic Gregorian calendar.
-
-    Raises
-    ------
-    ValueError
-        If the value is not a valid ISO calendar date.
-    """
-    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', s):
-        raise ValueError('expected YYYY-MM-DD')
-    return date.fromisoformat(s).toordinal()
 
 
 def install(

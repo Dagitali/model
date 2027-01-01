@@ -105,10 +105,13 @@ The typed client compares `model explore` and `:graph` output with Python render
 that `model/graph` renders the open buffer.  All four paths use the installed template.
 
 The [installation tests] resolve every name in `modellang_core.__all__` and
-`modellang_core.v1.__all__` and compare the exported names with the checkout.  The installed CLI
-runs logic, math, science, and tech examples from the source archive, including modus ponens and
-modus tollens.  It also locks a temporary chemistry project offline, runs `sync --frozen --offline`,
-and tests the project.  The lock must remain byte-for-byte unchanged.
+`modellang_core.v1.__all__` and compare names, defining objects, and constant values with the
+checkout.  Each installation calls the public `run` function on a successful query and an unknown
+claim.  It also replays `spec/sdk-v1-cases.json` through `model sdk` and compares decoded replies
+and standard error with the checkout in the same temporary directory.  The installed CLI runs logic,
+math, science, and tech examples from the source archive, including modus ponens and modus tollens.
+It also locks a temporary chemistry project offline, runs `sync --frozen --offline`, and tests the
+project.  The lock must remain byte-for-byte unchanged.
 
 `make check-release` also runs strict mypy on the client against each installation.  To repeat the
 same installed-client checks without rebuilding, run `python tools/test_dist.py dist --check-types`

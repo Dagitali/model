@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TypeGuard
 
 from .contracts import SDKError
-from .diagnostics import error
+from .language.diagnostics import error
 
 # SECTION: FUNCTIONS
 
