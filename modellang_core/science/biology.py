@@ -12,7 +12,6 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .. import rendering
 from ..commands import run_report
 from ..kernel import require
 from ..language.records import typed_facts
@@ -20,6 +19,7 @@ from ..language.source import Node
 from ..lexical import ID, REF
 from ..logic.horn import Program, Proof, close
 from ..ontology import STD
+from ..presentation import rendering
 
 if TYPE_CHECKING:
     from ..language.records import Module

@@ -72,6 +72,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, causal inference, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Conversational input, bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |
 | `ontology` | Class definitions, exclusions, signatures, identity, multilingual labels, and standard dictionaries | `python -m pytest tests/unit/ontology tests/integration/ontology` |
+| `presentation` | Analogy reports, signed atoms, explanations, search evidence, and Lean proof output | `python -m pytest tests/unit/presentation tests/unit/interop/test_u_lean_proofs.py` |
 | `reasoning` | Ground answers, engine selection, execution, and evidence across clients | `python -m pytest tests/unit/reasoning tests/integration/reasoning` |
 | `runtime` | Command order, proof outcomes, terminal output, and exit status | `python -m pytest tests/unit/runtime tests/integration/runtime` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |

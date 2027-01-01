@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 from ...language.source import source_level
 from ...math import symbolic
-from ...rendering import render
+from ...presentation.rendering import render
 from ..horn import Atom, Rule, variables
 from .solver import core_labels, countermodel, instantiate, open_universal
 

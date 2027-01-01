@@ -23,8 +23,8 @@ from ..logic.horn import (
     variables,
     verify,
 )
+from ..presentation.rendering import render
 from ..reasoning.binding import project
-from ..rendering import render
 from . import reporting
 
 if TYPE_CHECKING:

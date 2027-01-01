@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Self
 from ..lexical import ID, NATURAL
 from ..ontology import DEFAULT_VOCABULARY
 from ..ontology.vocabulary import clean, key, validate_dictionary
-from ..rendering import complement
+from ..presentation.rendering import complement
 
 if TYPE_CHECKING:
     from ..language.records import Module

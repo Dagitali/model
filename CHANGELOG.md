@@ -52,6 +52,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Group atom wording, analogy reports, proof explanations, and search output under `presentation`
+  and move Horn proof export to `interop.lean_proofs`.
+
 - Separate temporary questions, query projection, program execution, and terminal reporting while
   preserving the public `modellang_core.run` entry point.
 

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from ..logic.proofs.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
-from ..presentation import format_search
+from ..presentation.search import format_search
 
 # SECTION: FUNCTIONS
 

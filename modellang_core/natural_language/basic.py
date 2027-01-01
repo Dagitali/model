@@ -12,7 +12,7 @@ from pathlib import Path
 from ..language.syntax import parse
 from ..lexical import HORN_TERM, ID
 from ..logic.horn import Atom
-from ..rendering import ADJECTIVES, RELATIONAL_VERBS, complement
+from ..presentation.rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 
 # SECTION: FUNCTIONS
 

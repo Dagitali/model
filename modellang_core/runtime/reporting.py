@@ -11,7 +11,7 @@ from typing import Any
 
 from ..language.validation import Prepared
 from ..logic.horn import Atom, Proof, Query, explain
-from ..presentation import format_search
+from ..presentation.search import format_search
 
 # SECTION: FUNCTIONS
 
@@ -158,7 +158,7 @@ def report(
                 )
     ok = True
     if analogy:
-        from ..presentation import display_analogy
+        from ..presentation.analogy import display_analogy
 
         display_analogy(analogy)
         ok = analogy['status'] == 'VERIFIED'

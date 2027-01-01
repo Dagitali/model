@@ -21,7 +21,7 @@ from ..language.source import tree
 from ..language.validation import checked
 from ..logic.horn import Atom, Program, close
 from ..logic.proofs.search import run_search
-from ..rendering import render
+from ..presentation.rendering import render
 
 # SECTION: CLASSES
 
