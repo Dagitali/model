@@ -7,8 +7,8 @@ Handle information arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..commands import run_report
 from ..math import information as engine
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

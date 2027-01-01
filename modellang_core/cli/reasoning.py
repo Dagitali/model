@@ -11,11 +11,11 @@ from pathlib import Path
 from typing import NoReturn, Protocol, Self
 
 from ..client_requests import resolve_input
-from ..commands import parse_arguments
 from ..contracts import SDKError
 from ..reasoning.evidence import render
 from ..reasoning.execution import execute
 from ..reasoning.routing import ENGINES, OPERATIONS, Request
+from .arguments import parse_arguments
 
 # SECTION: PROTECTED PROTOCOLS
 

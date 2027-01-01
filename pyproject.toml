@@ -159,7 +159,9 @@ follow_imports = "silent"
 files = [
   # Runtime and SDK modules
   "modellang_core/client_requests.py",
-  "modellang_core/commands.py",
+  "modellang_core/cli/arguments.py",
+  "modellang_core/cli/reporting.py",
+  "modellang_core/cli/sdk.py",
   "modellang_core/contracts.py",
   "modellang_core/kernel.py",
   "modellang_core/interop/lean_proofs.py",
@@ -370,7 +372,9 @@ workflow-parser = "scoped"
 include = [
   # Runtime and SDK modules
   "modellang_core/client_requests.py",
-  "modellang_core/commands.py",
+  "modellang_core/cli/arguments.py",
+  "modellang_core/cli/reporting.py",
+  "modellang_core/cli/sdk.py",
   "modellang_core/contracts.py",
   "modellang_core/kernel.py",
   "modellang_core/interop/lean_proofs.py",

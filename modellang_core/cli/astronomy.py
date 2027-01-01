@@ -7,8 +7,8 @@ Handle astronomy arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..commands import run_report
 from ..science import astronomy as engine
+from .reporting import run_report
 
 # SECTION: PROTECTED FUNCTIONS
 

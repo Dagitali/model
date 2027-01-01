@@ -177,7 +177,7 @@ and `editor.workspace.Workspace` for operations across open files.  The `model-l
 calls `editor.server.serve`.  The server uses the workbench for proof sessions.
 
 The following paths are relative to `modellang_core/`.  The [domain suites] list the corresponding
-test commands, including the CLI adapters that remain at the package root.
+test commands, including the command adapters under `cli/`.
 
 | Former module | Current location |
 | --- | --- |
@@ -308,33 +308,35 @@ files require separate checks.
 | `modellang_core.analogy.theory` | `Theory` | `kernel`, `language.loading`, `language.records`, `language.source`, `language.validation`, `logic.formulas`, `logic.horn`, `logic.proofs.prover` | `analogy.mapping`, `analogy.suggestion`, `analogy.verification`, `interactive.explorer` |
 | `modellang_core.analogy.transfer` | `transfer_analogy` | `analogy.mapping`, `analogy.verification`, `kernel`, `logic.proofs.search`, `language.validation` | `analogy` |
 | `modellang_core.analogy.verification` | `verify_analogy` | `analogy.mapping`, `analogy.theory`, `kernel`, `language.source`, `language.validation`, `logic.horn`, `logic.proofs.prover`, `logic.proofs.search` | `analogy`, `analogy.transfer`, `cli.analogy`, `language.resolution` |
-| `modellang_core.cli.analogy` | `command` | `analogy`, `analogy.mapping`, `analogy.verification`, `kernel`, `presentation.analogy` | — |
-| `modellang_core.cli.arguments` | `parse_file_arguments` | `cli.help`, `cli.registry` | `cli.main` |
-| `modellang_core.cli.astronomy` | `command` | `commands`, `language.validation`, `science.astronomy` | — |
-| `modellang_core.cli.biology` | `command` | `commands`, `language.validation`, `science.biology` | — |
-| `modellang_core.cli.category` | `command` | `commands`, `language.validation`, `math.category` | — |
-| `modellang_core.cli.causal` | `command` | `commands`, `language.validation`, `math.causal` | — |
-| `modellang_core.cli.chemistry` | `command` | `commands`, `science.chemistry` | — |
-| `modellang_core.cli.computer_science` | `command` | `commands`, `language.validation`, `tech.computer_science` | — |
-| `modellang_core.cli.database` | `command` | `storage.benchmark`, `storage.database` | — |
-| `modellang_core.cli.discovery` | `command` | `discovery.analysis` | — |
-| `modellang_core.cli.documents` | `command` | `documents.review`, `documents.tracing` | — |
-| `modellang_core.cli.fuzzy` | `command` | `commands`, `language.validation`, `logic.fuzzy`, `numeric_syntax` | — |
-| `modellang_core.cli.geology` | `command` | `commands`, `language.validation`, `science.geology` | — |
+| `modellang_core.cli.analogy` | `command` | `analogy`, `analogy.mapping`, `analogy.verification`, `cli.arguments`, `kernel`, `presentation.analogy` | — |
+| `modellang_core.cli.arguments` | `parse_file_arguments` | `cli.help` | `cli.analogy`, `cli.category`, `cli.causal`, `cli.computer_science`, `cli.database`, `cli.discovery`, `cli.documents`, `cli.fuzzy`, `cli.main`, `cli.meteorology`, `cli.passages`, `cli.probability`, `cli.reasoning`, `cli.reporting`, `cli.sdk`, `cli.search`, `cli.selftest`, `cli.si` |
+| `modellang_core.cli.astronomy` | `command` | `cli.reporting`, `language.validation`, `science.astronomy` | — |
+| `modellang_core.cli.biology` | `command` | `cli.reporting`, `language.validation`, `science.biology` | — |
+| `modellang_core.cli.category` | `command` | `cli.arguments`, `cli.reporting`, `language.validation`, `math.category` | — |
+| `modellang_core.cli.causal` | `command` | `cli.arguments`, `cli.reporting`, `language.validation`, `math.causal` | — |
+| `modellang_core.cli.chemistry` | `command` | `cli.reporting`, `science.chemistry` | — |
+| `modellang_core.cli.computer_science` | `command` | `cli.arguments`, `cli.reporting`, `language.validation`, `tech.computer_science` | — |
+| `modellang_core.cli.database` | `command` | `cli.arguments`, `storage.benchmark`, `storage.database` | — |
+| `modellang_core.cli.discovery` | `command` | `cli.arguments`, `discovery.analysis` | — |
+| `modellang_core.cli.documents` | `command` | `cli.arguments`, `documents.review`, `documents.tracing` | — |
+| `modellang_core.cli.fuzzy` | `command` | `cli.arguments`, `cli.reporting`, `language.validation`, `logic.fuzzy`, `numeric_syntax` | — |
+| `modellang_core.cli.geology` | `command` | `cli.reporting`, `language.validation`, `science.geology` | — |
 | `modellang_core.cli.help` | `show_help` | — | `cli.arguments`, `cli.main` |
-| `modellang_core.cli.information` | `command` | `commands`, `language.validation`, `math.information` | — |
+| `modellang_core.cli.information` | `command` | `cli.reporting`, `language.validation`, `math.information` | — |
 | `modellang_core.cli.main` | `main` | `cli.arguments`, `cli.help`, `cli.registry`, `cli.verification`, `distribution.packages`, `editor.server`, `interop.exchange`, `interop.graphview`, `interop.structured`, `language.diagnostics`, `language.syntax`, `natural_language.basic`, `natural_language.concepts`, `natural_language.passages`, `natural_language.time`, `natural_language.translation`, `ontology.standard_library`, `runtime.execution`, `version` | `__main__`, `cli` |
-| `modellang_core.cli.meteorology` | `command` | `commands`, `language.validation`, `science.meteorology` | — |
-| `modellang_core.cli.modal` | `command` | `commands`, `language.syntax`, `natural_language.modal` | — |
-| `modellang_core.cli.passages` | `command` | `commands`, `natural_language.passages`, `natural_language.time` | — |
-| `modellang_core.cli.physics` | `command` | `commands`, `science.physics` | — |
-| `modellang_core.cli.probability` | `command` | `commands`, `kernel`, `language.syntax`, `math.probability`, `natural_language.probability` | — |
-| `modellang_core.cli.reasoning` | `command` | `client_requests`, `commands`, `contracts`, `reasoning.evidence`, `reasoning.execution`, `reasoning.routing` | `interactive.repl` |
-| `modellang_core.cli.registry` | `command_module` | — | `cli.arguments`, `cli.main`, `interactive.repl` |
-| `modellang_core.cli.search` | `command` | `logic.proofs.search`, `presentation.search` | — |
-| `modellang_core.cli.selftest` | `command` | `commands`, `reasoning.execution`, `reasoning.routing`, `science.si`, `v1` | — |
-| `modellang_core.cli.si` | `command` | `commands`, `science.si` | — |
-| `modellang_core.cli.truth_tables` | `command` | `commands`, `language.records`, `language.validation`, `logic.truth_tables` | — |
+| `modellang_core.cli.meteorology` | `command` | `cli.arguments`, `cli.reporting`, `language.validation`, `science.meteorology` | — |
+| `modellang_core.cli.modal` | `command` | `cli.reporting`, `language.syntax`, `natural_language.modal` | — |
+| `modellang_core.cli.passages` | `command` | `cli.arguments`, `natural_language.passages`, `natural_language.time` | — |
+| `modellang_core.cli.physics` | `command` | `cli.reporting`, `science.physics` | — |
+| `modellang_core.cli.probability` | `command` | `cli.arguments`, `kernel`, `language.syntax`, `math.probability`, `natural_language.probability` | — |
+| `modellang_core.cli.reasoning` | `command` | `cli.arguments`, `client_requests`, `contracts`, `reasoning.evidence`, `reasoning.execution`, `reasoning.routing` | `interactive.repl` |
+| `modellang_core.cli.registry` | `command_module` | — | `cli.main`, `interactive.repl` |
+| `modellang_core.cli.reporting` | `run_report` | `cli.arguments` | `cli.astronomy`, `cli.biology`, `cli.category`, `cli.causal`, `cli.chemistry`, `cli.computer_science`, `cli.fuzzy`, `cli.geology`, `cli.information`, `cli.meteorology`, `cli.modal`, `cli.physics`, `cli.truth_tables` |
+| `modellang_core.cli.sdk` | `command` | `cli.arguments`, `protocol` | — |
+| `modellang_core.cli.search` | `command` | `cli.arguments`, `logic.proofs.search`, `presentation.search` | — |
+| `modellang_core.cli.selftest` | `command` | `cli.arguments`, `reasoning.execution`, `reasoning.routing`, `science.si`, `v1` | — |
+| `modellang_core.cli.si` | `command` | `cli.arguments`, `science.si` | — |
+| `modellang_core.cli.truth_tables` | `command` | `cli.reporting`, `language.records`, `language.validation`, `logic.truth_tables` | — |
 | `modellang_core.cli.verification` | `dispatch` | `interop.lean`, `interop.lean_proofs`, `kernel`, `language.provenance`, `language.records`, `language.serialization`, `language.source`, `language.validation`, `logic.arguments`, `logic.truth_tables`, `presentation.explanations`, `verification.certificates`, `verification.serialization` | `cli.main` |
 | `modellang_core.discovery.analysis` | `analyze` | `discovery.observations`, `discovery.verification`, `language.records`, `language.syntax`, `language.validation`, `logic.horn`, `logic.proofs.prover`, `math.sequences` | `cli.discovery`, `storage.database` |
 | `modellang_core.discovery.conjectures` | `prepare` | `language.records`, `language.source`, `lexical`, `logic.formulas`, `logic.horn`, `math.sequences` | `language.resolution` |
@@ -518,7 +520,6 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Token patterns and shared expression parsing serve multiple languages. | `lexical`, `numeric_syntax`, `parsing` | — |
 | Replay certificates independently of the installed package. | `kernel` | — |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `protocol`, `v1` | — |
-| Shared argument parsing and report helpers serve multiple domains. | `commands` | — |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 
 The `cli` package exposes `main` and loads command adapters on demand.  Unit suites mirror the

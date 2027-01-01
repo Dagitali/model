@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from ..discovery.analysis import analyze
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -37,7 +38,9 @@ def command(
     parser.add_argument('--ask')
     for flag in ('prove', 'explain', 'json'):
         parser.add_argument('--' + flag, action='store_true')
-    args = parser.parse_args(argv[1:])
+    args = parse_arguments(parser, argv[1:])
+    if isinstance(args, int):
+        return args
     try:
         rows = analyze(
             args.file.read_text(encoding='utf8'),

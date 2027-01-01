@@ -10,8 +10,8 @@ import re
 import sys
 from pathlib import Path
 
-from ..commands import parse_arguments
 from ..natural_language.passages import compile_passage, equivalent
+from .arguments import parse_arguments
 
 # SECTION: PROTECTED FUNCTIONS
 
@@ -56,11 +56,6 @@ def command(
     -------
     int
         Process exit status, with zero indicating success.
-
-    Raises
-    ------
-    SystemExit
-        If both operands of an equivalence check request standard input.
     """
     parser = argparse.ArgumentParser(prog='model ' + argv[0])
     parser.add_argument('file', type=Path)
@@ -84,7 +79,12 @@ def command(
     try:
         if compare:
             if str(args.file) == str(args.other) == '-':
-                parser.error('only one file may be stdin')
+                parser.print_usage(sys.stderr)
+                print(
+                    f'{parser.prog}: error: only one file may be stdin',
+                    file=sys.stderr,
+                )
+                return 2
             result = equivalent(_read(args.file), _read(args.other))
         else:
             text = _read(args.file)

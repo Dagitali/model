@@ -6,8 +6,8 @@ Handle chemistry arguments, terminal output, and exit status.
 
 import argparse
 
-from ..commands import run_report
 from ..science.chemistry import USAGE, evaluate
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

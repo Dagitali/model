@@ -6,8 +6,8 @@ Handle physics arguments, terminal output, and exit status.
 
 import argparse
 
-from ..commands import run_report
 from ..science.physics import evaluate
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

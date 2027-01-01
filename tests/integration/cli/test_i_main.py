@@ -32,7 +32,11 @@ for domain in ('logic', 'math', 'natural_language', 'science', 'tech'):
         importlib.import_module(item.name)
 from modellang_core.science.chemistry import evaluate
 assert evaluate('count', 'H2O') == 'H=2, O=1'
-assert 'modellang_core.commands' not in sys.modules
+from io import StringIO
+from modellang_core.protocol import serve
+output = StringIO()
+serve(StringIO('{}\\n'), output)
+assert output.getvalue()
 assert 'modellang_core.cli' not in sys.modules
 """
         subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
@@ -40,11 +44,15 @@ assert 'modellang_core.cli' not in sys.modules
     @pytest.mark.parametrize(
         'verb',
         [
+            'analogy',
             'astronomy',
             'biology',
             'category',
             'chemistry',
             'computer-science',
+            'db',
+            'discover',
+            'document',
             'equivalent',
             'fuzzy',
             'geology',
@@ -53,11 +61,12 @@ assert 'modellang_core.cli' not in sys.modules
             'modal',
             'physics',
             'probability',
+            'search',
             'truth-table',
             'understand',
         ],
     )
-    def test_domain_usage(
+    def test_command_usage(
         self: Self,
         verb: str,
         capsys: pytest.CaptureFixture[str],
@@ -68,7 +77,7 @@ assert 'modellang_core.cli' not in sys.modules
         Parameters
         ----------
         verb : str
-            Registered domain command.
+            Registered command requiring operands.
         capsys : pytest.CaptureFixture
             Capture each invocation independently.
         """
@@ -106,6 +115,7 @@ adapters = {
     'modal': 'modal',
     'physics': 'physics',
     'probability': 'probability',
+    'sdk': 'sdk',
     'search': 'search',
     'self-test': 'selftest',
     'si': 'si',

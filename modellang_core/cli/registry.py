@@ -28,7 +28,7 @@ COMMAND_MODULES = {
     'information': '.information',
     'infer': '.reasoning',
     'truth-table': '.truth_tables',
-    'sdk': '..protocol',
+    'sdk': '.sdk',
     'self-test': '.selftest',
     'construct': '..interactive.construct',
     'explore': '..interactive.explorer',

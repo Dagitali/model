@@ -118,9 +118,7 @@ class TestRelease:
             Capture the CLI output and diagnostics.
         """
         version = read_version(ROOT)
-        with pytest.raises(SystemExit) as exit_:
-            main(['--version'])
-        assert exit_.value.code == 0
+        assert main(['--version']) == 0
         assert capsys.readouterr() == (f'MODEL {version}\n', '')
         assert main(['--help']) == 0
         assert capsys.readouterr().out.startswith(f'MODEL {version} —')
@@ -267,9 +265,7 @@ class TestRelease:
         capsys : pytest.CaptureFixture[str]
             Capture usage errors separately from normal output.
         """
-        with pytest.raises(SystemExit) as failure:
-            main(arguments.split())
-        assert failure.value.code == 2
+        assert main(arguments.split()) == 2
         output, error = capsys.readouterr()
         assert not output
         assert message in error

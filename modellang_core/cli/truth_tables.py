@@ -9,7 +9,6 @@ import json
 import sys
 from pathlib import Path
 
-from ..commands import run_report
 from ..language.records import Facts
 from ..language.validation import checked, checked_file
 from ..logic.truth_tables import (
@@ -18,6 +17,7 @@ from ..logic.truth_tables import (
     analyze,
     truth_table,
 )
+from .reporting import run_report
 
 # SECTION: PROTECTED FUNCTIONS
 

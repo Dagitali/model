@@ -91,10 +91,8 @@ class TestCommandLine:
                 side_effect=RecursionError,
             ),
             patch('sys.stdin', StringIO()),
-            pytest.raises(SystemExit) as failure,
         ):
-            main(['check', '-'])
-        assert failure.value.code == 2
+            assert main(['check', '-']) == 2
         assert 'nesting exceeds supported depth' in capsys.readouterr().err
 
     def test_unknown_help_command(self: Self) -> None:

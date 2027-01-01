@@ -68,7 +68,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
-| `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
+| `model sdk` | `cli.sdk.command` passes the terminal streams to `protocol.serve`, which reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
@@ -163,14 +163,16 @@ directly with the current program, bypassing command-line parsing and file loadi
 The CLI and shell use `cli.registry.command_module` to load registered commands relative to
 `modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/registry.py` limits dispatch to known
 names.  Discovery commands, `understand`, and `equivalent` receive the original verb.  Other
-handlers receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an
-exit status for commands that handle help and usage errors in process.  `commands.run_report` routes
-results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
-for calculation errors and status 2 for usage errors.
+handlers receive the remaining arguments.  The dispatcher passes registered names to the file parser
+so `cli.arguments` can build help without importing the registry.  Embedded callers of `main`
+receive status 0 for help and 2 for usage errors.  The executable converts that return value to a
+process exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
+`cli.reporting.run_report` writes results to stdout and diagnostics to stderr.  Physics and
+chemistry use status 1 for calculation errors and status 2 for usage errors.
 
-`commands.file_operations` registers subcommands that take an ontology path first.  Each command
-declares its remaining operands in evaluation order and uses `language.validation.checked_file` to
-load the ontology.
+`cli.arguments.file_operations` registers subcommands that take an ontology path first.  Each
+command declares its remaining operands in evaluation order and uses
+`language.validation.checked_file` to load the ontology.
 
 The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
 `client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
