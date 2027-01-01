@@ -238,6 +238,22 @@ class TestWorkflow(SubtestSuite):
         ]
         assert commands.index('make setup') < commands.index('make docs')
 
+    def test_editor_audit_report(self: Self) -> None:
+        """Keep the editor JSON report available after a failed npm audit."""
+        policy = workflow('security')
+        job = policy['jobs']['editor-audit']
+        assert 'if' not in job
+        audit, upload = job['steps'][-2:]
+        assert audit['working-directory'] == 'tools/client'
+        assert '--json' in audit['run']
+        assert '> "$GITHUB_WORKSPACE/$EDITOR_AUDIT_FILENAME"' in audit['run']
+        assert 'hashFiles(env.EDITOR_AUDIT_FILENAME)' in upload['if']
+        assert upload['with']['path'] == '${{ env.EDITOR_AUDIT_FILENAME }}'
+        assert upload['with']['name'] == '${{ env.EDITOR_AUDIT_ARTIFACT_NAME }}'
+        assert upload['with']['retention-days'] == '${{ env.ARTIFACT_RETENTION_DAYS }}'
+        assert policy['env']['EDITOR_AUDIT_FILENAME'] == 'editor-audit.json'
+        assert policy['env']['EDITOR_AUDIT_ARTIFACT_NAME'] == 'editor-audit'
+
     def test_gitflow_triggers(self: Self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
         gates = workflow('pr')
