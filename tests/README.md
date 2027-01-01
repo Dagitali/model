@@ -43,7 +43,7 @@ directory, so path selection and marker selection cover the same suites.
 ```sh
 pytest --collect-only -q
 pytest -m unit
-pytest tests/integration/test_i_sdk_transport.py::TestSDKTransport::test_empty_projection
+pytest tests/integration/sdk/test_i_protocol.py::TestSDKTransport::test_empty_projection
 make test TEST_ARGS="-x -q"
 make test-host HOST_TEST_PATHS=tests/unit HOST_TEST_ARGS=-q
 ```
@@ -93,6 +93,7 @@ For one module, pair the matching filenames from the [move inventory].  For exam
 Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call
 diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Run
 `make test-integration` to include shared scenarios such as SDK requests and cross-domain reasoning.
+Run `python -m pytest tests/unit/sdk tests/integration/sdk` for SDK contracts and wire responses.
 
 ## Dependency Prerequisites
 
@@ -187,9 +188,9 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 [conftest]: conftest.py
 [Installation test]: e2e/test_e_installation.py
 [Typed client]: e2e/test_e_typed_client.py
+[SDK transport]: integration/sdk/test_i_protocol.py
 [core invariants]: integration/test_i_invariants.py
 [CLI tests]: integration/test_i_release.py
-[SDK transport]: integration/test_i_sdk_transport.py
 [delivery tests]: meta/repository/test_m_delivery.py
 [Documentation checks]: meta/repository/test_m_documentation.py
 [API checks]: meta/repository/test_m_public_api.py

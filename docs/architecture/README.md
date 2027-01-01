@@ -397,11 +397,13 @@ The runtime graph includes package initialization, deferred imports, both comman
 self-test loaders.  It excludes type-only imports.  The remaining cyclic group involves the language
 linker and domain readers.  Neither command registry loads the shell.
 `tests/meta/repository/runtime_cycles.json` records only the edges on those cycles.  A new edge that
-closes a cycle fails with its dependency path, even inside an existing group.  SDK modules must
-never reach the CLI.  The CLI initializer exposes `main` and leaves individual command adapters
-unloaded.  Startup cannot reach other clients through a helper.  Imports in decorators and default
-arguments run when Python defines the function, even if nobody calls it.  The body of a function or
-lambda runs later.
+closes a cycle fails with its dependency path, even inside an existing group.  The SDK and shell
+cannot import each other, the editor, or the CLI, even through a helper.  The SDK boundary includes
+the public `contracts` and `v1` modules.  The editor can use proof sessions and graph previews
+without importing the CLI.  The CLI initializer exposes `main` and leaves command adapters unloaded.
+Startup cannot reach other clients through a helper.  Imports in decorators and default arguments
+run when Python defines the function, even if nobody calls it.  The body of a function or lambda
+runs later.
 
 The architecture tests also trace deferred, literal dynamic, and type-only imports through
 intermediate modules.  Within the five execution packages, the following table lists the allowed
@@ -417,9 +419,10 @@ violation reports a shortest import path from the offending service.
 | `runtime` | `language`, `presentation`, `reasoning.binding` |
 
 The installed client checks the SDK result against the exported reasoning result before loading the
-CLI.  It then resolves both console scripts, checks the startup module set, and loads each
-registered command from the installation.  The distribution smoke test exercises both `model` and
-`python -m modellang_core`, including the path, line, and column for malformed standard input.
+CLI.  It resolves both console scripts, sends an initialization request to `model-lsp`, checks help
+in a fresh interpreter, and loads each registered command from the installation.  The distribution
+smoke test exercises both `model` and `python -m modellang_core`.  It compares JSON Lines replies
+with the checkout and checks the path, line, and column for malformed standard input.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.
@@ -456,7 +459,7 @@ exercised by an SDK response alone.
 
 ```sh
 make conformance
-python -m pytest tests/unit/sdk tests/integration/test_i_sdk.py tests/integration/editor \
+python -m pytest tests/unit/sdk tests/integration/sdk tests/integration/editor \
     tests/unit/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py
 ```
 
@@ -474,7 +477,13 @@ flowchart TD
     D["Install modellang-core"] --> M["model"]
     D --> L["model-lsp"]
     D --> P["import modellang_core"]
+    D --> Module
     M --> C["cli.main"]
+    Module["python -m modellang_core"] --> C
+    A -->|sdk| Transport["cli.sdk"] --> Protocol["sdk.protocol"]
+    Protocol --> API["Python SDK v1"]
+    P --> API
+    API --> Requests["sdk.requests"]
     L --> S["editor.server.serve"]
     C -->|repl or no arguments| Startup["cli.repl"] --> R["interactive.repl"]
     C --> A["cli.registry.command_module"]
@@ -485,7 +494,6 @@ flowchart TD
     S --> E["editor.workspace.Workspace"] --> Doc["editor.document.Doc"]
     Doc --> Positions["editor.positions"]
     S --> W["editor.workbench.Workbench"] --> Proof["interactive.construct.ProofSession"]
-    P --> V["Python SDK v1"]
 ```
 
 The [core boundary baseline] records the v0.6.0 import graph, public bindings, test paths, and
@@ -518,7 +526,7 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [compatibility baseline]: ../../spec/compatibility-baseline.json
 [shared cases]: ../../spec/sdk-v1-cases.json
 [import buffer test]: ../../tests/integration/editor/test_i_workspace.py
-[SDK tests]: ../../tests/integration/test_i_sdk.py
+[SDK tests]: ../../tests/integration/sdk/test_i_sdk.py
 [conformance runner]: ../../tools/conformance.py
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md

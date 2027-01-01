@@ -42,9 +42,9 @@ The report covers committed sources.  It does not establish licensing or release
 
 [Distribution checks] verify the [typing marker] and package contents.  The [installation harness]
 runs the [typed client] against separate installations of the wheel and source distribution outside
-the checkout.  Each installation must resolve the root and SDK exports, match discovery results
-across clients, regenerate the saved Horn and deduction certificates, and replay them with
-`python -IS`.
+the checkout.  Both `model sdk` and `python -m modellang_core sdk` replay the shared JSON Lines
+cases.  Each installation must resolve the root and SDK exports, match discovery results across
+clients, regenerate the saved Horn and deduction certificates, and replay them with `python -IS`.
 
 Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
 and `make test-meta` for the [architecture checks] and [unit suite inventory].
