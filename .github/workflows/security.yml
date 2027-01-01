@@ -49,6 +49,8 @@ env:
   AUDIT_ARTIFACT_NAME: runtime-audit
   AUDIT_FILENAME: audit.json
   DEFAULT_PYTHON_VERSION: '3.13'
+  EDITOR_AUDIT_ARTIFACT_NAME: editor-audit
+  EDITOR_AUDIT_FILENAME: editor-audit.json
   PIP_AUDIT_VERSION: '2.10.1'
   PACKAGE_DISTRIBUTION_NAME: modellang-core
   QUALITY_AUDIT_FILENAME: quality-audit.json
@@ -164,13 +166,15 @@ jobs:
 
       - name: Audit the editor lockfile
         working-directory: tools/client
-        run: npm audit --package-lock-only --include=dev --json > ../../editor-audit.json
+        run: |
+          npm audit --package-lock-only --include=dev --json \
+            > "$GITHUB_WORKSPACE/$EDITOR_AUDIT_FILENAME"
 
       - name: Upload findings even when vulnerabilities are found
-        if: ${{ always() && hashFiles('editor-audit.json') != '' }}
+        if: ${{ always() && hashFiles(env.EDITOR_AUDIT_FILENAME) != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
         with:
-          name: editor-audit
-          path: editor-audit.json
+          name: ${{ env.EDITOR_AUDIT_ARTIFACT_NAME }}
+          path: ${{ env.EDITOR_AUDIT_FILENAME }}
           if-no-files-found: error
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
