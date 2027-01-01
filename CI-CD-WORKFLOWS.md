@@ -101,9 +101,9 @@ Require those checks in branch protection to enforce the gate at merge time.
 
 The scheduled, manual, and reusable jobs run pip-audit for locked runtime and quality packages and
 npm audit for editor dependencies, including build tools.  Advisory queries send package names and
-versions to PyPI or npm.  Review Popo by its pinned Git revision.  The quality audit includes its
-registry dependencies.  The jobs apply no automatic fixes.  GitHub retains available reports for 14
-days even if the audit fails.
+versions to PyPI or npm.  The quality audit includes Popo's registry dependencies.  Follow the
+[Git dependency review] for the pinned Popo revision itself.  The jobs apply no automatic fixes.
+GitHub retains available reports for 14 days even if the audit fails.
 
 | Audit | Artifact | Report |
 | --- | --- | --- |
@@ -234,6 +234,7 @@ result in the [example index].
 [changelog]: CHANGELOG.md
 [configurable PR routing]: CONTRIBUTING.md#configurable-pr-routing
 [roadmap]: ROADMAP.md
+[Git dependency review]: docs/REPOSITORY_TOOLS.md#git-dependency-review
 [branch coverage]: docs/coverage-summaries.md
 [guardrails profile]: docs/guardrails.md
 [hosted settings audit]: docs/hosted-audit.md
