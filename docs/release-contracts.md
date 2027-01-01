@@ -141,10 +141,11 @@ rebuild both files from the npm lockfile and compare them with the release commi
 ## Delivery Verification
 
 The [delivery workflow] records SHA-256 hashes for the wheel, source archive, and Python CycloneDX
-inventory in `SHA256SUMS`.  Stable builds also hash the VSIX and Node.js archive.  Both clients
-include the project license.  Keep `sdk/node/LICENSE` identical to the root `LICENSE`.  The stable
-build installs the Node.js archive offline and uses the installed Python CLI to prove a sample
-claim.
+inventory in `SHA256SUMS`.  Stable builds also hash the VSIX, Node.js archive, and
+`editor-sbom.json`.  Before generating checksums, CD verifies that the editor inventory records the
+selected version and the SHA-256 digest of the exact VSIX being released.  Both clients include the
+project license.  Keep `sdk/node/LICENSE` identical to the root `LICENSE`.  The stable build
+installs the Node.js archive offline and uses the installed Python CLI to prove a sample claim.
 
 Each downstream job checks the manifest against its build digest before verifying the files.
 The registry receives only the wheel and source archive.  After upload, the workflow compares
