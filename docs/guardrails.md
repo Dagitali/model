@@ -16,7 +16,8 @@ Maintainer Notes
 
 Run `make setup` then `make check` from a checkout.  The quality group in [pyproject.toml] requires
 Python 3.13 or 3.14.  The runtime requires Python 3.13 or later.  The lock selects Popo v0.25.1 by
-Git commit and keeps quality tools out of the default runtime, audit, and SBOM environments.
+Git commit and keeps quality tools out of the default runtime and its inventory.  The security
+workflow audits the locked quality group separately from the runtime and editor dependencies.
 
 - [Consumer Policy](#consumer-policy)
 - [Make Target](#make-target)

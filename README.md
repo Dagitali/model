@@ -85,8 +85,8 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.7.3] — 2027-01-01.  Updated the bundled VS Code client dependency, added pull request
-audits, and extended release checks to cover the editor and installed Python dependencies.
+[MODEL v0.7.3] — 2027-01-01.  Patched minimatch in the VS Code extension, required dependency audits
+for pull requests and merge queues, and added a verified editor inventory to release assets.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact

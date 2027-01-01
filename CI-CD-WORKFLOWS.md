@@ -54,7 +54,7 @@ persistence.
 
 Pushes to `main`, `develop`, and the feature, bugfix, release, hotfix, chore, ci, and docs branch
 families run source and release record checks.  PRs and merge groups targeting `main` or `develop`
-run the same checks plus the routing guard.
+also run the routing guard and the three [dependency audits](#security-checks).
 
 Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
 same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
@@ -179,6 +179,13 @@ their status even when the artifact job succeeds.
 ```mermaid
 flowchart TD
     P["Integration pull request"] --> G["PR Gates"]
+    G --> R["Target guard and release records"]
+    G --> A1["Python runtime audit"]
+    G --> A2["Python quality audit"]
+    G --> A3["Editor lockfile audit"]
+    A1 --> S["Source checks on Python 3.13 and 3.14"]
+    A2 --> S
+    A3 --> S
     P --> M["Documentation"]
     P --> C["Continuous integration"]
     C --> A["Guardrails"]
