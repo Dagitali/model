@@ -84,9 +84,9 @@ Both archives must contain one matching copy of each Python module, including ne
 initializers, the `py.typed` marker, standard ontologies, `vocabulary.model`, `elements.csv`, and
 `explorer.html`.  The [release verifier] and [installation tests] share the [Python archive checks].
 These checks compare the files byte for byte with the checkout and reject extra Python modules in
-either archive.  The release verifier matches Python test files in the source archive by their full
-paths, so suites in separate packages can share a filename.  The archive checks also verify the
-selected [worked examples] and saved certificates before installation.
+either archive.  In the source archive, the checks also compare the unit and integration suites for
+`cli`, `editor`, `interactive`, and `sdk` with the checkout by full path and content.  The archive
+checks also verify the selected [worked examples] and saved certificates before installation.
 
 Documentation tests match tracked root Markdown files and indexed guides to the archive inventory.
 The source archive must contain exactly one regular file for each root document, `docs/README.md`,
@@ -104,16 +104,17 @@ The typed client compares `model explore` and `:graph` output with Python render
 `explore` and `explorer_html`.  It also sends an unsaved document to the language server and checks
 that `model/graph` renders the open buffer.  All four paths use the installed template.
 
-The [installation tests] resolve every name in `modellang_core.__all__` and
-`modellang_core.v1.__all__` and compare names, defining objects, and constant values with the
-checkout.  Each installation calls the public `run` function on a successful query and an unknown
-claim.
+The [installation tests] compare the public exports of `modellang_core`, `modellang_core.v1`, and
+`modellang_core.contracts` with the checkout.  Each installation calls the public `run` function on
+a successful query and an unknown claim.  The typed client checks both console scripts, sends an
+initialization request to `model-lsp`, and verifies in a fresh interpreter that displaying CLI help
+leaves command adapters unloaded.  It also resolves each registered command from the installation.
 
-For each archive, the harness sends the requests from `spec/sdk-v1-cases.json` to two processes in
-the same temporary directory.  The project interpreter runs `python -m modellang_core sdk` with the
-source tree on `PYTHONPATH`.  The installed `model sdk` runs without that override.  Both must exit
-successfully, return one JSON reply per request, and agree on the decoded replies and standard
-error.
+For each archive, the harness sends the requests from `spec/sdk-v1-cases.json` to three processes in
+the same temporary directory.  The reference interpreter runs `python -m modellang_core sdk` with
+the checkout on `PYTHONPATH`.  The installed console script runs `model sdk` and the installed
+interpreter runs `python -I -m modellang_core sdk`.  All three must exit successfully, return one
+JSON reply per request, and agree on the decoded replies and standard error.
 
 The installed CLI runs logic, math, science, and tech examples from the source archive, including
 modus ponens and modus tollens.  It also locks a temporary chemistry project offline, runs

@@ -247,7 +247,8 @@ Implementation paths start at `modellang_core/` and test paths at `tests/unit/`.
 | `syntax.py` | `language/syntax.py` | `language/test_u_syntax.py` |
 | `validation.py` | `language/validation.py` | `language/test_u_validation.py` |
 
-Source diagnostics use only the standard library.  The shared `SDKError` stays in `contracts.py`.
+Source diagnostics use only the standard library.  The shared `SDKError` is defined in
+`reasoning.validation` and re-exported by `sdk.contracts`, `contracts`, and `v1`.
 `language.provenance` reads existing records and source headers.  It does not import database access
 or certificate assembly.  Moving it into the lightweight language package adds no cycle.
 
@@ -536,10 +537,12 @@ The `cli` package exposes `main` and loads command adapters on demand.  Unit sui
 modules under `tests/unit/cli/`.  Integration tests cover dispatch, discovery, and document commands in
 `tests/integration/cli/` and exercise domain operations in their respective suites.
 
-Keep the six additional integration suites at the integration root.  `agents` covers modal agents,
-and `sdk` and `sdk_transport` exercise clients.  `invariants`, `negation`, and `release` cover
-multiple domains.  In particular, keep science negation, CLI help, and the unit suite's syntax round
-trips in their shared suites.
+The SDK unit suites mirror `sdk.contracts`, `sdk.requests`, and `sdk.protocol` under
+`tests/unit/sdk/`.  Under `tests/integration/sdk/`, `test_i_sdk.py` checks the public operations and
+shared wire cases, and `test_i_protocol.py` checks empty projections across the transport.
+
+Four suites remain at the integration root.  `agents` covers modal agents, and `invariants`,
+`negation`, and `release` cover multiple domains.
 
 ## Test and Coverage Baseline
 

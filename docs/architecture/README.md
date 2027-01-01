@@ -163,11 +163,10 @@ program directly, bypassing file loading.
 
 For registered adapters, `cli.main.dispatch_registered` uses `cli.registry.command_module` to load
 the selected module.  Discovery commands, `understand`, and `equivalent` receive the original verb.
-Other handlers receive the remaining arguments.  The dispatcher passes registered names to the
-file parser
-so `cli.arguments` can build help without importing the registry.  Embedded callers of `main`
-receive status 0 for help and 2 for usage errors.  The executable converts that return value to a
-process exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
+Other handlers receive the remaining arguments.  The dispatcher passes registered names to the file
+parser so `cli.arguments` can build help without importing the registry.  Callers of `main` receive
+status 0 for help and 2 for usage errors.  The executable converts that return value to a process
+exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
 `cli.reporting.run_report` writes results to stdout and diagnostics to stderr.  Physics and
 chemistry use status 1 for calculation errors and status 2 for usage errors.
 
