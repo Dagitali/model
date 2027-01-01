@@ -116,11 +116,14 @@ class TestWorkflow(SubtestSuite):
         assert audits['if'] == "github.event_name != 'push'"
         checks = jobs['check']
         assert checks['needs'] == 'dependencies'
-        assert '!cancelled()' in checks['if']
+        assert checks['if'] == '${{ !cancelled() }}'
+        assert checks['strategy']['fail-fast'] == 'false'
+        assert 'continue-on-error' not in checks
         gate = checks['steps'][0]
         assert gate['if'] == (
-            "github.event_name != 'push' && needs.dependencies.result != 'success'"
+            "always() && github.event_name != 'push' && needs.dependencies.result != 'success'"
         )
+        assert 'continue-on-error' not in gate
         assert gate['run'] == 'exit 1'
 
         policy = workflow('security')
@@ -132,6 +135,7 @@ class TestWorkflow(SubtestSuite):
         ):
             job = policy['jobs'][name]
             assert job['permissions'] == {'contents': 'read'}
+            assert 'if' not in job and 'needs' not in job
             assert 'continue-on-error' not in job
             steps = job['steps']
             (audit,) = (s for s in steps if command in s.get('run', ''))
@@ -242,7 +246,6 @@ class TestWorkflow(SubtestSuite):
         """Keep the editor JSON report available after a failed npm audit."""
         policy = workflow('security')
         job = policy['jobs']['editor-audit']
-        assert 'if' not in job
         audit, upload = job['steps'][-2:]
         assert audit['working-directory'] == 'tools/client'
         assert '--json' in audit['run']
