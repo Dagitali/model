@@ -149,9 +149,11 @@ documentation by component.  Include results, skips, and migration risks in the 
 
 ### GitHub Automation
 
-[Dependabot] targets `develop` for GitHub Actions, uv, pre-commit, and the npm editor client.
-Review the manifest and lockfile together for dependency changes.  The [dependency playbook] covers
-runtime requirements and the [client checks] cover changes under `tools/client/`.
+[Dependabot] targets `develop` for scheduled version updates to GitHub Actions, uv, pre-commit, and
+the npm editor client.  Security updates target the default branch, `main`.  Follow the
+[branch routing rules](#protected-branches-and-pr-routing) when integrating a security fix.  Review
+the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
+requirements and the [client checks] cover changes under `tools/client/`.
 
 For workflow changes, compare triggers, job permissions, and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,

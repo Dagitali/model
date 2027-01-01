@@ -94,9 +94,11 @@ flowchart TD
     S["Stable tag or manual validation"] --> R["Validate tag and release records"]
     P --> B["Build and test wheel and source archive"]
     R --> B
-    B -->|Development| T["Upload through testpypi"]
-    B -->|Validation only| N["Stop before publication"]
-    B -->|Stable publication| G["Attach Python packages, VSIX, Node.js SDK, SBOM and checksums to GitHub release"]
+    B --> A["Verify Python inventory and audit installed dependencies"]
+    A -->|Development| T["Upload through testpypi"]
+    A -->|Stable| E["Audit editor lockfile and verify VSIX inventory"]
+    E -->|Validation only| N["Stop before publication"]
+    E -->|Publish| G["Attach four packages, both inventories, and checksums to GitHub release"]
     G --> Y["Upload through pypi"]
     T --> V["Compare both published hashes with the build"]
     Y --> V
@@ -175,8 +177,8 @@ before starting another build.
 
 Stable builds use `make build` to package all four distributions.  The GitHub release includes the
 wheel, source archive, `model-language-VERSION.vsix`, `dagitali-model-VERSION.tgz`,
-`python-sbom.json`, and `SHA256SUMS`.  Only the wheel and source archive go to PyPI.  The workflow
-leaves npm and the VS Code Marketplace untouched.
+`editor-sbom.json`, `python-sbom.json`, and `SHA256SUMS`.  Only the wheel and source archive go to
+PyPI.  The workflow leaves npm and the VS Code Marketplace untouched.
 
 Before a stable release, check the distributions against the [MIT License] and review
 [distribution readiness] for publisher names.  Confirm repository visibility and publisher
@@ -212,8 +214,10 @@ changes repository visibility.
 
 ## Verification and Recovery
 
-The isolated builds verify metadata, install both formats, and create a CycloneDX inventory and
-SHA-256 manifest.  After upload, CD compares both registry digests with the build.
+Both delivery routes verify Python metadata, test both Python package formats, and check the
+CycloneDX inventory against the installed wheel and its dependencies.  Stable builds also verify the
+editor inventory against the VSIX.  Each route hashes its packages and inventories in `SHA256SUMS`.
+After upload, CD compares both registry digests with the build.
 
 ### Published Wheel Verification
 

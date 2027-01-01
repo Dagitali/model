@@ -66,6 +66,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.7.0 | Extended RDF vocabulary mappings and added typed imports for CSV, JSON, SQL, and SPARQL results with row and column citations. | [MODEL v0.7.0] |
 | 0.7.1 | Separated program execution from evidence formatting and shared exact calculations between probability and information theory. | [MODEL v0.7.1] |
 | 0.7.2 | Fixed SDK comparisons in automated distribution checks and exposed errors from failed SDK processes. | [MODEL v0.7.2] |
+| 0.7.3 | Patched minimatch in the VS Code extension, required dependency audits for pull requests and merge queues, and added a verified editor inventory to release assets. | [MODEL v0.7.3] |
 
 ### Capability Guide
 
@@ -188,6 +189,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.7.0]: docs/releases/v0.7.0.md
 [MODEL v0.7.1]: docs/releases/v0.7.1.md
 [MODEL v0.7.2]: docs/releases/v0.7.2.md
+[MODEL v0.7.3]: docs/releases/v0.7.3.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

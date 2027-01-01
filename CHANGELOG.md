@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.7.3\] - 2027-01-01](#073---2027-01-01)
 - [\[0.7.2\] - 2027-01-01](#072---2027-01-01)
 - [\[0.7.1\] - 2027-01-01](#071---2027-01-01)
 - [\[0.7.0\] - 2026-12-31](#070---2026-12-31)
@@ -53,6 +54,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.7.3] - 2027-01-01
+
+[MODEL v0.7.3] — Patched minimatch in the VS Code extension, required dependency audits for pull
+requests and merge queues, and added a verified editor inventory to release assets.
 
 ## [0.7.2] - 2027-01-01
 
@@ -478,4 +484,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.7.0]: docs/releases/v0.7.0.md
 [MODEL v0.7.1]: docs/releases/v0.7.1.md
 [MODEL v0.7.2]: docs/releases/v0.7.2.md
+[MODEL v0.7.3]: docs/releases/v0.7.3.md
 [tests overview]: tests/README.md

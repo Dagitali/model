@@ -121,14 +121,14 @@ not insert dates into an ontology.
 
 - [International Commission on Stratigraphy, International Chronostratigraphic Chart, December 2024][International Commission on Stratigraphy]
 - [USGS, The Relative Time Scale]
-- [USGS, Using Radioactive Decay to Determine Geologic Age]
+- [USGS, Radiometric Time Scale]
 - [Smith College, mineral formulas]
-- [Arizona State University, rock classification]
+- [USGS, Collecting Rocks]
 
 [complete example]: ../../examples/sciences/geology.model
 [standard module]: ../../modellang_core/stdlib/geology.model
+[USGS, Collecting Rocks]: https://pubs.usgs.gov/gip/collect1/collectgip.html
 [USGS, The Relative Time Scale]: https://pubs.usgs.gov/gip/fossils/scale.html
-[Arizona State University, rock classification]: https://ratw.asu.edu/aboutrocks_howcategorize.html
+[USGS, Radiometric Time Scale]: https://pubs.usgs.gov/gip/geotime/radiometric.html
 [International Commission on Stratigraphy]: https://stratigraphy.org/ICSchart/ChronostratChart2024-12.pdf
 [Smith College, mineral formulas]: https://www.science.smith.edu/geosciences/petrology/Minerals_for_WebPage.pdf
-[USGS, Using Radioactive Decay to Determine Geologic Age]: https://www.usgs.gov/educational-resources/geologic-age-using-radioactive-decay-determine-geologic-age

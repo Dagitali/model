@@ -8,10 +8,16 @@ Notes
 Inspect triggers, installation steps, and publication permissions offline.
 """
 
+import hashlib
+import json
+import os
 import re
+import shutil
+import subprocess
 import tomllib
 from collections import Counter
 from importlib.util import find_spec
+from pathlib import Path
 from typing import Any, Self
 
 import pytest
@@ -107,6 +113,41 @@ class TestWorkflow(SubtestSuite):
         assert jobs['verify-index']['permissions'] == {}
         for name in ('select-release', 'build'):
             assert jobs[name]['permissions'] == {'contents': 'read'}
+
+    def test_dependency_audits(self: Self) -> None:
+        """Fail source checks if an audit fails on a PR or merge group."""
+        jobs = workflow('pr')['jobs']
+        audits = jobs['dependencies']
+        assert audits['uses'] == './.github/workflows/security.yml'
+        assert audits['if'] == "github.event_name != 'push'"
+        checks = jobs['check']
+        assert checks['needs'] == 'dependencies'
+        assert checks['if'] == '${{ !cancelled() }}'
+        assert checks['strategy']['fail-fast'] == 'false'
+        assert 'continue-on-error' not in checks
+        gate = checks['steps'][0]
+        assert gate['if'] == (
+            "always() && github.event_name != 'push' && needs.dependencies.result != 'success'"
+        )
+        assert 'continue-on-error' not in gate
+        assert gate['run'] == 'exit 1'
+
+        policy = workflow('security')
+        assert {'workflow_call', 'schedule', 'workflow_dispatch'} <= policy['on'].keys()
+        for name, command in (
+            ('audit', 'pip-audit@'),
+            ('quality-audit', 'pip-audit@'),
+            ('editor-audit', 'npm audit --package-lock-only --include=dev'),
+        ):
+            job = policy['jobs'][name]
+            assert job['permissions'] == {'contents': 'read'}
+            assert 'if' not in job and 'needs' not in job
+            assert 'continue-on-error' not in job
+            steps = job['steps']
+            (audit,) = (s for s in steps if command in s.get('run', ''))
+            assert 'if' not in audit and 'continue-on-error' not in audit
+            assert 'always()' in steps[-1]['if']
+            assert steps[-1]['uses'].startswith('actions/upload-artifact@')
 
     def test_disposable_installation(self: Self) -> None:
         """
@@ -207,6 +248,76 @@ class TestWorkflow(SubtestSuite):
         ]
         assert commands.index('make setup') < commands.index('make docs')
 
+    def test_editor_audit_report(self: Self) -> None:
+        """Keep the editor JSON report available after a failed npm audit."""
+        policy = workflow('security')
+        job = policy['jobs']['editor-audit']
+        audit, upload = job['steps'][-2:]
+        assert audit['working-directory'] == 'tools/client'
+        assert '--json' in audit['run']
+        assert '> "$GITHUB_WORKSPACE/$EDITOR_AUDIT_FILENAME"' in audit['run']
+        assert 'hashFiles(env.EDITOR_AUDIT_FILENAME)' in upload['if']
+        assert upload['with']['path'] == '${{ env.EDITOR_AUDIT_FILENAME }}'
+        assert upload['with']['name'] == '${{ env.EDITOR_AUDIT_ARTIFACT_NAME }}'
+        assert upload['with']['retention-days'] == '${{ env.ARTIFACT_RETENTION_DAYS }}'
+        assert policy['env']['EDITOR_AUDIT_FILENAME'] == 'editor-audit.json'
+        assert policy['env']['EDITOR_AUDIT_ARTIFACT_NAME'] == 'editor-audit'
+
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq', 'sha256sum'))),
+        reason='The release checksum step requires Bash, jq, and sha256sum',
+    )
+    def test_editor_inventory_checksums(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Block checksums for a different VSIX of the same version.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated release assets and workflow output.
+        """
+        steps = workflow('cd')['jobs']['build']['steps']
+        script = next(s['run'] for s in steps if s.get('id') == 'bundle')
+        dist = tmp_path / 'dist'
+        dist.mkdir()
+        for name in ('a.whl', 'a.tar.gz', 'dagitali-model-1.0.tgz', 'python-sbom.json'):
+            (dist / name).touch()
+        vsix = dist / 'model-language-1.0.vsix'
+        inventory = dist / 'editor-sbom.json'
+        digest = hashlib.sha256(b'original').hexdigest()
+        component = {
+            'version': '1.0',
+            'hashes': [{'alg': 'SHA-256', 'content': digest}],
+        }
+        inventory.write_text(
+            json.dumps({'metadata': {'component': component}}),
+            encoding='utf-8',
+        )
+        env = {
+            **os.environ,
+            'GITHUB_OUTPUT': str(tmp_path / 'output'),
+            'MODE': 'release',
+            'VERSION': '1.0',
+            'ARTIFACT_NAME': 'test',
+        }
+        checksums = dist / 'SHA256SUMS'
+        for data, expected in ((b'changed', 1), (b'original', 0)):
+            vsix.write_bytes(data)
+            result = subprocess.run(
+                ['bash', '-eo', 'pipefail', '-c', script],
+                cwd=tmp_path,
+                env=env,
+                check=False,
+            )
+            assert result.returncode == expected
+            assert checksums.exists() == (expected == 0)
+        for asset in (vsix, inventory):
+            checksum = hashlib.sha256(asset.read_bytes()).hexdigest()
+            assert f'{checksum}  ./{asset.name}' in checksums.read_text()
+
     def test_gitflow_triggers(self: Self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
         gates = workflow('pr')
@@ -268,7 +379,7 @@ class TestWorkflow(SubtestSuite):
                 assert 'sha256sum "${files[@]}" | cmp - SHA256SUMS' in command
                 assert 'test "${#entries[@]}" -eq "$((${#files[@]} + 1))"' in command
                 assert (
-                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)'
                     in command
                 )
                 assert 'modellang_core-$VERSION-py3-none-any.whl' in command
@@ -328,6 +439,7 @@ class TestWorkflow(SubtestSuite):
                 'dist/*.whl',
                 'dist/*.vsix',
                 'dist/*.tgz',
+                'dist/editor-sbom.json',
                 'dist/python-sbom.json',
                 'dist/SHA256SUMS',
             ]
@@ -341,10 +453,99 @@ class TestWorkflow(SubtestSuite):
         assert check < inventory
         assert runtime in commands[inventory:]
         assert '--validate --output-file dist/python-sbom.json' in commands[inventory:]
+        comparison = commands.index('diff -u "$RUNNER_TEMP/inventory.txt" -')
+        audit = commands.index('pip-audit@')
+        assert inventory < comparison < audit < commands.index('sha256sum ./*.whl')
+        assert '--requirement "$RUNNER_TEMP/sbom.txt"' in commands[audit:]
+        assert '--strict --disable-pip --no-deps' in commands[audit:]
         assert (
             'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS'
             in commands[inventory:]
         )
+
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq'))),
+        reason='The delivery step requires POSIX Bash and jq',
+    )
+    @pytest.mark.parametrize(
+        ('wheel', 'dependency', 'version', 'advisory', 'expected'),
+        [
+            pytest.param('1.0', '2.0', '1.0', False, 0, id='exact-pins'),
+            pytest.param('1.0', '2.1', '1.0', False, 1, id='dependency-drift'),
+            pytest.param('1.1', '2.0', '1.0', False, 1, id='wheel-drift'),
+            pytest.param('1.0', '2.0', '1.1', False, 1, id='wrong-release'),
+            pytest.param('1.0', '2.0', '1.0', True, 1, id='advisory'),
+        ],
+    )
+    def test_release_dependency_audit(
+        self: Self,
+        tmp_path: Path,
+        wheel: str,
+        dependency: str,
+        version: str,
+        advisory: bool,
+        expected: int,
+    ) -> None:
+        """
+        Test the delivery gate with offline package and advisory data.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated build directory.
+        wheel : str
+            MODEL version in the inventory.
+        dependency : str
+            Third-party version in the inventory.
+        version : str
+            Release version selected by the build.
+        advisory : bool
+            Simulate a finding from pip-audit.
+        expected : int
+            Required exit status of the complete gate.
+        """
+        cd = workflow('cd')
+        steps = cd['jobs']['build']['steps']
+        (step,) = (s for s in steps if 'pip-audit@' in s.get('run', ''))
+        assert 'if' not in step and 'continue-on-error' not in step
+        assert step['env']['VERSION'] == '${{ steps.distributions.outputs.version }}'
+        dist = tmp_path / 'dist'
+        dist.mkdir()
+        components = [
+            {'name': 'modellang-core', 'version': wheel},
+            {'name': 'example', 'version': dependency},
+        ]
+        (dist / 'python-sbom.json').write_text(
+            json.dumps({'components': components}),
+            encoding='utf-8',
+        )
+        stubs = """
+        uv() {
+          echo '[{"name":"example","version":"2.0"},{"name":"modellang-core","version":"1.0"}]'
+        }
+        uvx() {
+          cat "${!#}" > audited.txt
+          return "$AUDIT_STATUS"
+        }
+        """
+        result = subprocess.run(
+            ['bash', '-c', stubs + step['run']],
+            cwd=tmp_path,
+            env={
+                **os.environ,
+                'RUNNER_TEMP': str(tmp_path),
+                'VERSION': version,
+                'PIP_AUDIT_VERSION': cd['env']['PIP_AUDIT_VERSION'],
+                'AUDIT_STATUS': str(int(advisory)),
+            },
+            check=False,
+        )
+        assert result.returncode == expected
+        audited = tmp_path / 'audited.txt'
+        if advisory or expected == 0:
+            assert audited.read_text(encoding='utf-8') == 'example==2.0\n'
+        else:
+            assert not audited.exists()
 
     def test_runtime_inventory(self: Self) -> None:
         """Keep the SBOM generator outside the installed runtime."""
@@ -408,14 +609,25 @@ class TestWorkflow(SubtestSuite):
         assert steps.index(build) < steps.index(smoke)
         assert steps.index(smoke) < steps.index(bundle)
         assert 'npm install --offline --ignore-scripts' in smoke['run']
+        editor = next(
+            s for s in steps if 'bash tools/client/sbom.sh' in s.get('run', '')
+        )
+        assert editor['if'] == smoke['if']
+        assert steps.index(build) < steps.index(editor) < steps.index(bundle)
+        assert 'npm audit --package-lock-only' in editor['run']
+        assert 'git diff --exit-code HEAD' in editor['run']
+        ci = workflow('ci')['jobs']['artifacts']['steps']
+        assert any(s.get('run') == 'bash tools/client/sbom.sh dist' for s in ci)
+        assert 'dist/editor-sbom.json' in ci[-1]['with']['path'].splitlines()
         assert 'clients=()' in bundle['run']
         assert (
-            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)'
             in bundle['run']
         )
         publish = jobs['release']['steps'][-1]['run'].split('gh release create', 1)[1]
         assert (
-            './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS' in publish
+            './*.whl ./*.tar.gz ./*.vsix ./*.tgz editor-sbom.json python-sbom.json SHA256SUMS'
+            in publish
         )
 
     @pytest.mark.parametrize(

@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.7.2"
+version = "0.7.3"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -588,6 +588,7 @@ source-include = [
   "tools/*.py",
   "tools/client/*.cjs",
   "tools/client/*.json",
+  "tools/client/sbom.sh",
 ]
 
 [tool.uv.dependency-groups]

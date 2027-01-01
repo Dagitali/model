@@ -32,9 +32,9 @@ required checks, and local verification.
 | [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions, and publication order. | Use pytest and keep the parser in the quality group. |
 | [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run pytest on three operating systems with Python 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all six platform and interpreter combinations without publishing. |
-| [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
+| [Security] | Keep audit tools separate and retain findings on failure. | Require runtime, quality, and editor audits for pull requests and merge groups. Review Popo by Git revision and audit its registry dependencies. |
 | [Documentation] | Check Markdown headings for Title Case and sort reference footers. | Run `make docs` in the [documentation workflow] for every PR and merge group. Execute complete MODEL examples and match each contents label to its linked heading. Apply the same title rules to GitHub release categories, issue form labels, and embedded Markdown headings. Preserve release identifiers and the generated lesson name. |
-| [SBOM] | Check installed dependencies before generating the CycloneDX inventory. Include the VSIX and Node.js SDK in stable GitHub releases alongside the Python packages, inventory, and checksums. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. Validate the JSON structure with jq. |
+| [SBOM] | Check installed dependencies before generating a CycloneDX inventory. | Inventory the locked Python runtime in the SBOM workflow. CI and stable delivery verify the editor inventory against the VSIX. Delivery also checks the Python inventory against the wheel installation. |
 | [CD] | Verify wheel and source metadata, reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity, and verify the installed wheel from either index. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
 ## Repository Settings
@@ -51,14 +51,15 @@ configured in GitHub.
 | --- | --- |
 | `Guard pull request target` | Enforce branch routing on PRs and validate routing rules in the merge queue. |
 | `Validate release records` | Check the package version, changelog, release notes, and roadmap. |
-| `Source checks (3.13)` | Run lint, conformance, coverage, guardrails, and type checks. |
-| `Source checks (3.14)` | Run lint, conformance, coverage, guardrails, and type checks. |
+| `Source checks (3.13)` | Require all three dependency audits on PRs and merge groups, then run lint, conformance, coverage, guardrails, and type checks. |
+| `Source checks (3.14)` | Apply the same audit gate and source checks on Python 3.14. |
 
 MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
 is unset.  Use the variable only for additional restrictions.
 
-- [Dependabot] targets `develop` for Actions, uv, pre-commit, and the bundled npm editor client.
-  Review changes against the lockfiles.
+- [Dependabot] targets `develop` for scheduled version updates to Actions, uv, pre-commit, and the
+  npm editor client.  Security updates target the default branch.  Review changes against the
+  lockfiles.
 - [Release categories] and [ownership] follow Popo.
 - The [issue forms] and [PR template] ask for reproduction steps, proof outcomes, and compatibility
   evidence.

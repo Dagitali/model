@@ -25,6 +25,8 @@ the commands below.
 - [Local Quality Gates](#local-quality-gates)
 - [Explicit Operations](#explicit-operations)
 - [Adoption and Evidence](#adoption-and-evidence)
+  - [Git Dependency Review](#git-dependency-review)
+  - [Popo Review Record](#popo-review-record)
 
 ## Read-Only Checks
 
@@ -221,9 +223,77 @@ Keep language conformance, SDK compatibility, and release tests in MODEL.  Repor
 defects to Popo with a minimal reproduction.  Use `popo check-guardrail-parity` to compare the
 commands in Make, the hook, and CI.  Run `pre-commit run popo --all-files` to exercise the hook.
 
+### Git Dependency Review
+
 Review hosted CI results and [security checks] separately.  MODEL's quality audit exports locked
 registry dependencies for `pip-audit`, including Popo's registry dependencies.  It omits Popo itself
-from the export.  Review that dependency by its pinned Git revision.
+from the export.  For Popo and other Git dependencies, complete these steps before accepting a
+revision change.
+
+1. Inventory every Git source in `uv.lock`.  Confirm its owner and repository independently.  Match
+   the full commit in `tool.uv.sources` to both the requested and resolved revisions in the
+   lockfile.  Compare commits using the previous MODEL pin.  For a first adoption, review the
+   initial source and identify any separate upstream comparison baseline explicitly.
+2. Check changes to build hooks, executable entry points, network access, and transitive
+   dependencies.  Record the old and new revisions and the review outcome in the PR.
+3. After `make setup` in a disposable checkout, compare the installed distribution's
+   `direct_url.json` URL and `vcs_info.commit_id` with the approved source.  Follow the
+   [adoption playbook] on identical inputs.  Record versions, selected checks, exit statuses, and
+   diagnostic differences, including a failing example.
+4. Confirm the quality audit still covers each applicable registry dependency of the Git package.
+   Review any new Git dependencies separately.  Defer upgrades with unexplained differences.
+
+### Popo Review Record
+
+On 2027-01-01, MODEL commit `fff8cb045638ae1e06e5011250b5506e0bc786ac` had one Git source in
+[uv.lock][lockfile].  Popo is a quality tool.  MODEL first pinned it in `7dce890` and has used the
+same revision since.  The comparison below uses the preceding upstream release as a reference.
+There was no earlier MODEL pin.
+
+| Upstream Release | Commit Verified Against the Annotated Tag |
+| --- | --- |
+| Popo v0.25.0 (comparison only) | `d6e4868c3077966f6b19bf9578abaca6f3c8761b` |
+| Popo v0.25.1 (retained) | `77ed9b84473ad36cf20102a5a4c10d03a55f24f8` |
+
+The manifest, lockfile, and installed distribution agreed on `https://github.com/Dagitali/popo.git`
+and the v0.25.1 commit.  To inspect the comparison from a local clone of that repository, run
+
+```sh
+git ls-remote origin 'refs/tags/v0.25.0*' 'refs/tags/v0.25.1*'
+base=d6e4868c3077966f6b19bf9578abaca6f3c8761b
+pin=77ed9b84473ad36cf20102a5a4c10d03a55f24f8
+git diff --stat "$base" "$pin"
+git diff "$base" "$pin" -- pyproject.toml MANIFEST.in requirements .github
+git diff --exit-code "$base" "$pin" -- src
+```
+
+The diff covered 28 files.  Both revisions had the same `src/` tree, build backend, build
+requirements, and `popo.cli:main` entry point.  Publication and installer checks changed how
+upstream automation contacts TestPyPI and PyPI.  The installed checker gained no network calls.  The
+source manifest added the publishing guide and installer requirements.  The upstream `dev` extra
+added `setuptools-scm>=9.2,<11`, already a build requirement.  Opt-in installer tests pinned
+`pipx==1.21.5` and `uv==0.13.17`.
+
+The adoption and review lockfiles resolved the same 11 registry packages for Popo.  The quality
+audit checked all 11 among 35 registry packages and reported no known advisories.  The Git revision
+itself was outside that advisory query.
+
+| Relationship to Popo | Locked Packages |
+| --- | --- |
+| Direct | `jsonschema==4.26.0`, `markdown-it-py==4.4.0`, `packaging==26.4`, `pyyaml==6.0.5`, `tree-sitter==0.27.0`, `tree-sitter-swift==0.7.4` |
+| Transitive | `attrs==26.1.0`, `jsonschema-specifications==2025.9.1`, `mdurl==0.1.2`, `referencing==0.37.0`, `rpds-py==2026.9.1` |
+
+Both versions ran against the same disposable MODEL checkout with Python 3.13.15 and the locked
+quality environment.  Only Popo was replaced for the comparison.  Both selected the same nine checks
+in the same order from `pyproject.toml`.  The [Markdown tutorial] returned `0`, `1`, and `0` on
+valid, broken, and repaired inputs respectively.  Both reported exactly the missing anchors
+`#first-proof` and `guide.md#overview` on lines 3 and 7 of `README.md`.
+
+`make docs`, `make guardrails`, `popo check-guardrail-parity`, `pre-commit run popo --all-files`,
+and `make check` each exited with status `0` on both versions.  Each run passed 4,363 tests and
+reported identical conformance results, including 339 `PROVED`, 3 `REFUTED`, 5 `UNKNOWN`, and 1
+`VERIFIED` verdicts.  These local results support retaining the pin.  They do not establish hosted
+CI results or rule out vulnerabilities in the Git source.
 
 [common.mk]: ../.make/common.mk
 [policy.mk]: ../.make/policy.mk
