@@ -18,7 +18,10 @@ from tools.release_records import (
     CHANGELOG,
     README,
     ROADMAP,
+    Note,
+    read_notes,
     render_records,
+    update_archive,
 )
 from tools.release_version import verify_runtime
 
@@ -73,6 +76,30 @@ def checkout(tmp_path: Path) -> Path:
 
 class TestReleaseRecords:
     """Keep authored history separate from derived release navigation."""
+
+    @pytest.mark.parametrize('extra', [0, 1], ids=['exact-fit', 'wrap'])
+    def test_archive_reference(
+        self: Self,
+        extra: int,
+    ) -> None:
+        """
+        Keep the changelog reference intact at the archive width boundary.
+
+        Parameters
+        ----------
+        extra : int
+            Characters beyond the last column of a single-line entry.
+        """
+        archive = (ROOT / ARCHIVE).read_text(encoding='utf8')
+        prefix = '- [MODEL v9.3.0-rc.2] — 2030-02-03.  '
+        link = '[changes for v9.3.0-rc.2].'
+        summary = 'x' * (100 - len(prefix + '  See ' + link) + extra)
+        note = Note('9.3.0-rc.2', '2030-02-03', summary)
+        notes = [*read_notes(ROOT, {}), note]
+        result = update_archive(archive, notes)
+        separator = '\n  ' if extra else ' '
+        assert prefix + summary + '  See' + separator + link in result
+        assert update_archive(result, notes) == result
 
     @pytest.mark.parametrize(
         ('name', 'line', 'error'),

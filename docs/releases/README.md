@@ -34,6 +34,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.7 Series
 
+- [MODEL v0.7.4] — 2027-01-01.  Fixed embedded CLI exits on help and usage errors, separated shell
+  commands from CLI startup, and isolated SDK requests and JSON Lines transport.  See
+  [changes for v0.7.4].
 - [MODEL v0.7.3] — 2027-01-01.  Patched minimatch in the VS Code extension, required dependency
   audits for pull requests and merge queues, and added a verified editor inventory to release
   assets.  See [changes for v0.7.3].
@@ -216,6 +219,7 @@ headings and order below.
 [changes for v0.7.1]: ../../CHANGELOG.md#071---2027-01-01
 [changes for v0.7.2]: ../../CHANGELOG.md#072---2027-01-01
 [changes for v0.7.3]: ../../CHANGELOG.md#073---2027-01-01
+[changes for v0.7.4]: ../../CHANGELOG.md#074---2027-01-01
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -253,3 +257,4 @@ headings and order below.
 [MODEL v0.7.1]: v0.7.1.md
 [MODEL v0.7.2]: v0.7.2.md
 [MODEL v0.7.3]: v0.7.3.md
+[MODEL v0.7.4]: v0.7.4.md
