@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.7.4\] - 2027-01-01](#074---2027-01-01)
 - [\[0.7.3\] - 2027-01-01](#073---2027-01-01)
 - [\[0.7.2\] - 2027-01-01](#072---2027-01-01)
 - [\[0.7.1\] - 2027-01-01](#071---2027-01-01)
@@ -55,8 +56,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-Embedded CLI calls now return status 0 for help and 2 for usage errors without exiting the calling
-process.  The SDK transport handles JSON Lines independently of CLI argument parsing.
+## [0.7.4] - 2027-01-01
+
+[MODEL v0.7.4] — Fixed embedded CLI exits on help and usage errors, separated shell commands from
+CLI startup, and isolated SDK requests and JSON Lines transport.
 
 ## [0.7.3] - 2027-01-01
 
@@ -488,4 +491,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.7.1]: docs/releases/v0.7.1.md
 [MODEL v0.7.2]: docs/releases/v0.7.2.md
 [MODEL v0.7.3]: docs/releases/v0.7.3.md
+[MODEL v0.7.4]: docs/releases/v0.7.4.md
 [tests overview]: tests/README.md

@@ -215,7 +215,7 @@ class TestDocumentation(SubtestSuite):
         parser = MarkdownIt('commonmark')
         commands = {*HELP_TOPICS, *SUBCOMMANDS, *packages.COMMANDS}
         invocation = re.compile(
-            r'^(?:uv run )?(?:model|python3? model\.py) ([a-z][\w-]*)\b',
+            r'^(?:uv run )?(?:model|python3? (?:model\.py|-m modellang_core)) ([a-z][\w-]*)\b',
             re.MULTILINE,
         )
         for name in tracked_markdown():
@@ -404,6 +404,28 @@ class TestDocumentation(SubtestSuite):
             ROOT / 'modellang_core',
             (ROOT / 'docs/source-inventory.md').read_text(encoding='utf-8'),
         )
+
+    def test_domain_suite_commands(self: Self) -> None:
+        """Check that every package has a runnable test selection."""
+        layout = (ROOT / 'tests/README.md').read_text(encoding='utf8')
+        section = layout.partition('### Domain Suites\n')[2].partition('\n##')[0]
+        rows = re.findall(
+            r'^\| `(\w+)` \| [^|]+ \| `python -m pytest ([^`]+)` \|$',
+            section,
+            re.MULTILINE,
+        )
+        packages = (ROOT / 'modellang_core').glob('*/__init__.py')
+        assert sorted(name for name, _ in rows) == sorted(
+            path.parent.name for path in packages
+        )
+        for name, arguments in rows:
+            selected = arguments.split()
+            for path in selected:
+                assert (ROOT / path).exists(), path
+            for layer in ('unit', 'integration'):
+                suite = f'tests/{layer}/{name}'
+                if (ROOT / suite).is_dir():
+                    assert suite in selected, suite
 
     def test_duplicate_heading_targets(self: Self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""

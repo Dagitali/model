@@ -76,6 +76,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `reasoning` | Ground answers, engine selection, execution, and evidence across clients | `python -m pytest tests/unit/reasoning tests/integration/reasoning` |
 | `runtime` | Command order, proof outcomes, terminal output, and exit status | `python -m pytest tests/unit/runtime tests/integration/runtime` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
+| `sdk` | Typed contracts, request validation, shared client cases, and JSON Lines transport | `python -m pytest tests/unit/sdk tests/integration/sdk` |
 | `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/cli/test_u_database.py tests/integration/discovery/test_i_analysis.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
 | `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py` |
@@ -93,7 +94,6 @@ For one module, pair the matching filenames from the [move inventory].  For exam
 Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call
 diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Run
 `make test-integration` to include shared scenarios such as SDK requests and cross-domain reasoning.
-Run `python -m pytest tests/unit/sdk tests/integration/sdk` for SDK contracts and wire responses.
 
 ## Dependency Prerequisites
 
