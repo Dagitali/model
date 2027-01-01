@@ -66,7 +66,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.7.0 | Extended RDF vocabulary mappings and added typed imports for CSV, JSON, SQL, and SPARQL results with row and column citations. | [MODEL v0.7.0] |
 | 0.7.1 | Separated program execution from evidence formatting and shared exact calculations between probability and information theory. | [MODEL v0.7.1] |
 | 0.7.2 | Fixed SDK comparisons in automated distribution checks and exposed errors from failed SDK processes. | [MODEL v0.7.2] |
-| 0.7.3 | Updated the bundled VS Code client dependency, added pull request audits, and extended release checks to cover the editor and installed Python dependencies. | [MODEL v0.7.3] |
+| 0.7.3 | Patched minimatch in the VS Code extension, required dependency audits for pull requests and merge queues, and added a verified editor inventory to release assets. | [MODEL v0.7.3] |
 
 ### Capability Guide
 

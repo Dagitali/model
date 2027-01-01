@@ -34,9 +34,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.7 Series
 
-- [MODEL v0.7.3] — 2027-01-01.  Updated the bundled VS Code client dependency, added pull request
-  audits, and extended release checks to cover the editor and installed Python dependencies.  See
-  [changes for v0.7.3].
+- [MODEL v0.7.3] — 2027-01-01.  Patched minimatch in the VS Code extension, required dependency
+  audits for pull requests and merge queues, and added a verified editor inventory to release
+  assets.  See [changes for v0.7.3].
 - [MODEL v0.7.2] — 2027-01-01.  Fixed SDK comparisons in automated distribution checks and exposed
   errors from failed SDK processes.  See [changes for v0.7.2].
 - [MODEL v0.7.1] — 2027-01-01.  Separated program execution from evidence formatting and shared
