@@ -6,7 +6,7 @@ Handle causal arguments, terminal output, and exit status.
 
 import argparse
 
-from ..math import causal as engine
+from ..interactive.registry import evaluate
 from .arguments import file_operations
 from .reporting import run_report
 
@@ -56,7 +56,11 @@ def command(
     return run_report(
         parser,
         argv,
-        lambda args: engine.describe(checked_file(args.file), [args.op, *args.terms]),
+        lambda args: evaluate(
+            'causal',
+            [args.op, *args.terms],
+            checked_file(args.file),
+        ),
     )
 
 

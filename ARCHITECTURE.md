@@ -35,7 +35,10 @@ observable behavior.
 flowchart LR
     terminal["model or python -m modellang_core"] --> cli["cli.main"]
     cli -->|infer| registry["cli.registry"] --> adapter["cli.reasoning"]
-    adapter --> request["reasoning.routing.Request"]
+    cli -->|repl| startup["cli.repl"] --> session["interactive.repl"]
+    session -->|domain command| domains["interactive.registry"] --> engine
+    session -->|infer| shared["interactive.inference"]
+    adapter --> shared --> request["reasoning.routing.Request"]
     request --> execute["reasoning.execution.execute"]
     execute --> evidence["reasoning.evidence.Result"]
     execute --> engine["Native language and reasoning engines"]

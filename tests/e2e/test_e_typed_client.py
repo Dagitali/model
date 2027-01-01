@@ -298,6 +298,14 @@ subprocess.run(
 )
 assert Path('shell.html').read_text(encoding='utf-8') == html
 
+# The default shell must find the registered engine outside the checkout.
+transcript_text = subprocess.check_output(
+    [cli],
+    input=':astronomy convert 1 au to km\n:quit\n',
+    encoding='utf-8',
+)
+assert transcript_text.strip() == '149597870.7 km'
+
 # The editor preview must reflect unsaved changes.
 document = {'uri': propositions.resolve().as_uri(), 'version': 1}
 buffer = propositions.read_text(encoding='utf-8').replace('ModusPonens', 'PreviewOnly')

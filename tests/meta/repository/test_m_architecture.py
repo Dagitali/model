@@ -80,6 +80,7 @@ SHARED_INTEGRATION = {
     'cli.probability': 'natural_language/test_i_probability.py',
     'cli.reasoning': 'reasoning/test_i_execution.py',
     'cli.registry': 'cli/test_i_main.py',
+    'cli.repl': 'interactive/test_i_repl.py',
     'cli.reporting': 'cli/test_i_main.py',
     'cli.sdk': 'test_i_sdk.py',
     'cli.search': 'logic/proofs/test_i_search.py',
@@ -87,6 +88,8 @@ SHARED_INTEGRATION = {
     'cli.si': 'science/test_i_si.py',
     'cli.truth_tables': 'logic/test_i_truth_tables.py',
     'cli.verification': 'verification/test_i_certificates.py',
+    'interactive.inference': 'logic/test_i_learning.py',
+    'interactive.registry': 'interactive/test_i_repl.py',
     'interop.lean_proofs': 'interop/test_i_lean.py',
     'language.composition': 'interactive/test_i_repl.py',
     'language.diagnostics': 'test_i_sdk.py',
@@ -149,6 +152,7 @@ DOMAINS = {
         'probability': 'command',
         'reasoning': 'command',
         'registry': 'command_module',
+        'repl': 'command',
         'reporting': 'run_report',
         'sdk': 'command',
         'search': 'command',
@@ -186,6 +190,8 @@ DOMAINS = {
         'construct': 'ProofSession',
         'discourse': 'Context',
         'explorer': 'explore',
+        'inference': 'infer',
+        'registry': 'evaluate',
         'repl': 'Repl',
         'repl_help': 'lookup',
     },
@@ -418,6 +424,14 @@ def check_boundaries(root: Path) -> None:
     for route in dependency_paths(graph, [f'{root.name}.v1', f'{root.name}.protocol']):
         if route[-1] == cli or route[-1].startswith(cli + '.'):
             raise AssertionError('SDK imports CLI: ' + ' -> '.join(route))
+
+    shell = f'{root.name}.interactive.'
+    for route in dependency_paths(
+        graph,
+        sorted(n for n in modules if n.startswith(shell)),
+    ):
+        if route[-1] == cli or route[-1].startswith(cli + '.'):
+            raise AssertionError('Shell imports CLI: ' + ' -> '.join(route))
 
     # A domain reader can use records, but those records cannot call back
     # into that same reader, even through a function-local or typing import.
@@ -1040,8 +1054,9 @@ def resolve_loader(
                 for n in node.targets
             )
         )
+        client = package.rsplit('.', 1)[-1]
         return {
-            f'cli: {action}': resolve_name(target, package)
+            f'{client}: {action}': resolve_name(target, package)
             for action, target in registry.items()
         }
     for node in ast.walk(tree):
@@ -1408,6 +1423,15 @@ class TestArchitecture:
                     'cli/discovery': '',
                 },
                 'Eager CLI adapter: modellang_core.cli -> modellang_core.cli.main -> modellang_core.cli.discovery',
+            ),
+            (
+                {
+                    'interactive/repl': 'def feed():\n    from .. import bridge',
+                    'bridge': 'from .cli.registry import command_module',
+                    'cli/registry': '',
+                },
+                'Shell imports CLI: modellang_core.interactive.repl -> '
+                'modellang_core.bridge -> modellang_core.cli.registry',
             ),
             (
                 {
@@ -2057,6 +2081,7 @@ class TestArchitecture:
         ],
         ids=[
             'lazy-cli',
+            'shell-cli',
             'sdk-cli',
             'answers-cli',
             'syntax-editor',

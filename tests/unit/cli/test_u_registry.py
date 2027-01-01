@@ -1,45 +1,29 @@
 """
 :mod:`tests.unit.cli.test_u_registry` module.
 
-Check which adapters receive their original verb.
+Check registration separately from startup and argument forwarding.
 """
 
 from typing import Self
-from unittest.mock import patch
 
 import pytest
 
-from modellang_core.cli.registry import dispatch
+from modellang_core.cli.registry import COMMAND_MODULES, SUBCOMMANDS, command_module
+from modellang_core.interactive.registry import COMMAND_MODULES as DOMAINS
 
 # SECTION: TESTS
 
 
 class TestRegistry:
-    """Check which adapters receive their original verb."""
+    """Keep shell startup outside the adapter lookup table."""
 
-    @pytest.mark.parametrize(
-        'verb',
-        ['understand', 'equivalent', 'discover', 'conjecture', 'refute', 'infer'],
-    )
-    def test_forwarding(
-        self: Self,
-        verb: str,
-    ) -> None:
-        """
-        Keep flags and argument order when handing off to an adapter.
-
-        Parameters
-        ----------
-        verb : str
-            Shared or single-command handler to exercise.
-        """
-        args = [verb, '--json', '--', '-']
-        with patch('modellang_core.cli.registry.command_module') as load:
-            handler = load.return_value.command
-            handler.return_value = 2
-            assert dispatch(args) == 2
-            load.assert_called_once_with(verb)
-            handler.assert_called_once_with(args[1:] if verb == 'infer' else args)
+    def test_commands(self: Self) -> None:
+        """List the shell first and register all shared domains."""
+        assert SUBCOMMANDS[0] == 'repl'
+        assert 'repl' not in COMMAND_MODULES
+        assert DOMAINS.keys() <= COMMAND_MODULES.keys()
+        with pytest.raises(KeyError):
+            command_module('repl')
 
 
 # !SECTION

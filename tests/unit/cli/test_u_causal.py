@@ -20,7 +20,7 @@ class TestCausal:
         with (
             patch('modellang_core.language.validation.checked_file') as read,
             patch(
-                'modellang_core.cli.causal.engine.describe',
+                'modellang_core.math.causal.describe',
                 return_value='1/5',
             ) as show,
         ):

@@ -27,22 +27,9 @@
     "language.validation",
     "logic.proofs.search"
   ],
-  "cli": [
-    "cli.main"
-  ],
-  "cli.main": [
-    "cli.registry"
-  ],
-  "cli.registry": [
-    "interactive.repl"
-  ],
   "distribution.packages": [
     "language.validation",
     "ontology.vocabulary"
-  ],
-  "interactive.repl": [
-    "cli",
-    "cli.registry"
   ],
   "language.loading": [
     "distribution.packages"

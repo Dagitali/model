@@ -33,8 +33,7 @@ from ..runtime.execution import run as run
 from ..version import runtime_version
 from .arguments import parse_arguments, parse_file_arguments
 from .help import show_help
-from .registry import COMMAND_MODULES, SUBCOMMANDS
-from .registry import dispatch as dispatch_registered
+from .registry import COMMAND_MODULES, SUBCOMMANDS, command_module
 
 # SECTION: PROTECTED FUNCTIONS
 
@@ -76,6 +75,10 @@ def _dispatch(
         return 0
 
     action = argv[0]
+    if action == 'repl':
+        from .repl import command as start_shell
+
+        return start_shell(argv[1:])
     if action == 'dictionary':
         return dictionary_command(argv[1:])
     if action in COMMAND_MODULES:
@@ -384,6 +387,29 @@ def dictionary_command(
         for term in matches:
             print(term.describe() if args.define else term.summary())
     return 0
+
+
+def dispatch_registered(
+    argv: list[str],
+) -> int:
+    """
+    Invoke a registered adapter, retaining verbs for shared handlers.
+
+    Parameters
+    ----------
+    argv : list of str
+        Registered command followed by its arguments.
+
+    Returns
+    -------
+    int
+        Exit status returned by the adapter.
+    """
+    action = argv[0]
+    handler: Callable[[list[str]], int] = command_module(action).command
+    if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
+        return handler(argv)
+    return handler(argv[1:])
 
 
 def main(

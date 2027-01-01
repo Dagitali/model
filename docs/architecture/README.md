@@ -53,7 +53,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 
 | Entry point | Calls and responsibilities |
 | --- | --- |
-| `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
+| `model` or `model repl` | `cli.repl.command` starts the terminal loop. `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
 | `model dictionary` | `cli.main.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
 | `model db` | `cli.database.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
@@ -69,7 +69,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `cli.sdk.command` passes the terminal streams to `protocol.serve`, which reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
+| `model infer` and `:infer` | `cli.reasoning.command` reads a file or stdin. The shell uses its live program. Both use `interactive.inference` for argument parsing and evidence output. Shared binding and projection helpers live in `reasoning.binding`. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
@@ -156,14 +156,15 @@ The console script and module entry point call `cli.main`.  The dispatcher handl
 topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
 English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
 domain adapters in `cli/` parse arguments, write results and diagnostics, and return exit codes.
-For example, `cli.astronomy` calls `science.astronomy.evaluate`, and `cli.passages` handles both
-`understand` and `equivalent`.  Shell commands that use the registry call the adapter’s `engine`
-directly with the current program, bypassing command-line parsing and file loading.
+The dispatcher starts `cli.repl` for both `model` and `model repl`.  The shell session itself never
+imports the CLI.  Shell and file commands such as `:astronomy` and `model astronomy` resolve their
+engine through `interactive.registry.evaluate` only when requested.  The shell passes its current
+program directly, bypassing file loading.
 
-The CLI and shell use `cli.registry.command_module` to load registered commands relative to
-`modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/registry.py` limits dispatch to known
-names.  Discovery commands, `understand`, and `equivalent` receive the original verb.  Other
-handlers receive the remaining arguments.  The dispatcher passes registered names to the file parser
+For registered adapters, `cli.main.dispatch_registered` uses `cli.registry.command_module` to load
+the selected module.  Discovery commands, `understand`, and `equivalent` receive the original verb.
+Other handlers receive the remaining arguments.  The dispatcher passes registered names to the
+file parser
 so `cli.arguments` can build help without importing the registry.  Embedded callers of `main`
 receive status 0 for help and 2 for usage errors.  The executable converts that return value to a
 process exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
@@ -279,7 +280,10 @@ flowchart TD
     Main -->|run, check, prove| CLI
     SDKv1["v1.infer"] --> Execute
     Main --> Args["cli.arguments"] --> ProofCLI
-    Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"] --> Execute["reasoning.execution"]
+    Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"]
+    Infer --> Shared["interactive.inference"] --> Execute["reasoning.execution"]
+    Main --> Shell["cli.repl"] --> Session["interactive.repl"]
+    Session -->|infer| Shared
     ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
     ProofCLI -->|Horn proof export| LeanProof["interop.lean_proofs.lean"]
     ProofCLI --> Write["verification.serialization.output"]
@@ -383,9 +387,9 @@ module names are allowed for client command dispatch but rejected in the kernel,
 must be able to verify each dependency.  The certificate integration tests also run a copy of the
 kernel with `python -IS`.
 
-The runtime graph includes package initialization, deferred imports, the command registry, and
-self-test loaders.  It excludes type-only imports.  Two groups contain existing cycles, one
-involving the language linker and domain readers and another involving the CLI and REPL.
+The runtime graph includes package initialization, deferred imports, both command registries, and
+self-test loaders.  It excludes type-only imports.  The remaining cyclic group involves the language
+linker and domain readers.  Neither command registry loads the shell.
 `tests/meta/repository/runtime_cycles.json` records only the edges on those cycles.  A new edge that
 closes a cycle fails with its dependency path, even inside an existing group.  SDK modules must
 never reach the CLI.  The CLI initializer exposes `main` and leaves individual command adapters
@@ -421,8 +425,8 @@ initialized modules.  Check these paths before extracting a function.
 - `language.resolution._link_extensions` loads `documents.citation.citations` for citation blocks
   and `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
   back into validation.  Keep these imports local so linking can finish initialization.
-- The REPL imports the CLI command registry locally.  The editor uses `runtime.execution` directly.
-  The SDK binds questions without importing the terminal runner.
+- The REPL loads `interactive.inference` for `:infer`.  The editor uses `runtime.execution`
+  directly.  The SDK binds questions without importing the terminal runner.
 
 ### Behavior Checks
 
@@ -466,11 +470,12 @@ flowchart TD
     D --> P["import modellang_core"]
     M --> C["cli.main"]
     L --> S["editor.server.serve"]
-    C --> R["REPL with no arguments"]
-    C --> A["cli.registry.dispatch"]
+    C -->|repl or no arguments| Startup["cli.repl"] --> R["interactive.repl"]
+    C --> A["cli.registry.command_module"]
     A --> Adapter["Domain adapter in cli/"]
-    Adapter --> Engine["Domain engine"]
-    R -->|Live program| Engine
+    Adapter --> Shared["interactive.registry"]
+    R -->|Live program| Shared
+    Shared -->|On demand| Engine["Domain engine"]
     S --> E["editor.workspace.Workspace"] --> Doc["editor.document.Doc"]
     Doc --> Positions["editor.positions"]
     S --> W["editor.workbench.Workbench"] --> Proof["interactive.construct.ProofSession"]

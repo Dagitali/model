@@ -10,7 +10,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.cli.registry import dispatch
+from modellang_core.cli.main import dispatch_registered
 from tests import ROOT
 
 # SECTION: TESTS
@@ -82,10 +82,10 @@ assert 'modellang_core.cli' not in sys.modules
             Capture each invocation independently.
         """
         usage = f'usage: model {verb} '
-        assert dispatch([verb, '--help']) == 0
+        assert dispatch_registered([verb, '--help']) == 0
         help_text = capsys.readouterr()
         assert usage in help_text.out and not help_text.err
-        assert dispatch([verb]) == 2
+        assert dispatch_registered([verb]) == 2
         error = capsys.readouterr()
         assert usage in error.err and not error.out
 
@@ -124,11 +124,32 @@ adapters = {
 }
 assert main(['--help']) == 0
 assert 'modellang_core.cli.verification' not in sys.modules
+assert 'modellang_core.cli.repl' not in sys.modules
+assert 'modellang_core.interactive.repl' not in sys.modules
 for action, module in adapters.items():
     name = 'modellang_core.cli.' + module
     assert name not in sys.modules, name
     assert command_module(action).__name__ == name
 assert command_module("equivalent") is command_module("understand")
+"""
+        subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
+
+    def test_lazy_shell(self: Self) -> None:
+        """Start a session and resolve commands without loading the CLI."""
+        script = """
+import sys
+from modellang_core import Repl
+
+session = Repl()
+session.feed(':help astronomy')
+assert 'modellang_core.science.astronomy' not in sys.modules
+session.feed(':astronomy convert 1 au to km')
+assert 'modellang_core.science.astronomy' in sys.modules
+assert 'modellang_core.science.meteorology' not in sys.modules
+assert 'modellang_core.interactive.inference' not in sys.modules
+session.feed(':infer --help')
+assert 'modellang_core.interactive.inference' in sys.modules
+assert 'modellang_core.cli' not in sys.modules
 """
         subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
 
