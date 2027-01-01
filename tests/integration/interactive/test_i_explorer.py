@@ -8,6 +8,7 @@ Notes
 Cover proof references, unresolved goals, and escaping in exported views.
 """
 
+import hashlib
 import json
 from collections.abc import Mapping
 from typing import Any, Self
@@ -20,6 +21,7 @@ from modellang_core.language.validation import checked
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
+from tests.support.package_workspace import PackageWorkspace
 from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
@@ -84,6 +86,53 @@ def view(
 
 
 # SECTION: TESTS
+
+
+class TestDictionaryGraph(PackageWorkspace):
+    """Follow a proof across two independently published dictionaries."""
+
+    def test_imported_rule(self: Self) -> None:
+        """Link the applied rule to its package and transitive import."""
+        cli_output('lock', self.app, '--offline')
+        data = explore(self.main)
+        views = {v['title']: v for v in checked_field(data, 'views', list)}
+        sources = views['Dependencies']
+        assert ('Foundation 1.2.0', 'Geometry 0.4.2') in pairs(sources)
+        (rule,) = (n for n in views['Proof trees']['nodes'] if n['kind'] == 'Rule')
+        assert rule['label'] == 'is_a(Square,b.Polygon)'
+        assert rule['line'] == 9
+        assert sources['nodes'][rule['sources'][0]]['package']['name'] == 'geometry'
+
+    def test_sources(self: Self) -> None:
+        """Resolve each premise against the exact offline package lock."""
+        app = self.root / 'jerry'
+        cli_output('lock', app, '--offline')
+        locked = json.loads((app / 'model.lock').read_bytes())['packages']
+        data = explore(app / 'src/main.model')
+        views = {v['title']: v for v in checked_field(data, 'views', list)}
+        sources = views['Dependencies']
+        assert pairs(sources) == {
+            ('Rodents 1.0.0', 'Lesson'),
+            ('Fauna 1.0.0', 'Lesson'),
+        }
+        for node in sources['nodes'][1:]:
+            package = node['package']
+            record = locked[package['name']]
+            for field in ('publisher', 'version', 'sha256'):
+                assert package[field] == record[field]
+            assert 'source' not in package
+        tree = views['Proof trees']
+        assert tree['nodes'][views['Proofs']['nodes'][0]['tree']]['kind'] == 'Goal'
+        assert {
+            n['line']: {sources['nodes'][i]['namespace'] for i in n['sources']}
+            for n in tree['nodes']
+            if 'line' in n
+        } == {
+            6: {'Lesson', 'Rodents'},
+            9: {'Lesson', 'Rodents'},
+            10: {'Lesson', 'Rodents', 'Fauna'},
+        }
+        assert str(self.root) not in explorer_html(data)
 
 
 class TestExplorer:
@@ -194,6 +243,27 @@ class TestExplorer:
             ('grows_in', 'Habitat'),
         } <= links
 
+    def test_proof_tree(self: Self) -> None:
+        """Trace a reused lemma through steps and local assumptions."""
+        graph = view('search/logic', 'Proof trees')
+        bird = 'class:Logic.Bird(?x)'
+        feathers = 'class:Logic.Feathered(?x)'
+        animal = 'class:Logic.Animal(?x)'
+        assert {
+            (bird, feathers),
+            ('feathers', feathers),
+            (feathers, animal),
+            ('living', animal),
+            (animal, 'bird_animal'),
+            ('bird_animal', 'Not(Not(class:Logic.Animal(?x)))'),
+        } <= pairs(graph)
+        assert (
+            sum(
+                n['label'] == bird and n['kind'] == 'Assumption' for n in graph['nodes']
+            )
+            == 3
+        )
+
     def test_propositions(self: Self) -> None:
         """Show proposition declarations without inventing truth values."""
         source = 'ontology: Signals\nversion: 1\npropositions:\n  - Ready\n'
@@ -231,7 +301,16 @@ class TestExplorer:
         goal = '  - Tile is_a Polygon\n'
         source = path.read_text(encoding='utf-8') + 'proofs:\n' + goal
         single = explore(path, source=source)
-        assert explore(path, source=source + goal) == single
+        repeated = explore(path, source=source + goal)
+        for data, text in ((single, source), (repeated, source + goal)):
+            graphs = checked_field(data, 'views', list)
+            dependencies = graphs.pop()
+            assert dependencies['title'] == 'Dependencies'
+            assert (
+                dependencies['nodes'][0]['sha256']
+                == hashlib.sha256(text.encode()).hexdigest()
+            )
+        assert repeated == single
 
     @pytest.mark.parametrize(
         'source',
@@ -275,6 +354,7 @@ class TestExplorer:
         g = view('search/open', 'Proofs')
         assert g['nodes'][0]['status'] == 'UNKNOWN'
         assert g['edges'] == []
+        assert 'tree' not in g['nodes'][0]
 
 
 class TestExplorerCLI(FileSuite):

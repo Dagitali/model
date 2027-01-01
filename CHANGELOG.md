@@ -56,6 +56,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Trace proved conclusions through intermediate steps and premises to source snapshots and versioned
+  dictionary imports in the offline graph explorer.
+
 ## [0.7.4] - 2027-01-01
 
 [MODEL v0.7.4] — Fixed embedded CLI exits on help and usage errors, separated shell commands from
