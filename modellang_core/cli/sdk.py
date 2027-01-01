@@ -7,7 +7,7 @@ Connect the SDK JSON Lines transport to the terminal streams.
 import argparse
 import sys
 
-from ..protocol import serve
+from ..sdk.protocol import serve
 from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS

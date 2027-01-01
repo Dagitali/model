@@ -7,9 +7,6 @@ Execute routed inference requests for the CLI, REPL, and SDK v1.
 import re
 from pathlib import Path
 
-from ..client_requests import sdk_errors
-from ..contracts import AskResult, SelectResult
-from ..contracts import SDKError as SDKError
 from ..language.records import Facts
 from ..language.validation import checked, prepare
 from ..logic import fuzzy, modal
@@ -19,7 +16,10 @@ from . import evidence
 from .answers import answer
 from .binding import bind, project
 from .evidence import Result as Result
+from .results import AskResult, SelectResult
 from .routing import Request as Request
+from .validation import SDKError as SDKError
+from .validation import model_errors
 
 # SECTION: PROTECTED FUNCTIONS
 
@@ -135,7 +135,7 @@ def execute(
     engines = request.route()
     op, s = request.operation, request.expression.strip()
     proof = op == 'prove'
-    with sdk_errors(text, path):
+    with model_errors(text, path):
         if engines == ['logic']:
             logical = _logic(text, path, 'ask' if proof else 'select', s)
             return evidence.logical((logical['ontology'], op, s, engines), logical)

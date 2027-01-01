@@ -144,8 +144,12 @@ with ZipFile(wheel) as whl:
     )
     for part in (
         'v1',
-        'protocol',
-        'client_requests',
+        'reasoning/results',
+        'reasoning/validation',
+        'sdk/__init__',
+        'sdk/contracts',
+        'sdk/protocol',
+        'sdk/requests',
         'cli/__init__',
         'cli/analogy',
         'cli/arguments',

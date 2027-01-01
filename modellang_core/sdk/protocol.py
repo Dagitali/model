@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.protocol` module.
+:mod:`modellang_core.sdk.protocol` module.
 
 Exchange SDK requests and results over UTF-8 JSON Lines.
 
@@ -12,7 +12,7 @@ import json
 from collections.abc import Callable, Iterable
 from typing import NoReturn, TextIO
 
-from . import v1
+from .. import v1
 
 # SECTION: CONSTANTS
 
@@ -28,7 +28,59 @@ METHODS: dict[str, tuple[Callable[..., object], str | None]] = {
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _invalid(
+    value: str,
+) -> NoReturn:
+    """
+    Reject nonfinite JSON constants.
+
+    Parameters
+    ----------
+    value : str
+        Token rejected by the SDK protocol.
+
+    Raises
+    ------
+    ValueError
+        Always raised for this decoder callback.
+    """
+    raise ValueError('nonfinite number')
+
+
+def _object(
+    pairs: list[tuple[str, object]],
+) -> dict[str, object]:
+    """
+    Construct an unambiguous JSON object.
+
+    Parameters
+    ----------
+    pairs : list
+        Decoded member names and values in wire order.
+
+    Returns
+    -------
+    dict
+        Object containing all original fields.
+
+    Raises
+    ------
+    ValueError
+        If a key occurs more than once.
+    """
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('duplicate key')
+    return obj
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def dispatch(
@@ -101,64 +153,6 @@ def dispatch(
             'message': 'MODEL could not process the request',
         }
     return response
-
-
-# !SECTION
-
-
-# SECTION: PROTECTED FUNCTIONS
-
-
-def _object(
-    pairs: list[tuple[str, object]],
-) -> dict[str, object]:
-    """
-    Construct an unambiguous JSON object.
-
-    Parameters
-    ----------
-    pairs : list
-        Decoded member names and values in wire order.
-
-    Returns
-    -------
-    dict
-        Object containing all original fields.
-
-    Raises
-    ------
-    ValueError
-        If a key occurs more than once.
-    """
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError('duplicate key')
-    return obj
-
-
-def _invalid(
-    value: str,
-) -> NoReturn:
-    """
-    Reject nonfinite JSON constants.
-
-    Parameters
-    ----------
-    value : str
-        Token rejected by the SDK protocol.
-
-    Raises
-    ------
-    ValueError
-        Always raised for this decoder callback.
-    """
-    raise ValueError('nonfinite number')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
 
 
 def serve(

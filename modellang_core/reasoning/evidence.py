@@ -9,7 +9,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import cast
 
-from ..contracts import AskResult, Evaluation, InferResult, Operation, SelectResult
+from ..language.results import Evaluation
+from .results import AskResult, InferResult, Operation, SelectResult
 
 # SECTION: TYPE ALIASES
 

@@ -13,7 +13,7 @@ import json
 from typing import Self
 
 from modellang_core import v1
-from modellang_core.protocol import serve
+from modellang_core.sdk.protocol import serve
 
 # SECTION: TESTS
 

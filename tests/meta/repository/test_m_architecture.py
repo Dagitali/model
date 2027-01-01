@@ -27,7 +27,7 @@ CLIENTS = {
     'editor',
     'interactive',
     'v1',
-    'protocol',
+    'sdk',
 }
 ENGINES = {
     'reasoning',
@@ -56,6 +56,7 @@ SERVICES = (
     'presentation',
     'reasoning',
     'runtime',
+    'sdk',
     'storage',
     'verification',
 )
@@ -118,6 +119,11 @@ SHARED_INTEGRATION = {
     'presentation.rendering': 'test_i_negation.py',
     'presentation.search': 'logic/proofs/test_i_search.py',
     'reasoning.binding': 'reasoning/test_i_execution.py',
+    'reasoning.results': 'reasoning/test_i_execution.py',
+    'reasoning.validation': 'reasoning/test_i_routing.py',
+    'sdk.contracts': 'test_i_sdk.py',
+    'sdk.protocol': 'test_i_sdk_transport.py',
+    'sdk.requests': 'test_i_sdk.py',
     'runtime.reporting': 'runtime/test_i_execution.py',
 }
 DOMAINS = {
@@ -295,7 +301,9 @@ DOMAINS = {
         'binding': 'bind',
         'evidence': 'Result',
         'execution': 'execute',
+        'results': 'InferResult',
         'routing': 'Request',
+        'validation': 'model_errors',
     },
     'runtime': {'execution': 'run', 'reporting': 'report'},
     'science': {
@@ -306,6 +314,11 @@ DOMAINS = {
         'meteorology': 'Reading',
         'physics': 'Quantity',
         'si': 'convert',
+    },
+    'sdk': {
+        'contracts': 'CheckResult',
+        'protocol': 'serve',
+        'requests': 'resolve_input',
     },
     'storage': {
         'benchmark': 'measure',
@@ -421,7 +434,12 @@ def check_boundaries(root: Path) -> None:
             raise AssertionError('Eager CLI client: ' + ' -> '.join(route))
         if target.startswith(cli + '.') and target not in startup:
             raise AssertionError('Eager CLI adapter: ' + ' -> '.join(route))
-    for route in dependency_paths(graph, [f'{root.name}.v1', f'{root.name}.protocol']):
+    sdk_clients = [
+        name
+        for name in sorted(modules)
+        if name.startswith(f'{root.name}.sdk.') or name == f'{root.name}.v1'
+    ]
+    for route in dependency_paths(graph, sdk_clients):
         if route[-1] == cli or route[-1].startswith(cli + '.'):
             raise AssertionError('SDK imports CLI: ' + ' -> '.join(route))
 
@@ -1244,6 +1262,7 @@ class TestArchitecture:
             ('language', 'tests/integration/language/test_i_syntax.py'),
             ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
             ('cli', 'tests/integration/cli/test_i_main.py'),
+            ('sdk', 'tests/unit/sdk/test_u_requests.py'),
         ],
     )
     def test_missing_suite(
@@ -1339,6 +1358,7 @@ class TestArchitecture:
 
         # New and split modules do not necessarily share their former stem.
         former = {
+            'sdk.requests': [Path('client_requests')],
             'cli.analogy': [Path('analogy_cli')],
             'cli.database': [Path('dbcli')],
             'cli.discovery': [Path('discovery_cli')],
@@ -1373,6 +1393,7 @@ class TestArchitecture:
                 'distribution.storage',
                 'logic.proofs',
                 'presentation.analogy',
+                'sdk.contracts',
                 'language.source',
                 'language.loading',
                 'language.resolution',
@@ -1440,6 +1461,14 @@ class TestArchitecture:
                     'cli/__init__': '',
                 },
                 'SDK imports CLI: modellang_core.v1 -> modellang_core.bridge -> modellang_core.cli',
+            ),
+            (
+                {
+                    'reasoning/execution': 'from ..sdk.contracts import InferResult',
+                    'sdk/contracts': '',
+                },
+                'Reasoning imports client: modellang_core.reasoning.execution -> '
+                'modellang_core.sdk.contracts',
             ),
             (
                 {
@@ -2083,6 +2112,7 @@ class TestArchitecture:
             'lazy-cli',
             'shell-cli',
             'sdk-cli',
+            'execution-sdk',
             'answers-cli',
             'syntax-editor',
             'runtime-cycle',
