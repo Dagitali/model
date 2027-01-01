@@ -10,15 +10,15 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Self
 
-from ..execution import bind, execute_commands
-from ..execution import merge as merge
 from ..kernel import require
+from ..language.composition import merge as merge
 from ..language.serialization import compact
 from ..language.validation import checked
 from ..logic.horn import Command, Program
 from ..logic.learning import Proposal, assumptions, diagnose, propose, supported
 from ..logic.revision import Snapshot, conflict_report, without
 from ..reasoning.answers import answer
+from ..reasoning.binding import bind
 from . import discourse
 from .construct import ProofSession, execute, show
 from .repl_help import HELP, lookup
@@ -294,7 +294,6 @@ class Repl:
             If the input is invalid.
         """
         from ..cli.registry import command_module
-        from ..execution import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
         stripped = line.strip()
@@ -495,6 +494,8 @@ class Repl:
         elif op in (':ask', ':select'):
             self.question('prove' if op == ':ask' else 'select', arg)
         elif op in (':check', ':run', ':prove'):
+            from ..runtime.execution import run
+
             run(
                 self.source,
                 self.path,
@@ -696,6 +697,8 @@ class Repl:
             if not english:
                 print(self.explanation)
             return
+        from ..runtime.execution import execute_commands
+
         execute_commands(
             facts,
             rules,

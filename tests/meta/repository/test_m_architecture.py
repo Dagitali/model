@@ -33,7 +33,7 @@ ENGINES = {
     'reasoning',
     'logic',
     'math',
-    'execution',
+    'runtime',
 }
 SERVICES = (
     'cli',
@@ -45,6 +45,7 @@ SERVICES = (
     'language',
     'ontology',
     'reasoning',
+    'runtime',
     'storage',
     'verification',
 )
@@ -60,6 +61,7 @@ SHARED_INTEGRATION = {
     'cli.selftest': 'cli/test_i_main.py',
     'cli.si': 'science/test_i_si.py',
     'cli.verification': 'verification/test_i_certificates.py',
+    'language.composition': 'interactive/test_i_repl.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
     **{
@@ -77,6 +79,8 @@ SHARED_INTEGRATION = {
             'validation',
         )
     },
+    'reasoning.binding': 'reasoning/test_i_execution.py',
+    'runtime.reporting': 'runtime/test_i_execution.py',
 }
 DOMAINS = {
     'analogy': {
@@ -143,6 +147,7 @@ DOMAINS = {
         'vocabularies': 'normalize',
     },
     'language': {
+        'composition': 'merge',
         'constraints': 'validate',
         'declarations': 'bind',
         'domains': 'register',
@@ -219,10 +224,12 @@ DOMAINS = {
     },
     'reasoning': {
         'answers': 'answer',
+        'binding': 'bind',
         'evidence': 'Result',
         'execution': 'execute',
         'routing': 'Request',
     },
+    'runtime': {'execution': 'run', 'reporting': 'report'},
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',
@@ -432,6 +439,9 @@ def check_boundaries(root: Path) -> None:
             'science.si',
             {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
         ),
+        ('runtime.reporting', {'runtime.execution'}),
+        ('reasoning.binding', {'runtime.execution', 'runtime.reporting'}),
+        ('distribution.packages', {'runtime.execution', 'runtime.reporting'}),
         ('reasoning.routing', {'reasoning.execution', 'reasoning.evidence'}),
         ('reasoning.evidence', {'reasoning.execution', 'reasoning.routing'}),
         ('verification.certificates', {'verification.serialization'}),
@@ -658,7 +668,11 @@ def check_boundaries(root: Path) -> None:
             raise AssertionError(
                 'Frame construction imports modal evaluation: ' + ' -> '.join(route),
             )
-    output = {f'{root.name}.execution', f'{root.name}.presentation'}
+    output = {
+        f'{root.name}.runtime.execution',
+        f'{root.name}.runtime.reporting',
+        f'{root.name}.presentation',
+    }
     for route in dependency_paths(internal, [f'{proofs}.search']):
         if route[-1] in output:
             raise AssertionError('Search imports output: ' + ' -> '.join(route))
@@ -674,6 +688,7 @@ def check_boundaries(root: Path) -> None:
         f'{root.name}.discovery',
         f'{root.name}.language',
         services,
+        f'{root.name}.runtime',
         f'{root.name}.verification',
     ):
         members = {
@@ -1210,7 +1225,6 @@ class TestArchitecture:
                 'analogy.verification',
                 'discovery.verification',
                 'distribution.storage',
-                'reasoning.execution',
                 'logic.proofs',
                 'language.source',
                 'language.loading',
@@ -1314,6 +1328,15 @@ class TestArchitecture:
                     'reasoning/b': 'from . import a',
                 },
                 'Import cycle: modellang_core.reasoning.a -> modellang_core.reasoning.b -> modellang_core.reasoning.a',
+            ),
+            (
+                {
+                    'runtime/reporting': 'from .. import bridge',
+                    'bridge': 'from .runtime.execution import run',
+                    'runtime/execution': '',
+                },
+                'Reversed service dependency: modellang_core.runtime.reporting -> '
+                'modellang_core.bridge -> modellang_core.runtime.execution',
             ),
             (
                 {
@@ -1813,6 +1836,7 @@ class TestArchitecture:
             'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
+            'reporting-execution',
             'evidence-execution',
             'causal-routing',
             'discovery-certificate',

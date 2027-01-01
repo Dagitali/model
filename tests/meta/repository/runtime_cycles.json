@@ -43,7 +43,6 @@
   "distribution.packages": [
     "distribution.resolver",
     "distribution.storage",
-    "execution",
     "language.validation",
     "ontology.vocabulary"
   ],
@@ -52,10 +51,6 @@
   ],
   "distribution.storage": [
     "distribution.resolver"
-  ],
-  "execution": [
-    "language.validation",
-    "logic.proofs.search"
   ],
   "interactive.repl": [
     "cli",

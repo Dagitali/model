@@ -34,7 +34,7 @@ class TestDictionaryTrust(PackageWorkspace):
         archive = app / 'dist/jerry-1.0.0.modelpkg'
         with (
             patch.object(Project, 'check') as check,
-            patch('modellang_core.execution.run') as run,
+            patch('modellang_core.cli.main.run') as run,
         ):
             for target in (app, archive):
                 assert 'supply --trust' in cli_error('verify-dictionaries', target)

@@ -19,8 +19,6 @@ from dataclasses import asdict
 from pathlib import Path
 
 from ..diagnostics import error, lint
-from ..execution import execute_commands as execute_commands
-from ..execution import run as run
 from ..language.syntax import (
     CURRENT_HEADERS,
     document_level,
@@ -30,6 +28,8 @@ from ..language.syntax import (
     source_header,
 )
 from ..natural_language.basic import decode, encode
+from ..runtime.execution import execute_commands as execute_commands
+from ..runtime.execution import run as run
 from ..version import runtime_version
 from .arguments import parse_file_arguments
 from .help import show_help
@@ -145,7 +145,7 @@ def main(
     if action in COMMANDS:
         from ..distribution.packages import command
 
-        return command(argv)
+        return command(argv, runner=run)
 
     cli, args = parse_file_arguments(argv, release, description, COMMANDS)
     path = None if args.file == '-' else Path(args.file)

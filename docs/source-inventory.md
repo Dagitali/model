@@ -69,8 +69,8 @@ checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
-| Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py][natural_language.conversation.py] translates controlled English. [execution.py] binds temporary questions and [answers.py][reasoning.answers.py] explains verdicts. [repl_help.py] supplies command help and examples. |
-| Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search.py][cli.search.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py][natural_language.conversation.py] translates controlled English. [binding.py][reasoning.binding.py] binds temporary questions and [answers.py][reasoning.answers.py] explains verdicts. [repl_help.py] supplies command help and examples. |
+| Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search.py][cli.search.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [reporting.py][runtime.reporting.py] for terminal output. |
 | Compare theories and transfer claims | [analogy.py][cli.analogy.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
 | Build and trace document ontologies | [documents.py][cli.documents.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
@@ -102,24 +102,25 @@ math and logic together, run
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [structured.py], [toon.py], [vocabularies.py] |
-| [`modellang_core.language`][language package] | [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
+| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [basic.py][natural_language.basic.py], [concepts.py][natural_language.concepts.py], [conversation.py][natural_language.conversation.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [labels.py], [standard_library.py], [vocabulary.py] |
-| [`modellang_core.reasoning`][reasoning package] | [answers.py][reasoning.answers.py], [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [routing.py][reasoning.routing.py] |
+| [`modellang_core.reasoning`][reasoning package] | [answers.py][reasoning.answers.py], [binding.py][reasoning.binding.py], [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [routing.py][reasoning.routing.py] |
+| [`modellang_core.runtime`][runtime package] | [execution.py][runtime.execution.py], [reporting.py][runtime.reporting.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
 
 Run `python -m tools.core_boundaries` to inspect the imports and suite paths for each module.  The
-`language` and `reasoning` initializers load no services.  The `cli` initializer exposes `main`, and
-`cli.registry` resolves command handlers on demand.  Unit tests mirror all three packages, including
-`test_u_init.py`.  Native readers share the syntax and resolution integration suites.  CLI commands
-also use the integration suites for the domains they invoke.
+`language`, `reasoning`, and `runtime` initializers load no services.  The `cli` initializer exposes
+`main`, and `cli.registry` resolves handlers on demand.  Unit tests mirror all four packages,
+including `test_u_init.py`.  Native readers share the syntax and resolution integration suites.  CLI
+commands also use the integration suites for the domains they invoke.
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
 by filename.  For nested packages and language adapters, use a qualified label such as
@@ -228,7 +229,6 @@ built archives and test installed clients separately.
 [workbench.py]: ../modellang_core/editor/workbench.py
 [workspace.py]: ../modellang_core/editor/workspace.py
 [element data]: ../modellang_core/elements.csv
-[execution.py]: ../modellang_core/execution.py
 [explorer.html]: ../modellang_core/explorer.html
 [interactive package]: ../modellang_core/interactive/__init__.py
 [construct.py]: ../modellang_core/interactive/construct.py
@@ -245,6 +245,7 @@ built archives and test installed clients separately.
 [vocabularies.py]: ../modellang_core/interop/vocabularies.py
 [Proof kernel]: ../modellang_core/kernel.py
 [language package]: ../modellang_core/language/__init__.py
+[composition.py]: ../modellang_core/language/composition.py
 [constraints.py]: ../modellang_core/language/constraints.py
 [declarations.py]: ../modellang_core/language/declarations.py
 [domains.py]: ../modellang_core/language/domains.py
@@ -318,10 +319,14 @@ built archives and test installed clients separately.
 [typing marker]: ../modellang_core/py.typed
 [reasoning package]: ../modellang_core/reasoning/__init__.py
 [reasoning.answers.py]: ../modellang_core/reasoning/answers.py
+[reasoning.binding.py]: ../modellang_core/reasoning/binding.py
 [reasoning.evidence.py]: ../modellang_core/reasoning/evidence.py
 [reasoning.execution.py]: ../modellang_core/reasoning/execution.py
 [reasoning.routing.py]: ../modellang_core/reasoning/routing.py
 [rendering.py]: ../modellang_core/rendering.py
+[runtime package]: ../modellang_core/runtime/__init__.py
+[runtime.execution.py]: ../modellang_core/runtime/execution.py
+[runtime.reporting.py]: ../modellang_core/runtime/reporting.py
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py
 [biology.py]: ../modellang_core/science/biology.py
