@@ -58,7 +58,6 @@ jobs:
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ matrix.python-version }}
-          install: 'false'
 
       - name: Build distributions
         run: uv build
@@ -68,4 +67,4 @@ jobs:
         run: uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
 
       - name: Test source and wheel installations outside the checkout
-        run: python tools/test_dist.py dist
+        run: uv run --no-sync python tools/test_dist.py dist

@@ -107,16 +107,22 @@ that `model/graph` renders the open buffer.  All four paths use the installed te
 The [installation tests] resolve every name in `modellang_core.__all__` and
 `modellang_core.v1.__all__` and compare names, defining objects, and constant values with the
 checkout.  Each installation calls the public `run` function on a successful query and an unknown
-claim.  It also replays `spec/sdk-v1-cases.json` through `model sdk` and compares decoded replies
-and standard error with the checkout in the same temporary directory.  The installed CLI runs logic,
-math, science, and tech examples from the source archive, including modus ponens and modus tollens.
-It also locks a temporary chemistry project offline, runs `sync --frozen --offline`, and tests the
-project.  The lock must remain byte-for-byte unchanged.
+claim.
+
+For each archive, the harness sends the requests from `spec/sdk-v1-cases.json` to two processes in
+the same temporary directory.  The project interpreter runs `python -m modellang_core sdk` with the
+source tree on `PYTHONPATH`.  The installed `model sdk` runs without that override.  Both must exit
+successfully, return one JSON reply per request, and agree on the decoded replies and standard
+error.
+
+The installed CLI runs logic, math, science, and tech examples from the source archive, including
+modus ponens and modus tollens.  It also locks a temporary chemistry project offline, runs
+`sync --frozen --offline`, and tests the project.  The lock must remain byte-for-byte unchanged.
 
 `make check-release` also runs strict mypy on the client against each installation.  To repeat the
-same installed-client checks without rebuilding, run `python tools/test_dist.py dist --check-types`
-in the active quality environment.  Replace `dist` with the build directory if you set
-`PYTHON_DIST_DIR`.
+same installed-client checks without rebuilding, run
+`uv run --no-sync python tools/test_dist.py dist --check-types` from the project root after
+`make setup`.  Replace `dist` with the build directory if you set `PYTHON_DIST_DIR`.
 
 The client runs the installed `kernel.py` directly with `python -IS` for every saved certificate and
 checks the number of verified claims.  To replay one certificate from the checkout, run

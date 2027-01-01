@@ -114,10 +114,11 @@ also include the VSIX and Node.js SDK archive.  The SBOM covers the Python runti
 
 ## Disposable Installation Test
 
-The manual workflow builds the selected checkout, validates metadata with Twine, and tests both
-distribution formats in temporary environments outside the checkout.  It covers all six platform and
-interpreter combinations.  It has no publication permissions, deploys no cloud resources, and leaves
-published packages untouched.
+The manual workflow installs the locked project dependencies, builds the selected checkout, and
+validates metadata with Twine.  Like the CI test matrix, it uses `uv run --no-sync python` to run
+the distribution harness.  The checkout SDK uses the project interpreter.  Each wheel and source
+installation runs in its own temporary environment outside the checkout.  The manual workflow covers
+all six platform and interpreter combinations and has no publication permissions.
 
 ## Release Validation and Publication
 
@@ -126,6 +127,12 @@ Pushes skip delivery when the GitHub release already exists.  CD verifies the ch
 `make check` before building.  For stable releases it checks the annotated tag object and target
 commit before the build and again before publication.  GitHub release creation through `release`
 must succeed before the production upload through `pypi`.
+
+CD runs `tools/test_dist.py` with `$GITHUB_WORKSPACE/.venv/bin/python`.  A development build runs
+from a separate source directory without a virtual environment.  The reference SDK reads that
+directory’s source using the workspace dependencies.  Only the reference process receives the source
+path.  If either SDK exits unsuccessfully, the harness reports the artifact, process, exit status,
+and standard error.
 
 ### Review and Permissions
 
@@ -187,8 +194,13 @@ make workflows
 make test-meta
 uv build --out-dir build/check
 uvx twine@6.2.0 check --strict build/check/*.whl build/check/*.tar.gz
-uv run python tools/test_dist.py build/check
+uv run --no-sync python tools/test_dist.py build/check
 ```
+
+Run the harness from the project root.  The path argument selects the archives.  The working
+directory selects the reference source.  After `make setup`, `--no-sync` keeps the quality tools
+available for subsequent checks.  Add `--check-types` to reproduce the Linux artifact job’s
+installed-client type checks.
 
 The tests create temporary Git repositories and virtual environments.  They never tag the working
 repository or contact an upload endpoint.  To reproduce a failure, inspect the failing job and its
