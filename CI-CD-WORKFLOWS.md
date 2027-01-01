@@ -87,8 +87,9 @@ must report the expected version and run `--help` through both `model` and
 `python -m modellang_core`.  The Linux artifact job also tests typed clients against both formats.
 The macOS desktop job packages the checked-in extension and tests it in VS Code.  The Linux artifact
 job installs the locked npm dependencies, regenerates the bundle and notices, and runs the in-memory
-editor and Node.js SDK tests.  It uploads the Python packages, SDK, rebuilt VSIX, and roadmap.
-Stable delivery packages the checked-in editor files.
+editor and Node.js SDK tests.  It checks the editor inventory against the rebuilt VSIX and uploads
+both alongside the Python packages, SDK, and roadmap.  Stable delivery packages the checked-in
+editor files.
 
 ## Security and Inventory
 
@@ -120,7 +121,9 @@ exact dependency versions without resolving them again.  An inventory mismatch, 
 error stops delivery to TestPyPI, GitHub, and PyPI.  The delivery artifact contains the wheel,
 source archive, `python-sbom.json`, and `SHA256SUMS`.  Stable builds also audit the editor lockfile,
 reproduce the bundle, and compare the production dependencies in `editor-sbom.json` with the VSIX
-notices.  The editor inventory, VSIX, and Node.js SDK archive are included in the stable checksums.
+notices.  Before generating stable checksums, CD verifies that the inventory identifies the release
+version and SHA-256 digest of the packaged VSIX.  GitHub releases include both inventories, the
+VSIX, the Node.js SDK archive, both Python distributions, and the checksum file.
 
 ## Disposable Installation Test
 

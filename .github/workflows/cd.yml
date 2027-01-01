@@ -293,6 +293,11 @@ jobs:
           clients=()
           if [[ "$MODE" == release ]]; then
             clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)
+            digest=$(sha256sum < "${clients[0]}" | cut -d ' ' -f1)
+            jq -e --arg digest "$digest" --arg version "$VERSION" '
+              .metadata.component | .version == $version and
+              any(.hashes[]; .alg == "SHA-256" and .content == $digest)
+            ' editor-sbom.json > /dev/null
           fi
           sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS
           echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
