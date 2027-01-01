@@ -103,6 +103,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 - Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
 - Check [first-order claims] with typed predicates and quantifiers, and inspect countermodels.
 - Trace a conclusion to its premises and replay supported proof certificates.
+- Import [structured results] as typed facts and trace each assertion to its source row.
 - Query a knowledge graph, solve equations, and check physical units.  Browse the [worked examples].
 - Use the CLI, [Python and Node.js SDKs][SDK guide], or [VS Code extension][VS Code setup].
 
@@ -381,6 +382,7 @@ discussions and report security concerns [privately].
 [repository guardrails]: docs/guardrails.md
 [hosted settings checklist]: docs/hosted-audit.md
 [REPL guide]: docs/interactive/repl.md
+[structured results]: docs/interop/README.md#structured-results
 [four languages]: docs/language-comparison.md
 [propositional arguments]: docs/logic/README.md#explaining-arguments
 [first-order claims]: docs/logic/README.md#fixed-arity-predicates

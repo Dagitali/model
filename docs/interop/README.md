@@ -95,20 +95,22 @@ verified.
 
 ## Structured Results
 
-Run these commands from the repository root.  Each file describes the same three books.  The
-[column mapping] names the ontology, the source snapshot URI, the subject column, its class, and the
-fields to import.  Give each distinct snapshot its own URI and retain the original row order.
+Run these commands from the repository root with a fresh database.  Each file describes the same
+three books.  The [column mapping] names the ontology, the source snapshot URI, the subject column,
+its class, and the fields to import.  Give each distinct snapshot its own URI and retain the
+original row order.
 
 ```sh
 rows=examples/interop/rows
-uv run model import "$rows/books.csv" --mapping "$rows/mapping.json" > catalog.model
-uv run model import "$rows/books.json" --mapping "$rows/mapping.json" > json.model
-uv run model import "$rows/books.sql.json" --format sql --mapping "$rows/mapping.json" > sql.model
-uv run model import "$rows/books.sparql.json" --format sparql --mapping "$rows/mapping.json" > sparql.model
-uv run model db init catalog.modeldb
-uv run model db import catalog.modeldb catalog.model
-uv run model db why catalog.modeldb Catalog 'Atlas has_a pages 42'
-uv run model db why catalog.modeldb Catalog '¬Handbook is_a Available'
+mapping="$rows/mapping.json"
+uv run model import "$rows/books.csv" --mapping "$mapping" > books.model
+uv run model import "$rows/books.json" --mapping "$mapping" > books-json.model
+uv run model import "$rows/books.sql.json" --format sql --mapping "$mapping" > books-sql.model
+uv run model import "$rows/books.sparql.json" --format sparql --mapping "$mapping" > books-sparql.model
+uv run model db init books.modeldb
+uv run model db import books.modeldb books.model
+uv run model db why books.modeldb Catalog 'Atlas has_a pages 42'
+uv run model db why books.modeldb Catalog '¬Handbook is_a Available'
 ```
 
 The first explanation cites `urn:example:catalog:snapshot:1` and `CSV row 1, column pages`.  Rows
@@ -123,16 +125,32 @@ numbers or underlying database tables.
 | `sql` | JSON object with `columns` and positional `rows` | SQL NULL encoded as `null` |
 | `sparql` | SPARQL SELECT results JSON with `head.vars` and `results.bindings` | Unbound variable |
 
+The mapping requires `ontology`, `source`, `subject`, `class`, and `columns`.  Set `source` to an
+absolute URI and `subject` to the column containing the individual key.  Every row asserts that its
+subject belongs to the declared class.  The mapping for each additional column determines which fact
+to assert.
+
+| Column mapping | Example fact |
+| --- | --- |
+| `{"attribute": "digital", "type": "Boolean"}` | `Atlas has_a digital false` |
+| `{"relation": "writtenBy", "type": "Author"}` | `Atlas writtenBy Ada` and `Ada is_a Author` |
+| `{"membership": "Available"}` | `¬Handbook is_a Available` |
+
 Each row requires a subject.  Use MODEL identifiers, nonnegative integer keys, or absolute URIs for
 individuals.  Generated names reserve `Key_` and `IRI_`.  A relation also asserts its target class.
 Attributes accept `Natural`, `PositiveInteger`, or `Boolean`.  Use canonical decimal integers and
 lowercase `true` or `false`.  SQL and SPARQL also accept 1 and 0 for Booleans.  SPARQL uses URI or
 plain literal keys and literal values with compatible scalar types.
 
-Missing cells assert nothing.  Atlas has the Boolean value `digital false`.  A false `membership`
-explicitly denies that Handbook is available, while Almanac's availability remains unknown.
-Unmapped fields are ignored.  Use `--format` for standard input or ambiguous extensions.  Use
-`json-ld` for RDF graphs.  The RDF option `--project` cannot be combined with `--mapping`.
+Missing optional cells assert nothing.  A false Boolean attribute records a value.  A false
+membership explicitly denies a claim.  Asking whether Handbook is available returns `DISPROVED`,
+while the same question about Almanac returns `UNKNOWN`.  Keep this example in MODEL format.  RDF
+export rejects explicit denials even with `--project`.
+
+Unmapped fields are ignored.  CSV, SQL, and SPARQL must declare all mapped columns.  Individual
+JSON objects may omit optional fields, even across the entire result set.  Use `--format` for
+standard input or ambiguous extensions.  Use `json-ld` for RDF graphs.  The RDF option
+`--project` cannot be combined with `--mapping`.
 
 The importer never executes SQL or contacts a SPARQL endpoint.  Python callers can pass an already
 executed DB-API cursor to `modellang_core.interop.structured.from_cursor(cursor, mapping)`.  It

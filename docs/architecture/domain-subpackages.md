@@ -182,9 +182,11 @@ test commands, including the CLI adapters that remain at the package root.
 | `analogy.py` | `analogy/theory.py`, `analogy/mapping.py`, `analogy/suggestion.py`, `analogy/verification.py`, `analogy/transfer.py`, and `cli/analogy.py` |
 | `certificates.py` | `verification/certificates.py`, `verification/deduction.py`, `verification/horn.py`, `verification/serialization.py`, and `cli/verification.py` |
 
-Graph exchange and Lean translation live in `modellang_core.interop`.  Only the graph adapters load
-RDFLib.  The Lean command and root exports use `interop.lean` directly.  Graph exchange delegates
-RDF signature and shape mapping to `interop.vocabularies` and table encoding and decoding to
+The `modellang_core.interop` package handles structured results, graph exchange, and Lean
+translation.  The CLI calls `interop.structured.import_data` for mapped files.  Python callers can
+pass an executed cursor to `interop.structured.from_cursor`.  Only the graph adapters load RDFLib.
+The Lean command and root exports use `interop.lean` directly.  Graph exchange delegates RDF
+signature and shape mapping to `interop.vocabularies` and table encoding and decoding to
 `interop.toon`, which uses the shared URI validator.
 
 SQLite persistence lives in `modellang_core.storage`.  The root `Database` export still points to
