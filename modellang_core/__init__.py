@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .documents.review import build_document, review_document
 from .documents.tracing import trace_document
-from .execution import run
 from .interactive.construct import ProofSession
 from .interactive.explorer import explore, explorer_html
 from .interop.lean import export_lean, import_lean, verify_lean
@@ -56,6 +55,7 @@ from .natural_language.translation import (
 if TYPE_CHECKING:
     from .discovery.analysis import analyze as discover
     from .interactive.repl import Repl
+    from .runtime.execution import run
     from .storage.database import Database
 
 # SECTION: EXPORTS / PACKAGE API
@@ -127,7 +127,7 @@ if not TYPE_CHECKING:
         name: str,
     ) -> object:
         """
-        Load database, discovery, and REPL exports only when requested.
+        Load database, discovery, REPL, and runner exports only when requested.
 
         Parameters
         ----------
@@ -159,6 +159,11 @@ if not TYPE_CHECKING:
 
             globals()[name] = analyze
             return analyze
+        if name == 'run':
+            from .runtime.execution import run
+
+            globals()[name] = run
+            return run
         raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 

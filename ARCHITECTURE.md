@@ -183,7 +183,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [editor]: modellang_core/editor/document.py
 [server]: modellang_core/editor/server.py
 [workbench]: modellang_core/editor/workbench.py
-[execution]: modellang_core/execution.py
 [proof sessions]: modellang_core/interactive/construct.py
 [discourse]: modellang_core/interactive/discourse.py
 [shell]: modellang_core/interactive/repl.py
@@ -224,6 +223,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [reasoning]: modellang_core/reasoning/execution.py
 [routing]: modellang_core/reasoning/routing.py
 [atom rendering]: modellang_core/rendering.py
+[execution]: modellang_core/runtime/execution.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
 [certificates]: modellang_core/verification/certificates.py

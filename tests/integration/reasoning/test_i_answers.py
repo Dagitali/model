@@ -113,6 +113,10 @@ assert 'modellang_core.interactive.repl_help' not in sys.modules
 from modellang_core import Repl
 from modellang_core.interactive.repl import Repl as Shell
 assert Repl is Shell
+assert 'modellang_core.runtime.reporting' not in sys.modules
+from modellang_core import run
+from modellang_core.runtime.execution import run as runner
+assert run is runner
 """
         subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
 

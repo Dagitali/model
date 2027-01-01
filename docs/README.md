@@ -75,6 +75,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
 | `reasoning` | [reasoning] |
+| `runtime` | [Program execution] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
 | `storage` | [Database] |
 | `tech` | [Computer science] |
@@ -236,6 +237,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [runbooks]: runbooks/README.md
 [Publication runbook]: runbooks/README.md#a-publication-fails
 [Required-check runbook]: runbooks/README.md#a-required-check-is-missing
+[Program execution]: runtime/README.md
 [sciences]: science/README.md
 [Astronomy]: science/astronomy.md
 [Biology]: science/biology.md

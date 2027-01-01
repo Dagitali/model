@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import Any, Self
 
 from ..diagnostics import error, lint
-from ..execution import report
 from ..language.loading import BUFFERS
 from ..language.source import document_level
 from ..language.validation import Prepared, prepare
 from ..lexical import ID
 from ..ontology import STD
 from ..ontology.standard_library import standard_terms
+from ..runtime.execution import execute_prepared
 from .positions import code, offset, protected, span
 
 # SECTION: CONSTANTS
@@ -494,7 +494,7 @@ class Doc:
         buf = io.StringIO()
         try:
             with redirect_stdout(buf):
-                report(prepared, prove_only=True)
+                execute_prepared(prepared, prove_only=True)
         except (ValueError, OSError, RecursionError):
             return []
         results: list[dict[str, Any]] = []

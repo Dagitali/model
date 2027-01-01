@@ -61,7 +61,7 @@ class TestDocument(EditorSuite):
     def test_lenses(self: Self) -> None:
         """Display proof outcomes above their declarations."""
         with patch(
-            'modellang_core.editor.document.report',
+            'modellang_core.editor.document.execute_prepared',
             side_effect=ValueError('invalid proof'),
         ):
             assert self.request('codeLens') == []
@@ -86,7 +86,7 @@ class TestDocument(EditorSuite):
             'PROVED square_is_quadrilateral\nUNKNOWN Extra'
         )
         with (
-            patch('modellang_core.editor.document.report'),
+            patch('modellang_core.editor.document.execute_prepared'),
             patch(
                 'modellang_core.editor.document.io.StringIO',
                 return_value=io.StringIO(transcript),

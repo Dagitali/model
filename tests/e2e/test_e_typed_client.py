@@ -32,6 +32,7 @@ from modellang_core import (
     explore,
     explorer_html,
     parse,
+    run,
     search_proofs,
     serialize,
     v1,
@@ -90,6 +91,7 @@ from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
 from modellang_core.ontology import DEFAULT_VOCABULARY, STD, concepts, standard_library
 from modellang_core.reasoning import execution, routing
+from modellang_core.runtime.execution import run as run_program
 from modellang_core.science import (
     astronomy,
     biology,
@@ -118,6 +120,7 @@ for resource in ('py.typed', 'elements.csv', 'explorer.html', 'vocabulary.model'
     assert (package / resource).is_file(), resource
 assert STD == package / 'stdlib'
 assert DEFAULT_VOCABULARY == package / 'vocabulary.model'
+assert run is run_program
 assert parse is v1.parse is syntax.parse
 assert serialize is v1.serialize is syntax.serialize
 assert dump_ir is v1.dump_ir is syntax.dump_ir

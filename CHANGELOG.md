@@ -52,6 +52,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Separate temporary questions, query projection, program execution, and terminal reporting while
+  preserving the public `modellang_core.run` entry point.
+
 ## [0.7.0] - 2026-12-31
 
 [MODEL v0.7.0] — Extended RDF vocabulary mappings and added typed imports for CSV, JSON, SQL, and

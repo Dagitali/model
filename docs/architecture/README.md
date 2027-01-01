@@ -65,12 +65,12 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
-| `model prove` | `cli.main` calls `execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
+| `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers remain in the top-level `execution` module. |
-| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
+| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
+| Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `language.resolution.link` calls `language.loading.load` to traverse imports, then passes the bound graph to `language.resolution.link_modules`. The loader parses each source with `language.module_syntax.split` and calls `language.declarations.bind` after visiting its dependencies. |
@@ -171,10 +171,10 @@ path directly.  Each request retains its own program, proof, index, and optional
 reuses that state for diagnostics and proofs within one request.  A later request checks the current
 buffer and imports again.
 
-`execution.bind` adds a temporary question without editing the document.  The CLI, SDK, and REPL use
-`execution.project` to return distinct rows in the same order.  The editor converts one-based source
-diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path, line, and column,
-including the location of a failure inside an import.
+`reasoning.binding.bind` adds a temporary question without editing the document.  The CLI, SDK, and
+REPL use `reasoning.binding.project` to return distinct rows in the same order.  The editor converts
+one-based source diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path,
+line, and column, including the location of a failure inside an import.
 
 ### Engine Selection and Evidence
 
@@ -202,14 +202,15 @@ need it.  A client that already has a certificate can replay it without loading 
 
 ```mermaid
 flowchart TD
-    CLI["execution.run"] --> Prepare["language.validation.prepare"]
+    CLI["runtime.execution.run"] --> Prepare["language.validation.prepare"]
     Editor["Doc.diagnostics"] --> Prepare
-    CLI --> Report["execution.report"]
-    Editor --> Report
+    CLI --> Runner["runtime.execution.execute_prepared"]
+    Editor --> Runner
+    Runner --> Report["runtime.reporting.report"]
     SDK["v1.check"] --> Check["language.validation.checked"]
-    Ask["v1.ask / v1.select"] --> Bind["execution.bind"]
+    Ask["v1.ask / v1.select"] --> Bind["reasoning.binding.bind"]
     REPL["Repl.request"] --> Bind
-    Bind --> Temporary["execution.temporary"]
+    Bind --> Temporary["language.composition.temporary"]
     Bind --> Prepare
     Check --> Prepare
     Prepare --> Parse["language.syntax.parse"]
@@ -261,9 +262,10 @@ flowchart TD
 ```
 
 The shell resolves references before `natural_language.conversation.translate` turns a sentence into
-a native request.  `execution.bind` merges a temporary section into a separate source string so
-questions leave the session premises unchanged.  Both clients use `reasoning.answers.answer` for
-ground verdicts.  The root package loads `Repl` on demand, so SDK queries run without the shell.
+a native request.  `reasoning.binding.bind` merges a temporary section into a separate source string
+so questions leave the session premises unchanged.  Both clients use `reasoning.answers.answer` for
+ground verdicts.  The root package loads `Repl` and `run` on demand.  SDK queries can bind and
+project rows without loading the shell or terminal reporting.
 
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
@@ -371,8 +373,8 @@ initialized modules.  Check these paths before extracting a function.
 - `language.resolution._link_extensions` loads `documents.citation.citations` for citation blocks
   and `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
   back into validation.  Keep these imports local so linking can finish initialization.
-- The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
-  editor and SDK can use it without dispatching a CLI command.
+- The REPL imports the CLI command registry locally.  The editor uses `runtime.execution` directly.
+  The SDK binds questions without importing the terminal runner.
 
 ### Behavior Checks
 
