@@ -16,8 +16,8 @@ from typing import Any, Self
 from ..kernel import replay, require
 from ..language.validation import checked
 from ..logic.horn import Atom, predicate_index
+from ..presentation.rendering import render
 from ..provenance import manifest
-from ..rendering import render
 from ..verification.certificates import pack
 from ..verification.horn import ProofStep, completion, horn_payload
 

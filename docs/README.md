@@ -74,6 +74,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability], [Causal inference] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
+| `presentation` | [Presenting evidence] |
 | `reasoning` | [reasoning] |
 | `runtime` | [Program execution] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
@@ -226,6 +227,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Classes and properties]: ontology/concepts.md
 [playbooks]: playbooks/README.md
 [Adoption playbook]: playbooks/adopt-popo.md
+[Presenting evidence]: presentation/README.md
 [PyPI publication guide]: publishing.md
 [Retry instructions]: publishing.md#retrying-a-delivery-job
 [Python style]: python-style.md

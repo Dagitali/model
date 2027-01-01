@@ -15,7 +15,7 @@ from ..analogy import suggest_analogies, transfer_analogy
 from ..analogy.mapping import plan_text
 from ..analogy.verification import read_plan
 from ..kernel import require
-from ..presentation import display_analogy
+from ..presentation.analogy import display_analogy
 
 # SECTION: FUNCTIONS
 

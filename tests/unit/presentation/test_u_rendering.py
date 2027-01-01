@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_rendering` module.
+:mod:`tests.unit.presentation.test_u_rendering` module.
 
 Check signed atom wording across generic and domain predicates.
 """
@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.rendering import render
+from modellang_core.presentation.rendering import render
 
 # SECTION: TESTS
 

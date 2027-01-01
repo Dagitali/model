@@ -543,7 +543,7 @@ class Doc:
             and not getattr(prepared.program[1], 'schema', {}).get('formulas')
             and all(r['status'] == 'PROVED' for r in results)
         ):
-            from ..presentation import explain
+            from ..presentation.explanations import explain
             from ..verification.certificates import certificate
 
             try:

@@ -17,7 +17,7 @@ from typing import Literal
 
 from ..lexical import HORN_TERM
 from ..lexical import ID as ID
-from ..rendering import render as render
+from ..presentation.rendering import render as render
 
 # SECTION: TYPE ALIASES (1 of 2)
 

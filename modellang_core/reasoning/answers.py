@@ -5,8 +5,8 @@ Explain ground questions and universal claims using proof or solver evidence.
 """
 
 from ..logic.horn import Command, Program
-from ..presentation import explain
-from ..rendering import render
+from ..presentation.explanations import explain
+from ..presentation.rendering import render
 from ..verification.certificates import certificate
 
 # SECTION: FUNCTIONS

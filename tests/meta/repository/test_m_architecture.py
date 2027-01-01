@@ -44,6 +44,7 @@ SERVICES = (
     'interop',
     'language',
     'ontology',
+    'presentation',
     'reasoning',
     'runtime',
     'storage',
@@ -61,6 +62,7 @@ SHARED_INTEGRATION = {
     'cli.selftest': 'cli/test_i_main.py',
     'cli.si': 'science/test_i_si.py',
     'cli.verification': 'verification/test_i_certificates.py',
+    'interop.lean_proofs': 'interop/test_i_lean.py',
     'language.composition': 'interactive/test_i_repl.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
@@ -79,6 +81,10 @@ SHARED_INTEGRATION = {
             'validation',
         )
     },
+    'presentation.analogy': 'analogy/test_i_verification.py',
+    'presentation.explanations': 'reasoning/test_i_answers.py',
+    'presentation.rendering': 'test_i_negation.py',
+    'presentation.search': 'logic/proofs/test_i_search.py',
     'reasoning.binding': 'reasoning/test_i_execution.py',
     'runtime.reporting': 'runtime/test_i_execution.py',
 }
@@ -142,6 +148,7 @@ DOMAINS = {
         'exchange': 'build',
         'graphview': 'diff',
         'lean': 'export_lean',
+        'lean_proofs': 'lean',
         'structured': 'import_data',
         'toon': 'from_toon',
         'vocabularies': 'normalize',
@@ -221,6 +228,12 @@ DOMAINS = {
         'labels': 'dictionary_terms',
         'standard_library': 'search',
         'vocabulary': 'validate_dictionary',
+    },
+    'presentation': {
+        'analogy': 'display_analogy',
+        'explanations': 'explain',
+        'rendering': 'render',
+        'search': 'format_search',
     },
     'reasoning': {
         'answers': 'answer',
@@ -439,6 +452,7 @@ def check_boundaries(root: Path) -> None:
             'science.si',
             {f'science.{name}' for name in DOMAINS['science'] if name != 'si'},
         ),
+        ('interop.lean_proofs', {'interop.exchange', 'interop.lean'}),
         ('runtime.reporting', {'runtime.execution'}),
         ('reasoning.binding', {'runtime.execution', 'runtime.reporting'}),
         ('distribution.packages', {'runtime.execution', 'runtime.reporting'}),
@@ -671,7 +685,10 @@ def check_boundaries(root: Path) -> None:
     output = {
         f'{root.name}.runtime.execution',
         f'{root.name}.runtime.reporting',
-        f'{root.name}.presentation',
+        f'{root.name}.presentation.analogy',
+        f'{root.name}.presentation.explanations',
+        f'{root.name}.presentation.search',
+        f'{root.name}.interop.lean_proofs',
     }
     for route in dependency_paths(internal, [f'{proofs}.search']):
         if route[-1] in output:
@@ -1226,6 +1243,7 @@ class TestArchitecture:
                 'discovery.verification',
                 'distribution.storage',
                 'logic.proofs',
+                'presentation.analogy',
                 'language.source',
                 'language.loading',
                 'language.resolution',
@@ -1239,7 +1257,14 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
-            if qualified in ('cli', 'discovery', 'editor', 'language', 'reasoning'):
+            if qualified in (
+                'cli',
+                'discovery',
+                'editor',
+                'language',
+                'presentation',
+                'reasoning',
+            ):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
@@ -1328,6 +1353,14 @@ class TestArchitecture:
                     'reasoning/b': 'from . import a',
                 },
                 'Import cycle: modellang_core.reasoning.a -> modellang_core.reasoning.b -> modellang_core.reasoning.a',
+            ),
+            (
+                {
+                    'presentation/search': 'def show():\n    from ..interactive import repl',
+                    'interactive/repl': '',
+                },
+                'Reasoning imports client: modellang_core.presentation.search -> '
+                'modellang_core.interactive.repl',
             ),
             (
                 {
@@ -1704,23 +1737,23 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
-                    'logic/horn': 'from ..rendering import render',
-                    'rendering': 'def render():\n    from .science.biology import sentence',
+                    'logic/horn': 'from ..presentation.rendering import render',
+                    'presentation/rendering': 'def render():\n    from ..science.biology import sentence',
                     'science/__init__': '',
                     'science/biology': '',
                 },
                 'Horn imports biology: modellang_core.logic.horn -> '
-                'modellang_core.rendering -> modellang_core.science.biology',
+                'modellang_core.presentation.rendering -> modellang_core.science.biology',
             ),
             (
                 {
                     'logic/__init__': '',
                     'logic/proofs/search': 'from .. import helper',
-                    'logic/helper': 'def show():\n    from ..presentation import format_search',
-                    'presentation': '',
+                    'logic/helper': 'def show():\n    from ..presentation.search import format_search',
+                    'presentation/search': '',
                 },
                 'Search imports output: modellang_core.logic.proofs.search -> '
-                'modellang_core.logic.helper -> modellang_core.presentation',
+                'modellang_core.logic.helper -> modellang_core.presentation.search',
             ),
             (
                 {
@@ -1836,6 +1869,7 @@ class TestArchitecture:
             'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
+            'formatter-repl',
             'reporting-execution',
             'evidence-execution',
             'causal-routing',

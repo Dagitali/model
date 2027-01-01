@@ -217,12 +217,12 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [labels]: modellang_core/ontology/labels.py
 [standard library]: modellang_core/ontology/standard_library.py
 [vocabulary]: modellang_core/ontology/vocabulary.py
+[atom rendering]: modellang_core/presentation/rendering.py
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
 [evidence]: modellang_core/reasoning/evidence.py
 [reasoning]: modellang_core/reasoning/execution.py
 [routing]: modellang_core/reasoning/routing.py
-[atom rendering]: modellang_core/rendering.py
 [execution]: modellang_core/runtime/execution.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py

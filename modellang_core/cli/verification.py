@@ -117,7 +117,8 @@ def dispatch(
         output(path, '.modelproof', doc)
         print('PROVED', len(doc['payload']['claims']), 'claim(s)')
     else:
-        from ..presentation import explain, lean
+        from ..interop.lean_proofs import lean
+        from ..presentation.explanations import explain
 
         print(
             lean(doc['payload'])
