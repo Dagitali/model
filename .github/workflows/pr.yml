@@ -12,6 +12,7 @@
 # - Require release records to agree with dated changelog sections.
 # - Check the target version and roadmap with MODEL's release policy.
 # - Run source checks and report branch coverage on GitFlow pushes.
+# - Require dependency audits for pull requests and merge groups.
 # - Keep artifact validation in ci.yml.
 #
 # Maintainer Notes
@@ -138,7 +139,16 @@ jobs:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: python tools/release_policy.py records --branch "$HEAD_REF"
 
+  dependencies:
+    if: github.event_name != 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yml
+
   check:
+    # Report a failing required check even if the reusable workflow fails.
+    needs: dependencies
+    if: ${{ !cancelled() }}
     name: Source checks (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -151,6 +161,10 @@ jobs:
           - '3.13'
           - '3.14'
     steps:
+
+      - name: Require successful dependency audits
+        if: github.event_name != 'push' && needs.dependencies.result != 'success'
+        run: exit 1
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1

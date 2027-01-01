@@ -578,6 +578,7 @@ with tarfile.open(source) as archive:
         'tests/integration/storage/test_i_database.py',
         'tests/integration/storage/test_i_migration.py',
         'tools/client/build.cjs',
+        'tools/client/sbom.sh',
         'tools/client/test.cjs',
         'tests/integration/editor/test_i_workspace.py',
         *(

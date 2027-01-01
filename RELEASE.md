@@ -52,9 +52,11 @@ locked dependencies under `tools/client`.  Keep `PYTHON_DIST_DIR` for the review
 
 For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
 source archive, Python runtime inventory, and `SHA256SUMS` in its artifact.  Stable releases also
-include the VSIX and Node.js archive.  Download all six assets together.  On macOS, verify them with
-`shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect changes.
-They do not authenticate the publisher.
+include the VSIX, Node.js archive, and `editor-sbom.json`.  To reproduce the editor inventory after
+the build, run `bash tools/client/sbom.sh "$PYTHON_DIST_DIR"` with jq, unzip, and npm installed.
+Download all seven stable assets together.  On macOS, verify them with `shasum -a 256 -c SHA256SUMS`
+in the downloaded artifact directory.  These hashes detect changes.  They do not authenticate the
+publisher.
 
 ## Documentation Audit
 

@@ -36,7 +36,7 @@ to verify branch rules, environment reviewers, and publisher settings in GitHub 
 | [Documentation] | All PR targets and merge groups | Run `make docs` on Python 3.13, including for code-only changes. |
 | [PR Gates] | GitFlow pushes, integration PRs, and merge groups | Check routing, release records, source quality, and coverage. |
 | [CI] | Integration PRs and merge groups, pushes to `develop`, `main`, release, and hotfix branches, version tags, or manual dispatch | Test dependencies, platforms, clients, and distributions. |
-| [Security] | Monday at 07:23 UTC or manual dispatch | Audit runtime and quality dependencies. |
+| [Security] | PR Gates, Monday at 07:23 UTC, or manual dispatch | Audit Python and editor dependencies. |
 | [SBOM] | Pushes and PRs targeting `main` or `develop`, or manual dispatch | Generate a validated dependency inventory. |
 | [Installation] | Manual dispatch | Test clean installations across platforms. |
 | [CD] | Push to `develop`, `main`, or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
@@ -94,23 +94,31 @@ Stable delivery packages the checked-in editor files.
 
 ### Security Checks
 
-The scheduled and manual jobs run pip-audit separately for locked runtime and quality packages.
-Advisory queries send package names and versions to PyPI.  Review Popo by its pinned Git revision.
-The quality audit includes Popo's registry dependencies.  Neither job applies automatic fixes.  When
-a report is available, GitHub retains it for 14 days even if the audit fails.
+PR Gates calls the security workflow for every pull request and merge group targeting `main` or
+`develop`.  Both source checks fail if the audits fail.  Pushes run source checks independently.
+Require those checks in branch protection to enforce the gate at merge time.
+
+The scheduled, manual, and reusable jobs run pip-audit for locked runtime and quality packages and
+npm audit for editor dependencies, including build tools.  Advisory queries send package names and
+versions to PyPI or npm.  Review Popo by its pinned Git revision.  The quality audit includes its
+registry dependencies.  The jobs apply no automatic fixes.  GitHub retains available reports for 14
+days even if the audit fails.
 
 | Audit | Artifact | Report |
 | --- | --- | --- |
 | Runtime | `runtime-audit` | `audit.json` |
 | Quality | `quality-audit` | `quality-audit.json` |
+| Editor | `editor-audit` | `editor-audit.json` |
 
 ### SBOM
 
 The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
 isolated environment.  It validates the JSON before upload.  CD installs the built wheel in a fresh
-environment and checks its dependencies before generating the release inventory.  The delivery
-artifact contains the wheel, source archive, `python-sbom.json`, and `SHA256SUMS`.  Stable builds
-also include the VSIX and Node.js SDK archive.  The SBOM covers the Python runtime.
+environment, verifies the Python inventory against that installation, and runs pip-audit on the
+exact dependency versions.  The delivery artifact contains the wheel, source archive,
+`python-sbom.json`, and `SHA256SUMS`.  Stable builds also audit the editor lockfile, reproduce the
+bundle, and compare the production dependencies in `editor-sbom.json` with the VSIX notices.  The
+editor inventory, VSIX, and Node.js SDK archive are included in the stable checksums.
 
 ## Disposable Installation Test
 
@@ -142,7 +150,7 @@ CD upload jobs may request an OIDC token.  All three publishers and the registry
 check the manifest digest and require exactly one wheel and one source archive matching the build
 version.  They reproduce the manifest from the expected files for each delivery route and reject
 missing, extra, or altered files.  Stable builds test the packaged Node.js SDK against the installed
-wheel before attaching the six files to the GitHub release.
+wheel before attaching the seven files to the GitHub release.
 
 The index jobs stage only the wheel and source archive in `packages/`.  They skip checkout.  The
 PyPI job uses read access to check the annotated tag again immediately before upload, including on
