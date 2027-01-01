@@ -7,7 +7,7 @@ Handle astronomy arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..science import astronomy as engine
+from ..interactive.registry import evaluate
 from .reporting import run_report
 
 # SECTION: PROTECTED FUNCTIONS
@@ -41,7 +41,7 @@ def _render_command(
         request.extend([args.value, args.unit])
         if args.op == 'convert':
             request.extend(['to', args.target])
-    return engine.evaluate(request, program)
+    return evaluate('astronomy', request, program)
 
 
 # !SECTION

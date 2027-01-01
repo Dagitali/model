@@ -6,7 +6,7 @@ Handle category arguments, terminal output, and exit status.
 
 import argparse
 
-from ..math import category as engine
+from ..interactive.registry import evaluate
 from .arguments import file_operations
 from .reporting import run_report
 
@@ -49,7 +49,11 @@ def command(
     return run_report(
         parser,
         argv,
-        lambda args: engine.evaluate([args.op, *args.terms], checked_file(args.file)),
+        lambda args: evaluate(
+            'category',
+            [args.op, *args.terms],
+            checked_file(args.file),
+        ),
     )
 
 

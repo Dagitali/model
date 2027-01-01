@@ -7,7 +7,7 @@ Handle geology arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..science import geology as engine
+from ..interactive.registry import evaluate
 from .reporting import run_report
 
 # SECTION: FUNCTIONS
@@ -50,9 +50,9 @@ def command(
         parser,
         argv,
         lambda args: (
-            engine.evaluate(['report'], checked_file(Path(args.values[0])))
+            evaluate('geology', ['report'], checked_file(Path(args.values[0])))
             if args.op == 'report'
-            else engine.evaluate([args.op, *getattr(args, 'values', [])])
+            else evaluate('geology', [args.op, *getattr(args, 'values', [])])
         ),
     )
 

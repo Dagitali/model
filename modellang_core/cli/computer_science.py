@@ -6,7 +6,7 @@ Handle computer science arguments, terminal output, and exit status.
 
 import argparse
 
-from ..tech import computer_science as engine
+from ..interactive.registry import evaluate
 from .arguments import file_operations
 from .reporting import run_report
 
@@ -44,7 +44,11 @@ def command(
     return run_report(
         parser,
         argv,
-        lambda args: engine.evaluate([args.op, *args.terms], checked_file(args.file)),
+        lambda args: evaluate(
+            'computer-science',
+            [args.op, *args.terms],
+            checked_file(args.file),
+        ),
     )
 
 

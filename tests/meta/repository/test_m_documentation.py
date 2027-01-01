@@ -82,6 +82,7 @@ def check_domain_inventory(
                 in {
                     'cli',
                     'discovery',
+                    'interactive',
                     'natural_language',
                     'presentation',
                     'reasoning',

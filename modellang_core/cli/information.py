@@ -7,7 +7,7 @@ Handle information arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..math import information as engine
+from ..interactive.registry import evaluate
 from .reporting import run_report
 
 # SECTION: FUNCTIONS
@@ -55,9 +55,10 @@ def command(
     return run_report(
         parser,
         argv,
-        lambda args: engine.describe(
-            checked_file(args.file),
+        lambda args: evaluate(
+            'information',
             [args.op, *getattr(args, 'terms', [])],
+            checked_file(args.file),
         ),
     )
 
