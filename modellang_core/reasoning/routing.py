@@ -7,8 +7,6 @@ Validate inference requests and select engines without invoking them.
 import re
 from dataclasses import dataclass
 
-from ..client_requests import valid_expression
-from ..contracts import Operation, SDKError
 from ..lexical import ID
 from ..numeric_syntax import (
     CAUSAL_FUNCTIONS,
@@ -18,6 +16,8 @@ from ..numeric_syntax import (
     PROBABILITY_FUNCTIONS,
     is_fuzzy,
 )
+from .results import Operation
+from .validation import SDKError, valid_expression
 
 # SECTION: CONSTANTS
 

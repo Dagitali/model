@@ -43,7 +43,7 @@ directory, so path selection and marker selection cover the same suites.
 ```sh
 pytest --collect-only -q
 pytest -m unit
-pytest tests/integration/test_i_sdk_transport.py::TestSDKTransport::test_empty_projection
+pytest tests/integration/sdk/test_i_protocol.py::TestSDKTransport::test_empty_projection
 make test TEST_ARGS="-x -q"
 make test-host HOST_TEST_PATHS=tests/unit HOST_TEST_ARGS=-q
 ```
@@ -76,6 +76,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `reasoning` | Ground answers, engine selection, execution, and evidence across clients | `python -m pytest tests/unit/reasoning tests/integration/reasoning` |
 | `runtime` | Command order, proof outcomes, terminal output, and exit status | `python -m pytest tests/unit/runtime tests/integration/runtime` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, physics, and SI units | `python -m pytest tests/unit/science tests/integration/science` |
+| `sdk` | Typed contracts, request validation, shared client cases, and JSON Lines transport | `python -m pytest tests/unit/sdk tests/integration/sdk` |
 | `storage` | SQLite revisions, migrations, query limits, discovery, and benchmarks | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/cli/test_u_database.py tests/integration/discovery/test_i_analysis.py` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
 | `verification` | Horn and deduction certificates, artifact output, and independent replay | `python -m pytest tests/unit/verification tests/integration/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py` |
@@ -187,9 +188,9 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 [conftest]: conftest.py
 [Installation test]: e2e/test_e_installation.py
 [Typed client]: e2e/test_e_typed_client.py
+[SDK transport]: integration/sdk/test_i_protocol.py
 [core invariants]: integration/test_i_invariants.py
 [CLI tests]: integration/test_i_release.py
-[SDK transport]: integration/test_i_sdk_transport.py
 [delivery tests]: meta/repository/test_m_delivery.py
 [Documentation checks]: meta/repository/test_m_documentation.py
 [API checks]: meta/repository/test_m_public_api.py

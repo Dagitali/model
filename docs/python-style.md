@@ -147,9 +147,9 @@ Run these checks from the repository root after `make setup`.
 
 See [SDK v1] and [logic] for examples.
 
-[CheckResult]: ../modellang_core/contracts.py
 [diagnostics module]: ../modellang_core/language/diagnostics.py
 [logic]: ../modellang_core/logic/horn.py
+[CheckResult]: ../modellang_core/sdk/contracts.py
 [SDK v1]: ../modellang_core/v1.py
 [pyproject.toml]: ../pyproject.toml
 [Python policy tests]: ../tests/meta/repository/test_m_python_policy.py

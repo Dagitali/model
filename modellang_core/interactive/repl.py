@@ -4,8 +4,6 @@
 Interactive MODEL ontology workspace with transactional edits.
 """
 
-import argparse
-import sys
 from copy import deepcopy
 from pathlib import Path
 from typing import Self
@@ -21,6 +19,8 @@ from ..reasoning.answers import answer
 from ..reasoning.binding import bind
 from . import discourse
 from .construct import ProofSession, execute, show
+from .registry import COMMAND_MODULES
+from .registry import evaluate as evaluate_domain
 from .repl_help import HELP, lookup
 
 # SECTION: CONSTANTS
@@ -30,8 +30,6 @@ SCRATCH = 'ontology: Scratch\nversion: 1\ndeclarations: implicit\n'
 WITH_ARGUMENT = frozenset(
     ':fact :rule :ask :select :save :load :graph :impact :retract :approve :propose'.split(),
 )
-DESCRIBE = {':information', ':fuzzy', ':causal'}
-EVALUATE = {':category', ':computer-science', ':astronomy', ':meteorology', ':geology'}
 
 
 # !SECTION
@@ -293,8 +291,6 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from ..cli.registry import command_module
-
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
         stripped = line.strip()
         parts = stripped.split(maxsplit=1)
@@ -329,16 +325,8 @@ class Repl:
             if line == ':back' or not execute(self.proof, line):
                 self.proof = None
             return None
-        if op in DESCRIBE or op in EVALUATE:
-            # Resolve only registered domain commands, keeping imports lazy.
-            module = command_module(op[1:])
-            program = self.snapshot.program
-            terms = arg.split()
-            print(
-                module.describe(program, terms)
-                if op in DESCRIBE
-                else module.evaluate(terms, program),
-            )
+        if op.startswith(':') and op[1:] in COMMAND_MODULES:
+            print(evaluate_domain(op[1:], arg.split(), self.snapshot.program))
             return None
         if op == ':modal':
             import json
@@ -349,9 +337,9 @@ class Repl:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return None
         if op == ':infer':
-            from ..cli.reasoning import command as infer_command
+            from .inference import infer
 
-            infer_command(arg.split(), self)
+            infer(arg.split(), self)
             return None
         if op == ':biology':
             from ..science.biology import describe
@@ -868,80 +856,6 @@ def _choice[T](
     number = int(text) if text.isdecimal() else 0
     require(1 <= number <= len(options), message)
     return options[number - 1]
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the interactive command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model repl',
-        description='Interactive MODEL ontology workspace with transactional edits.',
-        epilog=HELP,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument('file', nargs='?', type=Path)
-    args = parser.parse_args(argv)
-    try:
-        session = Repl(args.file)
-    except (OSError, ValueError, RecursionError) as exc:
-        print(exc, file=sys.stderr)
-        return 2
-    interactive = sys.stdin.isatty()
-    if interactive:
-        try:
-            import readline  # noqa: F401
-        except ImportError:
-            pass
-        print(
-            'MODEL · Try “Every square is a rectangle.” · :help for commands · :quit to exit',
-        )
-    failed = False
-    while True:
-        try:
-            prompt = (
-                '... '
-                if session.block is not None
-                else 'proof> '
-                if session.proof
-                else 'model> '
-            )
-            if session.feed(input(prompt if interactive else '')) is False:
-                break
-        except EOFError:
-            if session.pending:
-                print('Unresolved clarification discarded', file=sys.stderr)
-                return 2
-            if session.block is not None:
-                print('Unfinished block discarded', file=sys.stderr)
-                return 2
-            break
-        except KeyboardInterrupt:
-            session.pending = None
-            session.block = None
-            print()
-        except (ValueError, OSError, RecursionError) as exc:
-            failed = True
-            print('Error:', exc, file=sys.stderr)
-    return 2 if failed and not interactive else 0
 
 
 # !SECTION

@@ -6,7 +6,6 @@ Check neutral formulas, element conservation, and SI stoichiometry.
 
 from __future__ import annotations
 
-import argparse
 import csv
 import re
 from collections import Counter
@@ -15,7 +14,6 @@ from math import gcd, lcm
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..commands import run_report
 from ..language.source import Node
 from ..lexical import ID
 from ..ontology import STD
@@ -365,38 +363,6 @@ def balance(
     equation = ' -> '.join(' + '.join(map(term, side)) for side in (left, right))
     _checked(equation)
     return equation
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the chemistry command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model chemistry',
-        description='Count atoms, check conservation and calculate molar quantities.',
-    )
-    commands = parser.add_subparsers(dest='operation', required=True)
-    for name, usage in USAGE.items():
-        sub = commands.add_parser(name, help=usage, usage='%(prog)s [-h] ' + usage)
-        sub.add_argument('terms', nargs='+', metavar='ARG', help=usage)
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate(args.operation, ' '.join(args.terms)),
-        error_status=1,
-    )
 
 
 def composition(

@@ -9,7 +9,7 @@ from typing import Self
 from unittest.mock import patch
 
 from modellang_core import v1
-from modellang_core.protocol import dispatch
+from modellang_core.sdk.protocol import dispatch
 from tests import EXAMPLES
 from tests.integration.reasoning import FILE, MIX, SRC
 from tests.support import checked_field

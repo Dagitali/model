@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_protocol` module.
+:mod:`tests.unit.sdk.test_u_protocol` module.
 
 Test SDK request validation and recovery between messages.
 """
@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from modellang_core.protocol import METHODS, _object, serve
+from modellang_core.sdk.protocol import METHODS, _object, serve
 
 # SECTION: TESTS
 

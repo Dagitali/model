@@ -218,7 +218,7 @@ From a checkout or extracted source distribution, use uv to install the test gro
 pytest or the JSON Schema validator.
 
 ```sh
-uv run --group test python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_sdk_transport.py
+uv run --group test python -m pytest tests/unit/sdk tests/integration/sdk
 uv run --no-sync node sdk/node/test.mjs
 ```
 

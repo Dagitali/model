@@ -59,9 +59,8 @@ class TestStructured:
         ]:
             code, output, error = invoke(*args)
             assert code == 2 and not output and '--mapping' in error
-        with pytest.raises(SystemExit) as error_exit:
-            invoke('import', '-', '--project', '--mapping', MAPPING)
-        assert error_exit.value.code == 2
+        code, output, error = invoke('import', '-', '--project', '--mapping', MAPPING)
+        assert code == 2 and not output and '--mapping' in error
 
     @pytest.mark.parametrize(
         ('fmt', 'suffix'),

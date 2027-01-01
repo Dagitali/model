@@ -200,7 +200,7 @@ def prove(
     if plan is not None:
         from ..logic.proofs import strategies
 
-        return strategies.verify(prover, kind, label, expr, plan)
+        return strategies.verify(prover, kind, label, expr, plan, emit=print)
     status, detail = prover.verdict(expr)
     if status == 'REFUTED' and kind == 'goal':
         status = 'DISPROVED'

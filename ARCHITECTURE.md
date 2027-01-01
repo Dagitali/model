@@ -35,17 +35,22 @@ observable behavior.
 flowchart LR
     terminal["model or python -m modellang_core"] --> cli["cli.main"]
     cli -->|infer| registry["cli.registry"] --> adapter["cli.reasoning"]
-    adapter --> request["reasoning.routing.Request"]
+    cli -->|repl| startup["cli.repl"] --> session["interactive.repl"]
+    session -->|domain command| domains["interactive.registry"] --> engine
+    session -->|infer| shared["interactive.inference"]
+    adapter --> shared --> request["reasoning.routing.Request"]
     request --> execute["reasoning.execution.execute"]
     execute --> evidence["reasoning.evidence.Result"]
     execute --> engine["Native language and reasoning engines"]
-    node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
+    node["Node.js SDK"] --> terminalSDK["cli.sdk"] --> protocol["sdk.protocol"] --> api["Python SDK v1"]
     python["Python client"] --> api
     python -->|run| runner["runtime.execution.run"]
     cli -->|run, check, prove| runner
     runner --> validation
     runner --> reporting["runtime.reporting"]
     reporting --> formatting["presentation"]
+    api --> inputs["sdk.requests"]
+    inputs --> validation
     api -->|infer| request
     api -->|check| validation["language.validation"] --> engine
     extension["VS Code extension"] --> server["editor.server"] --> workspace["editor.workspace"]
@@ -180,7 +185,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [modellang_core]: modellang_core
 [analogy services]: modellang_core/analogy
 [CLI]: modellang_core/cli/main.py
-[client requests]: modellang_core/client_requests.py
 [discovery services]: modellang_core/discovery
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
@@ -226,13 +230,14 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [standard library]: modellang_core/ontology/standard_library.py
 [vocabulary]: modellang_core/ontology/vocabulary.py
 [atom rendering]: modellang_core/presentation/rendering.py
-[protocol]: modellang_core/protocol.py
 [binding]: modellang_core/reasoning/binding.py
 [evidence]: modellang_core/reasoning/evidence.py
 [reasoning]: modellang_core/reasoning/execution.py
 [routing]: modellang_core/reasoning/routing.py
 [execution]: modellang_core/runtime/execution.py
 [reporting]: modellang_core/runtime/reporting.py
+[protocol]: modellang_core/sdk/protocol.py
+[client requests]: modellang_core/sdk/requests.py
 [database services]: modellang_core/storage
 [Python v1]: modellang_core/v1.py
 [certificates]: modellang_core/verification/certificates.py

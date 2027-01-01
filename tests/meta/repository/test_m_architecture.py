@@ -23,11 +23,12 @@ from . import ROOT
 
 CLIENTS = {
     'cli',
+    'contracts',
     '__main__',
     'editor',
     'interactive',
     'v1',
-    'protocol',
+    'sdk',
 }
 ENGINES = {
     'reasoning',
@@ -50,30 +51,51 @@ SERVICES = (
     'distribution',
     'documents',
     'editor',
+    'interactive',
     'interop',
     'language',
     'ontology',
     'presentation',
     'reasoning',
     'runtime',
+    'sdk',
     'storage',
     'verification',
 )
 SHARED_INTEGRATION = {
     'cli.analogy': 'analogy/test_i_verification.py',
     'cli.arguments': 'test_i_release.py',
+    'cli.astronomy': 'science/test_i_astronomy.py',
+    'cli.biology': 'science/test_i_biology.py',
+    'cli.category': 'math/test_i_category.py',
     'cli.causal': 'math/test_i_causal.py',
+    'cli.chemistry': 'science/test_i_chemistry.py',
+    'cli.computer_science': 'tech/test_i_computer_science.py',
     'cli.database': 'storage/test_i_database.py',
+    'cli.fuzzy': 'logic/test_i_fuzzy.py',
+    'cli.geology': 'science/test_i_geology.py',
     'cli.help': 'test_i_release.py',
+    'cli.information': 'math/test_i_information.py',
+    'cli.meteorology': 'science/test_i_meteorology.py',
+    'cli.modal': 'natural_language/test_i_modal.py',
+    'cli.passages': 'natural_language/test_i_passages.py',
+    'cli.physics': 'science/test_i_physics.py',
+    'cli.probability': 'natural_language/test_i_probability.py',
     'cli.reasoning': 'reasoning/test_i_execution.py',
     'cli.registry': 'cli/test_i_main.py',
+    'cli.repl': 'interactive/test_i_repl.py',
+    'cli.reporting': 'cli/test_i_main.py',
+    'cli.sdk': 'sdk/test_i_sdk.py',
     'cli.search': 'logic/proofs/test_i_search.py',
     'cli.selftest': 'cli/test_i_main.py',
     'cli.si': 'science/test_i_si.py',
+    'cli.truth_tables': 'logic/test_i_truth_tables.py',
     'cli.verification': 'verification/test_i_certificates.py',
+    'interactive.inference': 'logic/test_i_learning.py',
+    'interactive.registry': 'interactive/test_i_repl.py',
     'interop.lean_proofs': 'interop/test_i_lean.py',
     'language.composition': 'interactive/test_i_repl.py',
-    'language.diagnostics': 'test_i_sdk.py',
+    'language.diagnostics': 'sdk/test_i_sdk.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
     'language.provenance': 'storage/test_i_database.py',
@@ -99,6 +121,10 @@ SHARED_INTEGRATION = {
     'presentation.rendering': 'test_i_negation.py',
     'presentation.search': 'logic/proofs/test_i_search.py',
     'reasoning.binding': 'reasoning/test_i_execution.py',
+    'reasoning.results': 'reasoning/test_i_execution.py',
+    'reasoning.validation': 'reasoning/test_i_routing.py',
+    'sdk.contracts': 'sdk/test_i_sdk.py',
+    'sdk.requests': 'sdk/test_i_sdk.py',
     'runtime.reporting': 'runtime/test_i_execution.py',
 }
 DOMAINS = {
@@ -112,17 +138,34 @@ DOMAINS = {
     'cli': {
         'analogy': 'command',
         'arguments': 'parse_file_arguments',
+        'astronomy': 'command',
+        'biology': 'command',
+        'category': 'command',
         'causal': 'command',
+        'chemistry': 'command',
+        'computer_science': 'command',
         'database': 'command',
         'discovery': 'command',
         'documents': 'command',
+        'fuzzy': 'command',
+        'geology': 'command',
         'help': 'show_help',
+        'information': 'command',
         'main': 'main',
+        'meteorology': 'command',
+        'modal': 'command',
+        'passages': 'command',
+        'physics': 'command',
+        'probability': 'command',
         'reasoning': 'command',
         'registry': 'command_module',
+        'repl': 'command',
+        'reporting': 'run_report',
+        'sdk': 'command',
         'search': 'command',
         'selftest': 'command',
         'si': 'command',
+        'truth_tables': 'command',
         'verification': 'dispatch',
     },
     'discovery': {
@@ -154,6 +197,8 @@ DOMAINS = {
         'construct': 'ProofSession',
         'discourse': 'Context',
         'explorer': 'explore',
+        'inference': 'infer',
+        'registry': 'evaluate',
         'repl': 'Repl',
         'repl_help': 'lookup',
     },
@@ -257,7 +302,9 @@ DOMAINS = {
         'binding': 'bind',
         'evidence': 'Result',
         'execution': 'execute',
+        'results': 'InferResult',
         'routing': 'Request',
+        'validation': 'model_errors',
     },
     'runtime': {'execution': 'run', 'reporting': 'report'},
     'science': {
@@ -268,6 +315,11 @@ DOMAINS = {
         'meteorology': 'Reading',
         'physics': 'Quantity',
         'si': 'convert',
+    },
+    'sdk': {
+        'contracts': 'CheckResult',
+        'protocol': 'serve',
+        'requests': 'resolve_input',
     },
     'storage': {
         'benchmark': 'measure',
@@ -383,9 +435,31 @@ def check_boundaries(root: Path) -> None:
             raise AssertionError('Eager CLI client: ' + ' -> '.join(route))
         if target.startswith(cli + '.') and target not in startup:
             raise AssertionError('Eager CLI adapter: ' + ' -> '.join(route))
-    for route in dependency_paths(graph, [f'{root.name}.v1', f'{root.name}.protocol']):
-        if route[-1] == cli or route[-1].startswith(cli + '.'):
-            raise AssertionError('SDK imports CLI: ' + ' -> '.join(route))
+    for label, clients, forbidden in (
+        ('Editor', {'editor'}, {'cli', '__main__'}),
+        (
+            'SDK',
+            {'contracts', 'sdk', 'v1'},
+            {'cli', '__main__', 'interactive', 'editor'},
+        ),
+        (
+            'Shell',
+            {'interactive'},
+            {'cli', '__main__', 'sdk', 'contracts', 'v1', 'editor'},
+        ),
+    ):
+        origins = sorted(
+            name
+            for name in modules
+            if name.partition('.')[2].partition('.')[0] in clients
+        )
+        for route in dependency_paths(graph, origins):
+            target = route[-1].partition('.')[2].partition('.')[0]
+            if target in forbidden:
+                destination = 'CLI' if target == 'cli' else target
+                raise AssertionError(
+                    f'{label} imports {destination}: ' + ' -> '.join(route),
+                )
 
     # A domain reader can use records, but those records cannot call back
     # into that same reader, even through a function-local or typing import.
@@ -464,6 +538,12 @@ def check_boundaries(root: Path) -> None:
             'interop.vocabularies',
             {'interop.exchange', 'interop.graphview', 'interop.lean', 'interop.toon'},
         ),
+        ('cli.registry', {'interactive.repl', 'cli.repl'}),
+        ('contracts', {'sdk.protocol', 'sdk.requests', 'v1'}),
+        ('v1', {'sdk.protocol'}),
+        ('sdk.contracts', {'sdk.protocol', 'sdk.requests', 'v1'}),
+        ('sdk.requests', {'sdk.protocol', 'v1'}),
+        ('interactive.registry', {'interactive.repl'}),
         ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
         (
             'science.si',
@@ -742,6 +822,8 @@ def check_boundaries(root: Path) -> None:
     for package in (
         cli,
         proofs,
+        interactive,
+        f'{root.name}.sdk',
         f'{root.name}.discovery',
         f'{root.name}.interop',
         f'{root.name}.language',
@@ -1008,8 +1090,9 @@ def resolve_loader(
                 for n in node.targets
             )
         )
+        client = package.rsplit('.', 1)[-1]
         return {
-            f'cli: {action}': resolve_name(target, package)
+            f'{client}: {action}': resolve_name(target, package)
             for action, target in registry.items()
         }
     for node in ast.walk(tree):
@@ -1197,6 +1280,9 @@ class TestArchitecture:
             ('language', 'tests/integration/language/test_i_syntax.py'),
             ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
             ('cli', 'tests/integration/cli/test_i_main.py'),
+            ('interactive', 'tests/unit/interactive/test_u_registry.py'),
+            ('sdk', 'tests/unit/sdk/test_u_requests.py'),
+            ('sdk', 'tests/integration/sdk/test_i_protocol.py'),
         ],
     )
     def test_missing_suite(
@@ -1292,6 +1378,7 @@ class TestArchitecture:
 
         # New and split modules do not necessarily share their former stem.
         former = {
+            'sdk.requests': [Path('client_requests')],
             'cli.analogy': [Path('analogy_cli')],
             'cli.database': [Path('dbcli')],
             'cli.discovery': [Path('discovery_cli')],
@@ -1326,6 +1413,7 @@ class TestArchitecture:
                 'distribution.storage',
                 'logic.proofs',
                 'presentation.analogy',
+                'sdk.contracts',
                 'language.source',
                 'language.loading',
                 'language.resolution',
@@ -1346,6 +1434,7 @@ class TestArchitecture:
                 'language',
                 'presentation',
                 'reasoning',
+                'sdk',
             ):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
@@ -1379,11 +1468,68 @@ class TestArchitecture:
             ),
             (
                 {
+                    'interactive/repl': 'def feed():\n    from .. import bridge',
+                    'bridge': 'from .cli.registry import command_module',
+                    'cli/registry': '',
+                },
+                'Shell imports CLI: modellang_core.interactive.repl -> '
+                'modellang_core.bridge -> modellang_core.cli.registry',
+            ),
+            (
+                {
                     'v1': 'from . import bridge',
                     'bridge': 'def f():\n    from .cli import main',
                     'cli/__init__': '',
                 },
                 'SDK imports CLI: modellang_core.v1 -> modellang_core.bridge -> modellang_core.cli',
+            ),
+            (
+                {
+                    'cli/registry': 'def load():\n    from ..interactive import repl',
+                    'interactive/repl': '',
+                },
+                'Reversed service dependency: modellang_core.cli.registry -> '
+                'modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'editor/server': 'from .. import bridge',
+                    'bridge': 'from .cli import main',
+                    'cli/main': '',
+                },
+                'Editor imports CLI: modellang_core.editor.server -> '
+                'modellang_core.bridge -> modellang_core.cli.main',
+            ),
+            (
+                {
+                    'sdk/requests': 'from .. import helper',
+                    'helper': 'def load():\n    from .interactive import repl',
+                    'interactive/repl': '',
+                },
+                'SDK imports interactive: modellang_core.sdk.requests -> '
+                'modellang_core.helper -> modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'interactive/inference': 'from .. import v1',
+                    'v1': '',
+                },
+                'Shell imports v1: modellang_core.interactive.inference -> modellang_core.v1',
+            ),
+            (
+                {
+                    'sdk/a': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from . import b',
+                    'sdk/b': 'from . import a',
+                },
+                'Import cycle: modellang_core.sdk.a -> modellang_core.sdk.b -> modellang_core.sdk.a',
+            ),
+            (
+                {
+                    'reasoning/execution': 'from ..sdk.contracts import InferResult',
+                    'sdk/contracts': '',
+                },
+                'Reasoning imports client: modellang_core.reasoning.execution -> '
+                'modellang_core.sdk.contracts',
             ),
             (
                 {
@@ -2025,7 +2171,14 @@ class TestArchitecture:
         ],
         ids=[
             'lazy-cli',
+            'shell-cli',
             'sdk-cli',
+            'registry-shell',
+            'editor-cli',
+            'sdk-shell',
+            'shell-v1',
+            'sdk-typing-cycle',
+            'execution-sdk',
             'answers-cli',
             'syntax-editor',
             'runtime-cycle',

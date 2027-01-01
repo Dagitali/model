@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from ..storage.database import Database
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -109,7 +110,9 @@ def command(
                 choices=('model', 'ir', 'json'),
                 default='model',
             )
-    args = cli.parse_args(argv)
+    args = parse_arguments(cli, argv)
+    if isinstance(args, int):
+        return args
     action = args.action
     result: object
     try:

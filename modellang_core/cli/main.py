@@ -31,95 +31,36 @@ from ..natural_language.basic import decode, encode
 from ..runtime.execution import execute_commands as execute_commands
 from ..runtime.execution import run as run
 from ..version import runtime_version
-from .arguments import parse_file_arguments
+from .arguments import parse_arguments, parse_file_arguments
 from .help import show_help
-from .registry import COMMAND_MODULES
-from .registry import dispatch as dispatch_registered
+from .registry import COMMAND_MODULES, SUBCOMMANDS, command_module
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
-def dictionary_command(
+def _dispatch(
     argv: list[str],
 ) -> int:
     """
-    Search bundled or locked project terms and locate definitions.
+    Route a request to a registered adapter or a file operation.
 
     Parameters
     ----------
     argv : list of str
-        Arguments after the dictionary command.
+        Command and operands without the program name.
 
     Returns
     -------
     int
-        Zero for a completed lookup or two for a diagnostic.
-    """
-    from ..ontology.standard_library import search
-
-    parser = argparse.ArgumentParser(
-        prog='model dictionary',
-        description='Search bundled or locked project dictionaries without inference.',
-    )
-    parser.add_argument(
-        'query',
-        nargs='?',
-        default='',
-        help='name, phrase, or qualified ID',
-    )
-    parser.add_argument('--project', type=Path, help='search a locked project offline')
-    parser.add_argument('--module', help='restrict to one std.NAME or pkg.NAME import')
-    parser.add_argument('--define', action='store_true', help='require one exact match')
-    parser.add_argument('--json', action='store_true', help='print a JSON array')
-    args = parser.parse_args(argv)
-    try:
-        if args.project is None:
-            matches = search(args.query, module=args.module, define=args.define)
-        else:
-            from ..distribution.packages import installed
-
-            project = installed(args.project.resolve())
-            matches = project.dictionary(args.query, args.module, args.define)
-    except (ValueError, OSError) as exc:
-        print(exc, file=sys.stderr)
-        return 2
-    if args.json:
-        print(
-            json.dumps(
-                [asdict(term) | {'name': term.name} for term in matches],
-                ensure_ascii=False,
-            ),
-        )
-    else:
-        for term in matches:
-            print(term.describe() if args.define else term.summary())
-    return 0
-
-
-def main(
-    argv: list[str] | None = None,
-) -> int:
-    """
-    Dispatch MODEL commands and report diagnostics.
-
-    Parameters
-    ----------
-    argv : list of str, optional
-        Command arguments. Defaults to the process arguments.
-
-    Returns
-    -------
-    int
-        Process exit status for the selected command.
+        Status of the selected operation.
 
     Raises
     ------
-    ValueError
-        Handled internally when the requested format is unknown.
+    SystemExit
+        If a delegated parser handles help or rejects the request.
     """
     from ..distribution.packages import COMMANDS
 
-    argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         argv = ['repl']
     if argv[0] == 'help':
@@ -134,6 +75,10 @@ def main(
         return 0
 
     action = argv[0]
+    if action == 'repl':
+        from .repl import command as start_shell
+
+        return start_shell(argv[1:])
     if action == 'dictionary':
         return dictionary_command(argv[1:])
     if action in COMMAND_MODULES:
@@ -147,7 +92,7 @@ def main(
 
         return command(argv, runner=run)
 
-    cli, args = parse_file_arguments(argv, release, description, COMMANDS)
+    cli, args = parse_file_arguments(argv, release, description, COMMANDS, SUBCOMMANDS)
     path = None if args.file == '-' else Path(args.file)
     src = ''
     try:
@@ -377,6 +322,117 @@ def main(
         else:
             print(diagnostic.render(), file=sys.stderr)
         return 2
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def dictionary_command(
+    argv: list[str],
+) -> int:
+    """
+    Search bundled or locked project terms and locate definitions.
+
+    Parameters
+    ----------
+    argv : list of str
+        Arguments after the dictionary command.
+
+    Returns
+    -------
+    int
+        Zero for a completed lookup or two for a diagnostic.
+    """
+    from ..ontology.standard_library import search
+
+    parser = argparse.ArgumentParser(
+        prog='model dictionary',
+        description='Search bundled or locked project dictionaries without inference.',
+    )
+    parser.add_argument(
+        'query',
+        nargs='?',
+        default='',
+        help='name, phrase, or qualified ID',
+    )
+    parser.add_argument('--project', type=Path, help='search a locked project offline')
+    parser.add_argument('--module', help='restrict to one std.NAME or pkg.NAME import')
+    parser.add_argument('--define', action='store_true', help='require one exact match')
+    parser.add_argument('--json', action='store_true', help='print a JSON array')
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
+    try:
+        if args.project is None:
+            matches = search(args.query, module=args.module, define=args.define)
+        else:
+            from ..distribution.packages import installed
+
+            project = installed(args.project.resolve())
+            matches = project.dictionary(args.query, args.module, args.define)
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if args.json:
+        print(
+            json.dumps(
+                [asdict(term) | {'name': term.name} for term in matches],
+                ensure_ascii=False,
+            ),
+        )
+    else:
+        for term in matches:
+            print(term.describe() if args.define else term.summary())
+    return 0
+
+
+def dispatch_registered(
+    argv: list[str],
+) -> int:
+    """
+    Invoke a registered adapter, retaining verbs for shared handlers.
+
+    Parameters
+    ----------
+    argv : list of str
+        Registered command followed by its arguments.
+
+    Returns
+    -------
+    int
+        Exit status returned by the adapter.
+    """
+    action = argv[0]
+    handler: Callable[[list[str]], int] = command_module(action).command
+    if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
+        return handler(argv)
+    return handler(argv[1:])
+
+
+def main(
+    argv: list[str] | None = None,
+) -> int:
+    """
+    Dispatch MODEL commands and report diagnostics.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Command arguments. Defaults to the process arguments.
+
+    Returns
+    -------
+    int
+        Process exit status for the selected command.
+    """
+    try:
+        return _dispatch(list(sys.argv[1:] if argv is None else argv))
+    except SystemExit as exc:
+        # File-option validation and delegated parsers can call argparse.error.
+        return exc.code if isinstance(exc.code, int) else 2
 
 
 # !SECTION

@@ -53,8 +53,9 @@ Follow the [installation guide] and run the example from the root of a checkout 
 distribution.  The wheel does not install the examples directory.  For file-based calls with project
 imports, see [dependency settings] for the role of the manifest and lockfile.
 
-The wheel includes `py.typed` and [result definitions].  The following example uses the
-[negation fixture].
+The wheel includes `py.typed` and [result definitions].  Import the types from
+`modellang_core.contracts`.  This public module re-exports the same objects used by SDK v1.  The
+following example uses the [negation fixture].
 
 ```python
 from modellang_core import v1

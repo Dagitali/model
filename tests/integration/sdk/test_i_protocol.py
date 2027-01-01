@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_sdk_transport` module.
+:mod:`tests.integration.sdk.test_i_protocol` module.
 
 Test inference results across the SDK transport.
 
@@ -13,7 +13,7 @@ import json
 from typing import Self
 
 from modellang_core import v1
-from modellang_core.protocol import serve
+from modellang_core.sdk.protocol import serve
 
 # SECTION: TESTS
 

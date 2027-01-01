@@ -53,7 +53,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 
 | Entry point | Calls and responsibilities |
 | --- | --- |
-| `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
+| `model` or `model repl` | `cli.repl.command` starts the terminal loop. `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
 | `model dictionary` | `cli.main.dictionary_command` defaults to `ontology.standard_library.search`, which the shell also uses. With `--project`, it opens the locked project through `distribution.packages.installed` and calls `Project.dictionary`. Both paths preserve declaration locations without running inference. |
 | `model verify-dictionaries` | `distribution.packages.command` opens an installed project or unpacks an archive into a temporary directory. `distribution.trust.verify_publishers` checks each dictionary against the consumer’s policy. |
 | `model db` | `cli.database.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
@@ -66,10 +66,10 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
 | `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
-| `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
+| `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
-| `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
+| `model sdk` | `cli.sdk.command` passes the terminal streams to `sdk.protocol.serve`, which reads JSON Lines. `sdk.protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
+| `model infer` and `:infer` | `cli.reasoning.command` reads a file or stdin. The shell uses its live program. Both use `interactive.inference` for argument parsing and evidence output. Shared binding and projection helpers live in `reasoning.binding`. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `language.syntax.parse` selects the legacy parser, `language.native.compile_native`, or `language.resolution.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
@@ -155,23 +155,33 @@ loading temporal reasoning.  `logic.temporal.day` remains available to callers.
 The console script and module entry point call `cli.main`.  The dispatcher handles overview and
 topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
 English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
-`cli.causal` and `cli.si` adapters parse arguments and report errors while `math.causal` and
-`science.si` retain the calculations used by the shell.
+domain adapters in `cli/` parse arguments, write results and diagnostics, and return exit codes.
+The dispatcher starts `cli.repl` for both `model` and `model repl`.  The shell session itself never
+imports the CLI.  Shell and file commands such as `:astronomy` and `model astronomy` resolve their
+engine through `interactive.registry.evaluate` only when requested.  The shell passes its current
+program directly, bypassing file loading.
 
-The CLI and shell use `cli.registry.command_module` to load registered commands relative to
-`modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/registry.py` limits dispatch to known
-names.  Discovery commands, `understand`, and `equivalent` receive the original verb.  Other
-handlers receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an
-exit status for commands that handle help and usage errors in process.  `commands.run_report` routes
-results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
-for calculation errors and status 2 for usage errors.
+For registered adapters, `cli.main.dispatch_registered` uses `cli.registry.command_module` to load
+the selected module.  Discovery commands, `understand`, and `equivalent` receive the original verb.
+Other handlers receive the remaining arguments.  The dispatcher passes registered names to the file
+parser so `cli.arguments` can build help without importing the registry.  Callers of `main` receive
+status 0 for help and 2 for usage errors.  The executable converts that return value to a process
+exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
+`cli.reporting.run_report` writes results to stdout and diagnostics to stderr.  Physics and
+chemistry use status 1 for calculation errors and status 2 for usage errors.
 
-`commands.file_operations` registers subcommands that take an ontology path first.  Each command
-declares its remaining operands in evaluation order and uses `language.validation.checked_file` to
-load the ontology.
+`cli.arguments.file_operations` registers subcommands that take an ontology path first.  Each
+command declares its remaining operands in evaluation order and uses
+`language.validation.checked_file` to load the ontology.
 
-The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
-`client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
+The SDK uses `sdk.requests.resolve_input` to select text or a file.  Both the SDK and `model infer`
+use `reasoning.validation.read_file` for file input.  The same module validates expressions and
+translates located failures through `model_errors`.  Numeric engines use
+`language.results.Evaluation`.  Shared reasoning records live in `reasoning.results`, and
+`sdk.contracts` adds the consistency check response.  The public `modellang_core.contracts` module
+re-exports the same objects.
+
+The REPL supplies its live text and
 path directly.  Each request retains its own program, proof, index, and optional solver.  The editor
 reuses that state for diagnostics and proofs within one request.  A later request checks the current
 buffer and imports again.
@@ -213,7 +223,7 @@ flowchart TD
     Editor --> Proofs["Doc._proofs"] --> Runner
     Editor --> Diagnostic["language.diagnostics.error"]
     Main --> Diagnostic
-    Requests["client_requests.sdk_errors"] --> Diagnostic
+    Requests["reasoning.validation.model_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
     Runner --> Commands["runtime.execution.execute_commands"]
     Commands -->|select| Project["reasoning.binding.project"]
@@ -275,7 +285,10 @@ flowchart TD
     Main -->|run, check, prove| CLI
     SDKv1["v1.infer"] --> Execute
     Main --> Args["cli.arguments"] --> ProofCLI
-    Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"] --> Execute["reasoning.execution"]
+    Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"]
+    Infer --> Shared["interactive.inference"] --> Execute["reasoning.execution"]
+    Main --> Shell["cli.repl"] --> Session["interactive.repl"]
+    Session -->|infer| Shared
     ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
     ProofCLI -->|Horn proof export| LeanProof["interop.lean_proofs.lean"]
     ProofCLI --> Write["verification.serialization.output"]
@@ -379,15 +392,17 @@ module names are allowed for client command dispatch but rejected in the kernel,
 must be able to verify each dependency.  The certificate integration tests also run a copy of the
 kernel with `python -IS`.
 
-The runtime graph includes package initialization, deferred imports, the command registry, and
-self-test loaders.  It excludes type-only imports.  Two groups contain existing cycles, one
-involving the language linker and domain readers and another involving the CLI and REPL.
+The runtime graph includes package initialization, deferred imports, both command registries, and
+self-test loaders.  It excludes type-only imports.  The remaining cyclic group involves the language
+linker and domain readers.  Neither command registry loads the shell.
 `tests/meta/repository/runtime_cycles.json` records only the edges on those cycles.  A new edge that
-closes a cycle fails with its dependency path, even inside an existing group.  SDK modules must
-never reach the CLI.  The CLI initializer exposes `main` and leaves individual command adapters
-unloaded.  Startup cannot reach other clients through a helper.  Imports in decorators and default
-arguments run when Python defines the function, even if nobody calls it.  The body of a function or
-lambda runs later.
+closes a cycle fails with its dependency path, even inside an existing group.  The SDK and shell
+cannot import each other, the editor, or the CLI, even through a helper.  The SDK boundary includes
+the public `contracts` and `v1` modules.  The editor can use proof sessions and graph previews
+without importing the CLI.  The CLI initializer exposes `main` and leaves command adapters unloaded.
+Startup cannot reach other clients through a helper.  Imports in decorators and default arguments
+run when Python defines the function, even if nobody calls it.  The body of a function or lambda
+runs later.
 
 The architecture tests also trace deferred, literal dynamic, and type-only imports through
 intermediate modules.  Within the five execution packages, the following table lists the allowed
@@ -403,9 +418,10 @@ violation reports a shortest import path from the offending service.
 | `runtime` | `language`, `presentation`, `reasoning.binding` |
 
 The installed client checks the SDK result against the exported reasoning result before loading the
-CLI.  It then resolves both console scripts, checks the startup module set, and loads each
-registered command from the installation.  The distribution smoke test exercises both `model` and
-`python -m modellang_core`, including the path, line, and column for malformed standard input.
+CLI.  It resolves both console scripts, sends an initialization request to `model-lsp`, checks help
+in a fresh interpreter, and loads each registered command from the installation.  The distribution
+smoke test exercises both `model` and `python -m modellang_core`.  It compares JSON Lines replies
+with the checkout and checks the path, line, and column for malformed standard input.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.
@@ -417,8 +433,8 @@ initialized modules.  Check these paths before extracting a function.
 - `language.resolution._link_extensions` loads `documents.citation.citations` for citation blocks
   and `analogy.verification.evaluate_plan` for analogy plans.  Theory loading and plan reading call
   back into validation.  Keep these imports local so linking can finish initialization.
-- The REPL imports the CLI command registry locally.  The editor uses `runtime.execution` directly.
-  The SDK binds questions without importing the terminal runner.
+- The REPL loads `interactive.inference` for `:infer`.  The editor uses `runtime.execution`
+  directly.  The SDK binds questions without importing the terminal runner.
 
 ### Behavior Checks
 
@@ -442,7 +458,7 @@ exercised by an SDK response alone.
 
 ```sh
 make conformance
-python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
+python -m pytest tests/unit/sdk tests/integration/sdk tests/integration/editor \
     tests/unit/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py
 ```
 
@@ -460,14 +476,23 @@ flowchart TD
     D["Install modellang-core"] --> M["model"]
     D --> L["model-lsp"]
     D --> P["import modellang_core"]
+    D --> Module
     M --> C["cli.main"]
+    Module["python -m modellang_core"] --> C
+    A -->|sdk| Transport["cli.sdk"] --> Protocol["sdk.protocol"]
+    Protocol --> API["Python SDK v1"]
+    P --> API
+    API --> Requests["sdk.requests"]
     L --> S["editor.server.serve"]
-    C --> R["REPL with no arguments"]
-    C --> A["Requested subcommand"]
+    C -->|repl or no arguments| Startup["cli.repl"] --> R["interactive.repl"]
+    C --> A["cli.registry.command_module"]
+    A --> Adapter["Domain adapter in cli/"]
+    Adapter --> Shared["interactive.registry"]
+    R -->|Live program| Shared
+    Shared -->|On demand| Engine["Domain engine"]
     S --> E["editor.workspace.Workspace"] --> Doc["editor.document.Doc"]
     Doc --> Positions["editor.positions"]
     S --> W["editor.workbench.Workbench"] --> Proof["interactive.construct.ProofSession"]
-    P --> V["Python SDK v1"]
 ```
 
 The [core boundary baseline] records the v0.6.0 import graph, public bindings, test paths, and
@@ -500,7 +525,7 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [compatibility baseline]: ../../spec/compatibility-baseline.json
 [shared cases]: ../../spec/sdk-v1-cases.json
 [import buffer test]: ../../tests/integration/editor/test_i_workspace.py
-[SDK tests]: ../../tests/integration/test_i_sdk.py
+[SDK tests]: ../../tests/integration/sdk/test_i_sdk.py
 [conformance runner]: ../../tools/conformance.py
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md

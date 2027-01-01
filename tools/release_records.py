@@ -353,16 +353,21 @@ def update_archive(
         If an existing series has lost its heading or contents link.
     """
     series: dict[str, dict[str, str]] = {}
+    width = 100
     for note in reversed(notes):
         group = note.version.partition('-')[0].rsplit('.', 1)[0]
-        series.setdefault(group, {})[note.version] = fill(
-            f'- [MODEL v{note.version}] — {note.day}.  {note.summary}  '
-            f'See [changes for v{note.version}].',
-            width=100,
+        entry = fill(
+            f'- [MODEL v{note.version}] — {note.day}.  {note.summary}  See',
+            width=width,
             subsequent_indent='  ',
             break_long_words=False,
             break_on_hyphens=False,
         )
+        # Keep the Markdown reference and its punctuation on one line.
+        link = f'[changes for v{note.version}].'
+        last_line = entry.rpartition('\n')[2]
+        separator = ' ' if len(last_line) + 1 + len(link) <= width else '\n  '
+        series.setdefault(group, {})[note.version] = entry + separator + link
     boundary, _ = section(text, 'Reading the Records')
     index = text[:boundary]
     for group, entries in reversed(series.items()):

@@ -243,9 +243,11 @@ the checkout.  It checks dependencies, exercises the typed client, compares SDK 
 runs the CLI self-test.
 
 If the harness reports `checkout SDK exited`, inspect the reference interpreter and the captured
-error first.  A missing dependency there can stop the comparison before the installed SDK runs.  For
-`installed SDK exited`, check the named wheel or source archive and its installed dependencies.
-After correcting the environment, follow the [artifact contracts] to rerun the comparison.
+error first.  A missing dependency there can stop the comparison before the installed SDK runs.
+`installed SDK exited` identifies the installed `model sdk` script.  `module SDK exited` identifies
+`python -I -m modellang_core sdk` in the same installation.  For either failure, check the named
+archive and its installed dependencies.  After correcting the environment, follow the
+[artifact contracts] to rerun the comparison.
 
 Both archives must embed the [package description] as Markdown.  Use absolute GitHub links to files
 on `main` there so PyPI and TestPyPI can resolve them.  Keep checkout-relative links in the

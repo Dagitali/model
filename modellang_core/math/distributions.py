@@ -11,8 +11,8 @@ from collections import defaultdict
 from fractions import Fraction
 from typing import Any, NamedTuple, NotRequired, Self, TypedDict
 
-from ..contracts import Evaluation
 from ..kernel import require
+from ..language.results import Evaluation
 from ..language.source import Node
 from ..lexical import ID
 from ..logic.modal import Checker, parse_formula

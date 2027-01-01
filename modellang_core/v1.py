@@ -7,15 +7,13 @@ MODEL SDK v1 operations shared with the wire protocol.
 from pathlib import Path
 from typing import cast
 
-from .client_requests import resolve_input as _input
-from .client_requests import sdk_errors, valid_expression
-from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
-from .contracts import SDKError as SDKError
 from .language.syntax import dump_ir, parse, serialize
-from .language.validation import checked
 from .logic.horn import close, verify
-from .reasoning.execution import _logic, execute
+from .reasoning.execution import execute
 from .reasoning.routing import Request
+from .sdk.contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
+from .sdk.contracts import SDKError as SDKError
+from .sdk.requests import execute_request, resolve_input
 
 # SECTION: EXPORTS / PACKAGE API
 
@@ -42,60 +40,6 @@ __all__ = [
 
 
 API_VERSION = 1
-
-
-# !SECTION
-
-
-# SECTION: INPUT VALIDATION
-
-
-def _execute(
-    method: str,
-    source: str | None,
-    file: str | Path | None,
-    arg: str | None = None,
-) -> CheckResult | AskResult | SelectResult:
-    """
-    Translate model failures to SDK diagnostics.
-
-    Parameters
-    ----------
-    method : str
-        One of check, ask, and select.
-    source : str, optional
-        Ontology text. Supply exactly one of source and file.
-    file : str or Path, optional
-        UTF-8 ontology file. Resolve imports relative to its directory.
-    arg : str, optional
-        Question or projection for the selected method.
-
-    Returns
-    -------
-    CheckResult or AskResult or SelectResult
-        The response payload without a transport envelope.
-
-    Raises
-    ------
-    SDKError
-        If input selection, file access, or MODEL validation fails.
-    """
-    text, path = _input(source, file)
-    with sdk_errors(text, path):
-        if method == 'check':
-            name, facts, rules, _ = checked(text, path)
-            return {
-                'ontology': name,
-                'valid': True,
-                'facts': len(facts),
-                'rules': len(rules),
-            }
-        if not valid_expression(arg):
-            raise SDKError(
-                'INVALID_PARAMS',
-                'expected a single nonempty expression without comments',
-            )
-        return _logic(text, path, method, arg.strip())
 
 
 # !SECTION
@@ -130,7 +74,7 @@ def check(
     SDKError
         If input selection, file access, or MODEL validation fails.
     """
-    return cast(CheckResult, _execute('check', source, file))
+    return cast(CheckResult, execute_request('check', source, file))
 
 
 def ask(
@@ -162,7 +106,7 @@ def ask(
     SDKError
         If the question or ontology cannot be processed.
     """
-    return cast(AskResult, _execute('ask', source, file, goal))
+    return cast(AskResult, execute_request('ask', source, file, goal))
 
 
 def select(
@@ -193,7 +137,7 @@ def select(
     SDKError
         If the projection or ontology cannot be processed.
     """
-    return cast(SelectResult, _execute('select', source, file, query))
+    return cast(SelectResult, execute_request('select', source, file, query))
 
 
 def infer(
@@ -233,7 +177,7 @@ def infer(
     SDKError
         If the input, context, or selected engine is incompatible.
     """
-    text, path = _input(source, file)
+    text, path = resolve_input(source, file)
     return execute(Request(operation, expression, engine, world), text, path).export()
 
 

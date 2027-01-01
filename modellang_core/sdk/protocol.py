@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.protocol` module.
+:mod:`modellang_core.sdk.protocol` module.
 
 Exchange SDK requests and results over UTF-8 JSON Lines.
 
@@ -8,14 +8,11 @@ Notes
 Each request is independent of preceding requests in the stream.
 """
 
-import argparse
 import json
-import sys
 from collections.abc import Callable, Iterable
 from typing import NoReturn, TextIO
 
-from . import v1
-from .commands import parse_arguments
+from .. import v1
 
 # SECTION: CONSTANTS
 
@@ -31,7 +28,59 @@ METHODS: dict[str, tuple[Callable[..., object], str | None]] = {
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _invalid(
+    value: str,
+) -> NoReturn:
+    """
+    Reject nonfinite JSON constants.
+
+    Parameters
+    ----------
+    value : str
+        Token rejected by the SDK protocol.
+
+    Raises
+    ------
+    ValueError
+        Always raised for this decoder callback.
+    """
+    raise ValueError('nonfinite number')
+
+
+def _object(
+    pairs: list[tuple[str, object]],
+) -> dict[str, object]:
+    """
+    Construct an unambiguous JSON object.
+
+    Parameters
+    ----------
+    pairs : list
+        Decoded member names and values in wire order.
+
+    Returns
+    -------
+    dict
+        Object containing all original fields.
+
+    Raises
+    ------
+    ValueError
+        If a key occurs more than once.
+    """
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('duplicate key')
+    return obj
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def dispatch(
@@ -106,64 +155,6 @@ def dispatch(
     return response
 
 
-# !SECTION
-
-
-# SECTION: PROTECTED FUNCTIONS
-
-
-def _object(
-    pairs: list[tuple[str, object]],
-) -> dict[str, object]:
-    """
-    Construct an unambiguous JSON object.
-
-    Parameters
-    ----------
-    pairs : list
-        Decoded member names and values in wire order.
-
-    Returns
-    -------
-    dict
-        Object containing all original fields.
-
-    Raises
-    ------
-    ValueError
-        If a key occurs more than once.
-    """
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError('duplicate key')
-    return obj
-
-
-def _invalid(
-    value: str,
-) -> NoReturn:
-    """
-    Reject nonfinite JSON constants.
-
-    Parameters
-    ----------
-    value : str
-        Token rejected by the SDK protocol.
-
-    Raises
-    ------
-    ValueError
-        Always raised for this decoder callback.
-    """
-    raise ValueError('nonfinite number')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
 def serve(
     reader: Iterable[str | bytes],
     writer: TextIO,
@@ -214,35 +205,6 @@ def serve(
             + '\n',
         )
         writer.flush()
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Start the SDK transport on standard input and output.
-
-    Parameters
-    ----------
-    argv : list of str
-        Arguments following the sdk command.
-
-    Returns
-    -------
-    int
-        Zero on completion or the argument parser exit code.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model sdk',
-        description='Process local SDK v1 JSON Lines requests on stdin. '
-        'Methods: check, ask, select, infer.',
-        epilog='Use trusted input only. File requests can read local MODEL files.',
-    )
-    args = parse_arguments(parser, argv)
-    if isinstance(args, int):
-        return args
-    serve(getattr(sys.stdin, 'buffer', sys.stdin), sys.stdout)
-    return 0
 
 
 # !SECTION

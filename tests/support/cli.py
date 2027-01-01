@@ -124,13 +124,7 @@ def invoke(
     Returns
     -------
     tuple
-        Exit status, standard output, and diagnostics, including help
-        printed by commands that exit through the argument parser.
-
-    Raises
-    ------
-    SystemExit
-        If the argument parser exits with an error.
+        Exit status, standard output, and diagnostics.
     """
     out, err = io.StringIO(), io.StringIO()
     with (
@@ -139,12 +133,7 @@ def invoke(
         redirect_stdout(out),
         redirect_stderr(err),
     ):
-        try:
-            code = main()
-        except SystemExit as exit_status:
-            if exit_status.code != 0:
-                raise
-            code = 0
+        code = main()
     return code, out.getvalue(), err.getvalue()
 
 

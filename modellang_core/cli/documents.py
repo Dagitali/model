@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..documents.review import build_document, review_document
 from ..documents.tracing import trace_document
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -61,7 +62,9 @@ def command(
                 type=Path,
                 help='verify quotations against original document',
             )
-    args = cli.parse_args(argv)
+    args = parse_arguments(cli, argv)
+    if isinstance(args, int):
+        return args
     try:
         if args.action == 'build':
             decisions = (

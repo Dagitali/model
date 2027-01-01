@@ -106,6 +106,8 @@ from modellang_core.science import (
     si,
 )
 from modellang_core.science.physics import Quantity
+from modellang_core.sdk import contracts as sdk_contracts
+from modellang_core.sdk import protocol as sdk_protocol
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
 from modellang_core.verification.certificates import certificate as assemble
@@ -273,6 +275,12 @@ assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+assert sdk_contracts.SDKError is v1.SDKError
+assert sdk_contracts.AskResult is AskResult
+assert sdk_contracts.CheckResult is CheckResult
+assert sdk_contracts.InferResult is InferResult
+assert sdk_contracts.SelectResult is SelectResult
+assert sdk_protocol.METHODS['infer'][0] is v1.infer
 assert 'modellang_core.cli' not in sys.modules
 
 propositions = Path('examples/logic/propositions.model')
@@ -297,6 +305,14 @@ subprocess.run(
     check=True,
 )
 assert Path('shell.html').read_text(encoding='utf-8') == html
+
+# The default shell must find the registered engine outside the checkout.
+transcript_text = subprocess.check_output(
+    [cli],
+    input=':astronomy convert 1 au to km\n:quit\n',
+    encoding='utf-8',
+)
+assert transcript_text.strip() == '149597870.7 km'
 
 # The editor preview must reflect unsaved changes.
 document = {'uri': propositions.resolve().as_uri(), 'version': 1}
@@ -332,9 +348,31 @@ assert scripts['model-lsp'].value == 'modellang_core.editor.server:serve'
 assert (
     scripts['model-lsp'].load() is import_module('modellang_core.editor.server').serve
 )
-assert not {name for name in sys.modules if name.startswith('modellang_core.cli.')} - {
-    f'modellang_core.cli.{part}' for part in ('main', 'arguments', 'help', 'registry')
-}
+
+# Exercise the actual server executable with a framed initialization request.
+initialize = b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+frame = subprocess.check_output(
+    [cli.with_name('model-lsp' + cli.suffix)],
+    input=f'Content-Length: {len(initialize)}\r\n\r\n'.encode() + initialize,
+    timeout=30,
+)
+header, body = frame.split(b'\r\n\r\n', 1)
+assert header == f'Content-Length: {len(body)}'.encode()
+assert json.loads(body) == {'jsonrpc': '2.0', 'id': 1, 'result': response}
+
+# Check help in a cold interpreter, before importing any SDK or editor code.
+startup = """
+import sys
+from modellang_core.cli import main
+
+assert main(['--help']) == 0
+allowed = {'main', 'arguments', 'help', 'registry'}
+loaded = {n for n in sys.modules if n.startswith('modellang_core.cli.')}
+assert not loaded - {'modellang_core.cli.' + name for name in allowed}, loaded
+for name in ('sdk', 'v1', 'editor', 'interactive.repl'):
+    assert 'modellang_core.' + name not in sys.modules, name
+"""
+subprocess.check_output([sys.executable, '-I', '-c', startup])
 
 # Resolve every lazy target only after checking the startup module set.
 registry = import_module('modellang_core.cli.registry')

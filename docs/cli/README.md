@@ -30,8 +30,19 @@ uncertainty.  An invalid request exits with 2 and writes its diagnostic to stand
 
 The [dispatcher] checks overview and topic help before parsing file options.  The [registry] loads
 handlers on demand.  Discovery, `understand`, and `equivalent` receive the original verb.
-Single-command adapters receive only the remaining arguments.  The shell uses the same inference
-adapter with its current ontology.
+Single-command adapters receive only the remaining arguments.  The CLI and shell share the inference
+parser and reporter in `interactive.inference`.  The CLI reads a file or standard input, while
+`:infer` uses the shell’s current ontology.
+
+When embedding the CLI in Python, check the return value of `main`.  Help returns 0 and usage errors
+return 2.  Both leave the Python process running.
+
+```python
+from modellang_core.cli import main
+
+assert main(["--help"]) == 0
+assert main(["sdk", "--invalid"]) == 2
+```
 
 Run `make check-release` to test both entry points from wheel and source installations outside the
 checkout.

@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.cli import main
+from modellang_core.cli.main import dispatch_registered
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: TESTS
@@ -58,6 +59,30 @@ class TestCommandLine:
         assert '--max-rows applies only to propositional arguments' in output
         assert 'status 0' in output and 'INVALID' in output
 
+    @pytest.mark.parametrize(
+        'verb',
+        ['understand', 'equivalent', 'discover', 'conjecture', 'refute', 'infer'],
+    )
+    def test_forwarding(
+        self: Self,
+        verb: str,
+    ) -> None:
+        """
+        Keep flags and argument order when handing off to an adapter.
+
+        Parameters
+        ----------
+        verb : str
+            Shared or single-command handler to exercise.
+        """
+        args = [verb, '--json', '--', '-']
+        with patch('modellang_core.cli.main.command_module') as load:
+            handler = load.return_value.command
+            handler.return_value = 2
+            assert dispatch_registered(args) == 2
+            load.assert_called_once_with(verb)
+            handler.assert_called_once_with(args[1:] if verb == 'infer' else args)
+
     def test_modal_timeout(self: Self) -> None:
         """Keep the solver's explanation when a proof is inconclusive."""
         source = (
@@ -91,10 +116,8 @@ class TestCommandLine:
                 side_effect=RecursionError,
             ),
             patch('sys.stdin', StringIO()),
-            pytest.raises(SystemExit) as failure,
         ):
-            main(['check', '-'])
-        assert failure.value.code == 2
+            assert main(['check', '-']) == 2
         assert 'nesting exceeds supported depth' in capsys.readouterr().err
 
     def test_unknown_help_command(self: Self) -> None:
