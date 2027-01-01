@@ -59,6 +59,8 @@ def _walk(
 
 def manifest(
     program: Program,
+    *,
+    include_packages: bool = False,
 ) -> dict[str, Any]:
     """
     Build a manifest of module versions, hashes, and imports.
@@ -67,6 +69,9 @@ def manifest(
     ----------
     program : Program
         Parsed ontology, facts, rules, and commands.
+    include_packages : bool, optional
+        Include package pins even without dictionaries. The default
+        preserves the certificate format for ordinary module imports.
 
     Returns
     -------
@@ -103,7 +108,9 @@ def manifest(
         }
         if hasattr(module, 'package_record'):
             records[module.namespace] = module.package_record
-    if any(record.get('kind') == 'dictionary' for record in records.values()):
+    if include_packages or any(
+        record.get('kind') == 'dictionary' for record in records.values()
+    ):
         for namespace, record in records.items():
             modules[namespace]['package'] = record
     return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)

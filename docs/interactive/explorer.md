@@ -26,6 +26,7 @@ graph, styles, and controls.  It works offline.
 | File | Try this |
 | --- | --- |
 | [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
+| [Jerry] | In Proofs, open the proof tree for Jerry and follow the mammal rule to its two dictionaries. |
 | [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
 | [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
 
@@ -35,6 +36,8 @@ From the MODEL project root, choose a new output filename.
 
 ```sh
 uv sync
+uv run model sync projects/jerry --frozen --offline
+uv run model explore projects/jerry/src/main.model -o jerry.html
 uv run model explore examples/search/logic.model -o logic.html
 uv run model explore examples/logic/affirming-the-consequent.model -o converse.html
 uv run model explore examples/analogy/transfer.model -o comparison.html
@@ -63,7 +66,20 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 | Ontology | Named propositions, class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
 | Inferences | Assertions and their forward-chaining consequences. Each derived fact displays the first replayed derivation. All parents of one rule application are needed together. |
 | Proofs | Propositional and first-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
+| Proof trees | Premises and local assumptions feed intermediate steps, which establish proved conclusions. Reused lemmas share a node. |
+| Dependencies | Arrows point from an imported module or dictionary to its importer and show the local alias. |
 | Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A checked-in link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
+
+In [Jerry], choose the conclusion in Proofs and select **View proof tree**.  Follow the incoming
+step to `mammal_animal`.  Its Sources buttons open the Lesson source and the Rodents and Fauna
+dictionaries.  Use **Back** to return to the rule, then follow the other branch to the mouse fact.
+From a derived fact in Inferences, **View proof tree** traces its Horn parents directly.
+
+The source digest identifies the exact text used for this snapshot, including unsaved editor
+changes.  The MODEL format version describes the syntax.  Imported packages also show their locked
+version and package digest.  Dictionary metadata includes the publisher and available attribution.
+The import graph includes unused imports.  Individual Horn facts and rules link only to the
+dictionaries they reference.
 
 Open `converse.html` and select `P` in Ontology.  The inspector shows the qualified name
 `AffirmingTheConsequent.P`.  Declaring a proposition leaves its truth value open.  In Proofs,
@@ -108,7 +124,10 @@ for view in data["views"]:
 
 Each view owns zero-based node IDs.  Each edge has source and target IDs and a label.  IDs are local
 to a single snapshot.  Status at the top level describes an analogy plan only.  Inspect individual
-proof statuses for an ordinary ontology.
+proof statuses for an ordinary ontology.  A proved node’s `tree` points into Proof trees.  When
+present, `sources` lists IDs in Dependencies, starting with the declaring source followed by
+referenced dictionaries.  The optional `line` is the reported premise location in that first source.
+Dependency nodes expose `namespace`, `sha256`, `formatVersion`, and optional `package` metadata.
 
 ## Verification
 
@@ -120,9 +139,10 @@ python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/int
 
 Run `make check-release` to test graph rendering outside the checkout with both Python
 distributions.  To test the controls with jsdom 21 installed, run
-`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html.  The
-test executes the supplied HTML, so use only trusted examples.
+`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html and
+jerry.html.  The test executes the supplied HTML, so use only trusted examples.
 
 [Geometry]: ../../examples/explorer/geometry.html
+[Jerry]: ../../examples/explorer/jerry.html
 [Blocked comparison]: ../../examples/explorer/partial.html
 [Verified comparison]: ../../examples/explorer/transfer.html
