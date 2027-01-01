@@ -215,6 +215,9 @@ flowchart TD
     Main --> Diagnostic
     Requests["client_requests.sdk_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
+    Runner --> Project["reasoning.binding.project"]
+    Report --> SearchText["presentation.search.format_search"]
+    Report --> AnalogyText["presentation.analogy.display_analogy"]
     SDK["v1.check"] --> Check["language.validation.checked"]
     Ask["v1.ask / v1.select"] --> Bind["reasoning.binding.bind"]
     REPL["Repl.request"] --> Bind
@@ -373,6 +376,19 @@ never reach the CLI.  The CLI initializer exposes `main` and leaves individual c
 unloaded.  Startup cannot reach other clients through a helper.  Imports in decorators and default
 arguments run when Python defines the function, even if nobody calls it.  The body of a function or
 lambda runs later.
+
+The architecture tests also trace deferred, literal dynamic, and type-only imports through
+intermediate modules.  Within the five execution packages, the following table lists the allowed
+destinations in *other* packages.  A named module permits its initializer but no sibling modules.  A
+violation reports a shortest import path from the offending service.
+
+| Importing Package | Allowed Destinations Within This Group |
+| --- | --- |
+| `interop` | `language`, `presentation.rendering` |
+| `language` | `presentation.rendering` |
+| `presentation` | None |
+| `reasoning` | `language`, `presentation.explanations`, `presentation.rendering` |
+| `runtime` | `language`, `presentation`, `reasoning.binding` |
 
 The installed client checks the SDK result against the exported reasoning result before loading the
 CLI.  It then resolves both console scripts, checks the startup module set, and loads each

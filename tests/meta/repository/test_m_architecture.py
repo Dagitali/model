@@ -35,6 +35,15 @@ ENGINES = {
     'math',
     'runtime',
 }
+# Package names permit all members. Dotted names permit only that leaf
+# and its implicit package initializer.
+EXECUTION_DEPENDENCIES: dict[str, set[str]] = {
+    'interop': {'language', 'presentation.rendering'},
+    'language': {'presentation.rendering'},
+    'presentation': set(),
+    'reasoning': {'language', 'presentation.explanations', 'presentation.rendering'},
+    'runtime': {'language', 'presentation', 'reasoning.binding'},
+}
 SERVICES = (
     'cli',
     'discovery',
@@ -726,13 +735,17 @@ def check_boundaries(root: Path) -> None:
         if route[-1] == f'{proofs}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
+    check_execution_dependencies(graph, root.name)
+
     # Include local and type-only edges within each self-contained service.
     assert not eager.get(proofs), 'The proof initializer must not load core modules'
     for package in (
         cli,
         proofs,
         f'{root.name}.discovery',
+        f'{root.name}.interop',
         f'{root.name}.language',
+        f'{root.name}.presentation',
         services,
         f'{root.name}.runtime',
         f'{root.name}.verification',
@@ -773,6 +786,43 @@ def check_boundaries(root: Path) -> None:
                     )
                 remaining.remove(edge)
     assert not remaining, f'Remove retired runtime cycle edges: {sorted(remaining)}'
+
+
+def check_execution_dependencies(
+    graph: Graph,
+    package: str,
+) -> None:
+    """
+    Check transitive imports across execution services, including helpers.
+
+    Parameters
+    ----------
+    graph : Graph
+        All imports, including deferred and type-only dependencies.
+    package : str
+        Import name of the root package.
+
+    Raises
+    ------
+    AssertionError
+        If a service reaches a forbidden dependency.
+    """
+    for service, allowed in EXECUTION_DEPENDENCIES.items():
+        prefix = f'{package}.{service}'
+        roots = sorted(
+            name for name in graph if name == prefix or name.startswith(prefix + '.')
+        )
+        initializers = {name.partition('.')[0] for name in allowed}
+        for route in dependency_paths(graph, roots):
+            target = route[-1].removeprefix(package + '.')
+            domain = target.partition('.')[0]
+            if domain == service or domain not in EXECUTION_DEPENDENCIES:
+                continue
+            if domain in allowed or target in allowed or target in initializers:
+                continue
+            raise AssertionError(
+                'Forbidden execution dependency: ' + ' -> '.join(route),
+            )
 
 
 def check_service_inventory(
@@ -1141,6 +1191,9 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('service', 'missing'),
         [
+            ('interop', 'tests/unit/interop/test_u_lean_proofs.py'),
+            ('presentation', 'tests/unit/presentation/test_u_rendering.py'),
+            ('runtime', 'tests/unit/runtime/test_u_execution.py'),
             ('language', 'tests/integration/language/test_i_syntax.py'),
             ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
             ('cli', 'tests/integration/cli/test_i_main.py'),
@@ -1382,6 +1435,53 @@ class TestArchitecture:
                     'reasoning/b': 'from . import a',
                 },
                 'Import cycle: modellang_core.reasoning.a -> modellang_core.reasoning.b -> modellang_core.reasoning.a',
+            ),
+            (
+                {
+                    'language/validation': 'from .. import bridge',
+                    'bridge': 'def report():\n    from .runtime import reporting',
+                    'runtime/reporting': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.language.validation -> '
+                'modellang_core.bridge -> '
+                'modellang_core.runtime.reporting',
+            ),
+            (
+                {
+                    'presentation/search': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from ..language import syntax',
+                    'language/syntax': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.presentation.search -> '
+                'modellang_core.language.syntax',
+            ),
+            (
+                {
+                    'reasoning/answers': 'from ..interop import lean_proofs',
+                    'interop/lean_proofs': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.reasoning.answers -> '
+                'modellang_core.interop.lean_proofs',
+            ),
+            (
+                {
+                    'runtime/execution': 'from ..reasoning import execution',
+                    'reasoning/execution': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.runtime.execution -> '
+                'modellang_core.reasoning.execution',
+            ),
+            (
+                {
+                    'interop/exchange': 'from importlib import import_module\nimport_module("modellang_core.runtime.execution")',
+                    'runtime/execution': '',
+                },
+                'Forbidden execution dependency: '
+                'modellang_core.interop.exchange -> '
+                'modellang_core.runtime.execution',
             ),
             (
                 {
@@ -1933,6 +2033,11 @@ class TestArchitecture:
             'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
+            'language-to-runtime',
+            'presentation-to-language',
+            'reasoning-to-interop',
+            'runtime-to-reasoning',
+            'interop-to-runtime',
             'information-probability',
             'probability-information',
             'formatter-repl',

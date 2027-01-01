@@ -52,6 +52,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Check execution dependencies and mirrored tests, and verify the public runner, SDK replies, and
+  exact information measures in both Python installations.
 - Separate probability and information calculations by sharing exact distributions, event masses,
   and Shannon measures.  Modal frames now read calendar dates without loading temporal reasoning.
 - Group source diagnostics and provenance under `language`.  Certificate manifests and database

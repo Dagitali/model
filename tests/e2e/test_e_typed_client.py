@@ -11,10 +11,12 @@ The distribution checks run this example outside the source checkout.
 import json
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from importlib import import_module
 from importlib.metadata import distribution, version
 from importlib.resources import files
 from importlib.util import find_spec
+from io import StringIO
 from pathlib import Path
 
 from modellang_core import (
@@ -123,6 +125,14 @@ for resource in ('py.typed', 'elements.csv', 'explorer.html', 'vocabulary.model'
 assert STD == package / 'stdlib'
 assert DEFAULT_VOCABULARY == package / 'vocabulary.model'
 assert run is run_program
+program_path = Path('examples/negation.model')
+with redirect_stdout(StringIO()) as transcript:
+    assert run(program_path.read_text(encoding='utf8'), program_path)
+assert transcript.getvalue().endswith('noncircles\n?x\nTile\n(1 rows)\n')
+program_path = Path('examples/legacy/unknown.model')
+with redirect_stdout(StringIO()) as transcript:
+    assert not run(program_path.read_text(encoding='utf8'), program_path)
+assert 'UNKNOWN R is a Square' in transcript.getvalue()
 assert parse is v1.parse is syntax.parse
 assert serialize is v1.serialize is syntax.serialize
 assert dump_ir is v1.dump_ir is syntax.dump_ir
@@ -191,6 +201,10 @@ for domain in (
     'chemistry',
     'computer_science',
     'concepts',
+    'diagnostics',
+    'execution',
+    'provenance',
+    'rendering',
     'explorer',
     'geology',
     'meteorology',
