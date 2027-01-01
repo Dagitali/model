@@ -17,7 +17,7 @@ class TestTechnologyPackage:
 
     def test_dispatch(self: Self) -> None:
         """Resolve the hyphenated command to the canonical search module."""
-        assert command_module('computer-science') is computer_science
+        assert command_module('computer-science').engine is computer_science
 
 
 # !SECTION

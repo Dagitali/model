@@ -66,7 +66,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
 | `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
-| `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
+| `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | `model infer` and `:infer` | Both use `cli.reasoning.command`. Shared binding and projection helpers live in `reasoning.binding`. |
@@ -155,8 +155,10 @@ loading temporal reasoning.  `logic.temporal.day` remains available to callers.
 The console script and module entry point call `cli.main`.  The dispatcher handles overview and
 topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
 English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
-`cli.causal` and `cli.si` adapters parse arguments and report errors while `math.causal` and
-`science.si` retain the calculations used by the shell.
+domain adapters in `cli/` parse arguments, write results and diagnostics, and return exit codes.
+For example, `cli.astronomy` calls `science.astronomy.evaluate`, and `cli.passages` handles both
+`understand` and `equivalent`.  Shell commands that use the registry call the adapter’s `engine`
+directly with the current program, bypassing command-line parsing and file loading.
 
 The CLI and shell use `cli.registry.command_module` to load registered commands relative to
 `modellang_core.cli`.  The `COMMAND_MODULES` registry in `cli/registry.py` limits dispatch to known
@@ -463,7 +465,10 @@ flowchart TD
     M --> C["cli.main"]
     L --> S["editor.server.serve"]
     C --> R["REPL with no arguments"]
-    C --> A["Requested subcommand"]
+    C --> A["cli.registry.dispatch"]
+    A --> Adapter["Domain adapter in cli/"]
+    Adapter --> Engine["Domain engine"]
+    R -->|Live program| Engine
     S --> E["editor.workspace.Workspace"] --> Doc["editor.document.Doc"]
     Doc --> Positions["editor.positions"]
     S --> W["editor.workbench.Workbench"] --> Proof["interactive.construct.ProofSession"]

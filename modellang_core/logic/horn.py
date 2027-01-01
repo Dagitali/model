@@ -259,28 +259,6 @@ def counterexample(
     return None
 
 
-def explain(
-    goal: Atom,
-    proof: Proof,
-) -> None:
-    """
-    Print only the derivation steps needed by a goal.
-
-    Parameters
-    ----------
-    goal : Atom
-        Ground claim to test.
-    proof : Proof
-        Derivation steps in insertion order.
-    """
-    ids: dict[Atom, str] = {}
-    for atom in trace(proof, [goal]):
-        label, parents = proof[atom]
-        ids[atom] = str(len(ids) + 1)
-        refs = ' from ' + ', '.join(ids[p] for p in parents) if parents else ''
-        print(f'  {ids[atom]}. {render(atom)}  [{label}{refs}]')
-
-
 def legacy(
     source: str,
 ) -> Program:

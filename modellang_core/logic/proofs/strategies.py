@@ -6,6 +6,7 @@ Compile proof plans and verify local obligations against the linked theory.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
@@ -309,6 +310,7 @@ def verify(
     label: str,
     goal: z3.BoolRef,
     plan: Plan,
+    emit: Callable[[str], None],
 ) -> bool:
     """
     Replay the strategy and record whether every obligation holds.
@@ -325,6 +327,8 @@ def verify(
         Solver expression for the current obligation.
     plan : object
         Requested strategy or execution plan.
+    emit : Callable
+        Receive each step and the final verdict in replay order.
 
     Returns
     -------
@@ -333,7 +337,7 @@ def verify(
     """
     z = prover.z
     method, base, intro, assumptions, steps, claim = plan
-    print(f'{method.upper()} {label}')
+    emit(f'{method.upper()} {label}')
     number = 0
     interrupted = False
 
@@ -428,7 +432,7 @@ def verify(
         """
         nonlocal number
         number += 1
-        print(f'  {number}. {msg}')
+        emit(f'  {number}. {msg}')
 
     def pretty(
         expr: z3.ExprRef,
@@ -463,17 +467,17 @@ def verify(
     with prover.solver:
         success = attempt()
     if success:
-        print(f'PROVED {kind} {label}')
+        emit(f'PROVED {kind} {label}')
         if kind == 'lemma':
             prover.add('lemma ' + label, goal)
     elif interrupted:
-        print(f'INCONCLUSIVE {kind} {label}')
+        emit(f'INCONCLUSIVE {kind} {label}')
     else:
         refuted, reason = prover.try_unsat(goal)
         if refuted is None:
-            print(f'INCONCLUSIVE {kind} {label} ({reason})')
+            emit(f'INCONCLUSIVE {kind} {label} ({reason})')
         else:
-            print(('REFUTED' if refuted else 'UNPROVED') + f' {kind} {label}')
+            emit(('REFUTED' if refuted else 'UNPROVED') + f' {kind} {label}')
     return success
 
 

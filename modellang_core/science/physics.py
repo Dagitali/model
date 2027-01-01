@@ -6,13 +6,11 @@ Dimension and scalar/vector checks for classical mechanics expressions.
 
 from __future__ import annotations
 
-import argparse
 import ast
 import re
 from dataclasses import dataclass
 from typing import Self
 
-from ..commands import run_report
 from ..language.source import Node
 from .si import BASE, ZERO, parse_unit
 
@@ -305,43 +303,6 @@ def check(
 
     a, b = map(side, equation.split('='))
     return a.match(b)
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the physics command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model physics',
-        description='Check dimensions and scalar/vector consistency.',
-    )
-    commands = parser.add_subparsers(dest='operation', required=True)
-    p = commands.add_parser(
-        'check',
-        help='check a quoted equation',
-        description="Example: model physics check 'F = m*a'",
-    )
-    p.add_argument('equation')
-    commands.add_parser('symbols', help='list mechanics quantities')
-    commands.add_parser('laws', help='show equations and their physical assumptions')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate(args.operation, getattr(args, 'equation', '')),
-        error_status=1,
-    )
 
 
 def evaluate(

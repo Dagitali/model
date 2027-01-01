@@ -11,13 +11,11 @@ second.
 
 from __future__ import annotations
 
-import argparse
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
-from ..commands import file_operations, run_report
 from ..kernel import require
 from ..language.source import Node
 from ..lexical import ID
@@ -171,46 +169,6 @@ def check_table(
                 )
             triples += 1
     return Category(identities, arrows, table, triples)
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the category command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from ..language.validation import checked_file
-
-    parser = argparse.ArgumentParser(
-        prog='model category',
-        description='Check finite categories and inspect composition.',
-    )
-    operations = file_operations(
-        parser,
-        report='show exhaustive law checks',
-        table='list all defined composites',
-        compose='apply the first morphism then the second',
-    )
-    operations['table'].add_argument('terms', action='append', metavar='name')
-    compose = operations['compose']
-    compose.add_argument('terms', action='append', metavar='first')
-    compose.add_argument('terms', action='append', choices=['then'], metavar='then')
-    compose.add_argument('terms', action='append', metavar='second')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
-    )
 
 
 def evaluate(

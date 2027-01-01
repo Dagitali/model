@@ -75,7 +75,7 @@ mirrored suites by full path, and compare runtime cycles with
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py][presentation.rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
-| Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
+| Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, and frame inspection for [modal.py][cli.modal.py] and the REPL. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py][natural_language.conversation.py] translates controlled English. [binding.py][reasoning.binding.py] binds temporary questions and [answers.py][reasoning.answers.py] explains verdicts. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search.py][cli.search.py] handles arguments, JSON, and exit codes. It shares [search.py][presentation.search.py] with [reporting.py][runtime.reporting.py] for terminal output. |
 | Compare theories and transfer claims | [analogy.py][cli.analogy.py] dispatches to [suggestion.py], [verification.py], and [transfer.py]. [mapping.py] binds symbols from [theory.py]. |
@@ -102,7 +102,7 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
-| [`modellang_core.cli`][cli package] | [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [causal.py][cli.causal.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [help.py][cli.help.py], [main.py][cli.main.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [verification.py][cli.verification.py] |
+| [`modellang_core.cli`][cli package] | [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [help.py][cli.help.py], [information.py][cli.information.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
 | [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
@@ -203,17 +203,31 @@ built archives and test installed clients separately.
 [cli package]: ../modellang_core/cli/__init__.py
 [cli.analogy.py]: ../modellang_core/cli/analogy.py
 [cli.arguments.py]: ../modellang_core/cli/arguments.py
+[cli.astronomy.py]: ../modellang_core/cli/astronomy.py
+[cli.biology.py]: ../modellang_core/cli/biology.py
+[cli.category.py]: ../modellang_core/cli/category.py
 [cli.causal.py]: ../modellang_core/cli/causal.py
+[cli.chemistry.py]: ../modellang_core/cli/chemistry.py
+[cli.computer_science.py]: ../modellang_core/cli/computer_science.py
 [cli.database.py]: ../modellang_core/cli/database.py
 [cli.discovery.py]: ../modellang_core/cli/discovery.py
 [cli.documents.py]: ../modellang_core/cli/documents.py
+[cli.fuzzy.py]: ../modellang_core/cli/fuzzy.py
+[cli.geology.py]: ../modellang_core/cli/geology.py
 [cli.help.py]: ../modellang_core/cli/help.py
+[cli.information.py]: ../modellang_core/cli/information.py
 [cli.main.py]: ../modellang_core/cli/main.py
+[cli.meteorology.py]: ../modellang_core/cli/meteorology.py
+[cli.modal.py]: ../modellang_core/cli/modal.py
+[cli.passages.py]: ../modellang_core/cli/passages.py
+[cli.physics.py]: ../modellang_core/cli/physics.py
+[cli.probability.py]: ../modellang_core/cli/probability.py
 [cli.reasoning.py]: ../modellang_core/cli/reasoning.py
 [cli.registry.py]: ../modellang_core/cli/registry.py
 [cli.search.py]: ../modellang_core/cli/search.py
 [cli.selftest.py]: ../modellang_core/cli/selftest.py
 [cli.si.py]: ../modellang_core/cli/si.py
+[cli.truth_tables.py]: ../modellang_core/cli/truth_tables.py
 [cli.verification.py]: ../modellang_core/cli/verification.py
 [client_requests.py]: ../modellang_core/client_requests.py
 [discovery package]: ../modellang_core/discovery/__init__.py
