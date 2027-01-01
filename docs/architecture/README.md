@@ -206,6 +206,9 @@ flowchart TD
     Editor["Doc.diagnostics"] --> Prepare
     CLI --> Runner["runtime.execution.execute_prepared"]
     Editor --> Runner
+    Editor --> Diagnostic["language.diagnostics.error"]
+    Main --> Diagnostic
+    Requests["client_requests.sdk_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
     SDK["v1.check"] --> Check["language.validation.checked"]
     Ask["v1.ask / v1.select"] --> Bind["reasoning.binding.bind"]
@@ -257,7 +260,7 @@ flowchart TD
     Pack --> Replay["kernel.replay"]
     ProofCLI -->|verify proof| Replay
     ProofCLI -->|verify proof against source| Certificate
-    ProofCLI -->|verify lock against source| Manifest["provenance.manifest"]
+    ProofCLI -->|verify lock against source| Manifest["language.provenance.manifest"]
     Certificate --> Manifest
 ```
 
@@ -286,10 +289,11 @@ sources through `language.validation` and writes artifacts through
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- Certificate assembly and database snapshots use `provenance.manifest` and `provenance.sources`.
-  Both read the linked module graph in depth-first declaration order, recording each namespace once
-  and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
-  source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
+- Certificate assembly uses `language.provenance.manifest`.  Database snapshots use
+  `language.provenance.sources`.  Neither consumer imports the other.  Both read the linked module
+  graph in depth-first declaration order, recording each namespace once and retaining aliases on
+  every parent.  The certificate lock (`MODEL-lock/1`) records versions and source hashes.  Database
+  snapshots retain the source text.  Neither operation reopens files.
 - `distribution.packages` delegates file access and lock validation to `distribution.storage`.  The
   storage module uses name and commit patterns from `distribution.resolver` and checks
   `MODEL-packages/1` records without constructing a project.  The original storage helpers remain
@@ -316,6 +320,7 @@ flowchart TD
     Assess --> Observe["discovery.observations.summarize"]
     Assess -->|verification requested| Goal["discovery.verification.check_goal"]
     Assess --> Patterns["math.sequences.patterns"]
+    Load --> Sources["language.provenance.sources"]
     Load -->|save results| Snapshot["Revision bindings"]
     Query["storage.query.execute"] -->|read DISCOVER rows| Snapshot
     Query --> Limit["storage.limits.row_limit"]
@@ -324,7 +329,7 @@ flowchart TD
 Run the focused tests after changing these boundaries.
 
 ```sh
-python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
+python -m pytest tests/unit/language/test_u_provenance.py tests/unit/distribution tests/unit/storage \
     tests/integration/verification tests/integration/storage tests/integration/discovery \
     tests/integration/distribution
 ```

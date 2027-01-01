@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.diagnostics import SourceError, error
 from modellang_core.language import loading, resolution
+from modellang_core.language.diagnostics import SourceError, error
 from tests import EXAMPLES
 from tests.support.headers import compatibility_header
 

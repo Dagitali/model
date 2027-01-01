@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any, Self
 
 from ..kernel import replay, require
+from ..language.provenance import manifest
 from ..language.validation import checked
 from ..logic.horn import Atom, predicate_index
 from ..presentation.rendering import render
-from ..provenance import manifest
 from ..verification.certificates import pack
 from ..verification.horn import ProofStep, completion, horn_payload
 

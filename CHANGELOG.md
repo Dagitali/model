@@ -52,6 +52,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Group source diagnostics and provenance under `language`.  Certificate manifests and database
+  snapshots share the same traversal of linked sources.
 - Group atom wording, analogy reports, proof explanations, and search output under `presentation`
   and move Horn proof export to `interop.lean_proofs`.
 

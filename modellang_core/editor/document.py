@@ -13,7 +13,7 @@ from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from typing import Any, Self
 
-from ..diagnostics import error, lint
+from ..language.diagnostics import error, lint
 from ..language.loading import BUFFERS
 from ..language.source import document_level
 from ..language.validation import Prepared, prepare

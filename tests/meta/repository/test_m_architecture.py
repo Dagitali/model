@@ -64,8 +64,10 @@ SHARED_INTEGRATION = {
     'cli.verification': 'verification/test_i_certificates.py',
     'interop.lean_proofs': 'interop/test_i_lean.py',
     'language.composition': 'interactive/test_i_repl.py',
+    'language.diagnostics': 'test_i_sdk.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
+    'language.provenance': 'storage/test_i_database.py',
     **{
         f'language.{name}': 'language/test_i_syntax.py'
         for name in (
@@ -157,10 +159,12 @@ DOMAINS = {
         'composition': 'merge',
         'constraints': 'validate',
         'declarations': 'bind',
+        'diagnostics': 'SourceError',
         'domains': 'register',
         'loading': 'load',
         'module_syntax': 'split',
         'native': 'compile_native',
+        'provenance': 'manifest',
         'records': 'Module',
         'resolution': 'link',
         'results': 'DomainResults',
@@ -458,7 +462,15 @@ def check_boundaries(root: Path) -> None:
         ('distribution.packages', {'runtime.execution', 'runtime.reporting'}),
         ('reasoning.routing', {'reasoning.execution', 'reasoning.evidence'}),
         ('reasoning.evidence', {'reasoning.execution', 'reasoning.routing'}),
-        ('verification.certificates', {'verification.serialization'}),
+        (
+            'language.provenance',
+            {'storage.database', 'verification.certificates'},
+        ),
+        (
+            'verification.certificates',
+            {'storage.database', 'verification.serialization'},
+        ),
+        ('storage.database', {'verification.certificates'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
             'storage.revision',
@@ -495,17 +507,14 @@ def check_boundaries(root: Path) -> None:
         origin = f'{root.name}.verification.{leaf}'
         for route in dependency_paths(graph, [origin]):
             target = route[-1].removeprefix(root.name + '.')
-            if target == 'provenance' or (
-                route[-1] != origin
-                and target.startswith(
-                    (
-                        'verification.',
-                        'language.',
-                        'logic.proofs.',
-                        'discovery.',
-                        'storage.',
-                    ),
-                )
+            if route[-1] != origin and target.startswith(
+                (
+                    'verification.',
+                    'language.',
+                    'logic.proofs.',
+                    'discovery.',
+                    'storage.',
+                ),
             ):
                 raise AssertionError(
                     'Reversed service dependency: ' + ' -> '.join(route),
@@ -1364,6 +1373,24 @@ class TestArchitecture:
             ),
             (
                 {
+                    'storage/database': 'from ..language import provenance',
+                    'language/provenance': 'def read():\n    from ..verification import certificates',
+                    'verification/certificates': '',
+                },
+                'Reversed service dependency: modellang_core.language.provenance -> '
+                'modellang_core.verification.certificates',
+            ),
+            (
+                {
+                    'verification/certificates': 'from .. import helper',
+                    'helper': 'from .storage import database',
+                    'storage/database': '',
+                },
+                'Reversed service dependency: modellang_core.verification.certificates -> '
+                'modellang_core.helper -> modellang_core.storage.database',
+            ),
+            (
+                {
                     'runtime/reporting': 'from .. import bridge',
                     'bridge': 'from .runtime.execution import run',
                     'runtime/execution': '',
@@ -1870,6 +1897,8 @@ class TestArchitecture:
             'cli-cycle',
             'reasoning-cycle',
             'formatter-repl',
+            'provenance-certificates',
+            'certificates-database',
             'reporting-execution',
             'evidence-execution',
             'causal-routing',

@@ -12,11 +12,11 @@ from contextvars import ContextVar
 from pathlib import Path
 from types import MappingProxyType
 
-from ..diagnostics import SourceError
 from ..lexical import ID
 from ..ontology import STD
 from ..ontology.standard_library import STANDARD_LEVELS as STANDARD_LEVELS
 from .declarations import bind
+from .diagnostics import SourceError
 from .module_syntax import split
 from .records import Module
 from .source import CURRENT_HEADERS, Node, normalize_newlines, tree

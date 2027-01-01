@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.diagnostics` module.
+:mod:`modellang_core.language.diagnostics` module.
 
 Report syntax errors and lint warnings in MODEL source.
 
@@ -43,6 +43,8 @@ class Diagnostic:
     message: str
     source: str
 
+    # SECTION: Instance Methods
+
     def render(
         self: 'Diagnostic',
     ) -> str:
@@ -62,6 +64,8 @@ class Diagnostic:
         )
         return head + '\n  ' + self.source + '\n  ' + indent + '^'
 
+    # !SECTION
+
 
 # !SECTION
 
@@ -71,6 +75,8 @@ class Diagnostic:
 
 class SourceError(ValueError):
     """A failure tied to the contents of an imported source file."""
+
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: 'SourceError',
@@ -92,6 +98,8 @@ class SourceError(ValueError):
         """
         self.path, self.source = path, source
         super().__init__(message)
+
+    # !SECTION
 
 
 # !SECTION

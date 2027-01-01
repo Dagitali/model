@@ -175,7 +175,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [analogy services]: modellang_core/analogy
 [CLI]: modellang_core/cli/main.py
 [client requests]: modellang_core/client_requests.py
-[diagnostics]: modellang_core/diagnostics.py
 [discovery services]: modellang_core/discovery
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
@@ -191,10 +190,12 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [kernel]: modellang_core/kernel.py
 [constraints]: modellang_core/language/constraints.py
 [declarations]: modellang_core/language/declarations.py
+[diagnostics]: modellang_core/language/diagnostics.py
 [domain registration]: modellang_core/language/domains.py
 [module loading]: modellang_core/language/loading.py
 [module syntax]: modellang_core/language/module_syntax.py
 [native compiler]: modellang_core/language/native.py
+[provenance]: modellang_core/language/provenance.py
 [program records]: modellang_core/language/records.py
 [modules]: modellang_core/language/resolution.py
 [domain results]: modellang_core/language/results.py
@@ -219,7 +220,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [vocabulary]: modellang_core/ontology/vocabulary.py
 [atom rendering]: modellang_core/presentation/rendering.py
 [protocol]: modellang_core/protocol.py
-[provenance]: modellang_core/provenance.py
 [evidence]: modellang_core/reasoning/evidence.py
 [reasoning]: modellang_core/reasoning/execution.py
 [routing]: modellang_core/reasoning/routing.py

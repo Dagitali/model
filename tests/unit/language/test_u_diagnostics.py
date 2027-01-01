@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_diagnostics` module.
+:mod:`tests.unit.language.test_u_diagnostics` module.
 
 Test source coordinates in validation errors.
 """
 
 from typing import Self
 
-from modellang_core.diagnostics import error
+from modellang_core.language.diagnostics import error
 
 # SECTION: TESTS
 
