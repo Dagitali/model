@@ -65,7 +65,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
-| `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The CLI translates outcomes into output and process status. |
+| `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
@@ -210,17 +210,27 @@ flowchart TD
     CLI["runtime.execution.run"] --> Prepare["language.validation.prepare"]
     Editor["Doc.diagnostics"] --> Prepare
     CLI --> Runner["runtime.execution.execute_prepared"]
-    Editor --> Runner
+    Editor --> Proofs["Doc._proofs"] --> Runner
     Editor --> Diagnostic["language.diagnostics.error"]
     Main --> Diagnostic
     Requests["client_requests.sdk_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
-    Runner --> Project["reasoning.binding.project"]
-    Report --> SearchText["presentation.search.format_search"]
+    Runner --> Commands["runtime.execution.execute_commands"]
+    Commands -->|select| Project["reasoning.binding.project"]
+    Runner --> Prove["runtime.execution.prove"]
+    Prove -->|automatic| SearchReport["runtime.reporting.search"]
+    SearchReport --> SearchText["presentation.search.format_search"]
+    SearchCLI["cli.search.command"] --> SearchText
     Report --> AnalogyText["presentation.analogy.display_analogy"]
     SDK["v1.check"] --> Check["language.validation.checked"]
-    Ask["v1.ask / v1.select"] --> Bind["reasoning.binding.bind"]
-    REPL["Repl.request"] --> Bind
+    Ask["v1.ask / v1.select"] --> LogicRequest["reasoning.execution._logic"]
+    LogicRequest --> Bind["reasoning.binding.bind"]
+    LogicRequest -->|select| Project
+    REPL["Repl.question"] --> Bind
+    REPL -->|select| Commands
+    REPL -->|ground question| Answer["reasoning.answers.answer"]
+    LogicRequest -->|ground question| Answer
+    Bind --> Merge["language.composition.merge"]
     Bind --> Temporary["language.composition.temporary"]
     Bind --> Prepare
     Check --> Prepare
@@ -262,10 +272,12 @@ flowchart TD
     Extensions --> Plan["discovery.conjectures.prepare"]
     Assemble -->|scripted proof| Derive["verification.horn.derive"]
     Entry["model and python -m modellang_core"] --> Main["cli.main"]
+    Main -->|run, check, prove| CLI
     SDKv1["v1.infer"] --> Execute
     Main --> Args["cli.arguments"] --> ProofCLI
     Main --> Registry["cli.registry"] -->|on demand| Infer["cli.reasoning"] --> Execute["reasoning.execution"]
     ProofCLI["cli.verification.dispatch"] -->|prove with certificate| Certificate
+    ProofCLI -->|Horn proof export| LeanProof["interop.lean_proofs.lean"]
     ProofCLI --> Write["verification.serialization.output"]
     Certificate["verification.certificates.certificate"] --> Horn["verification.horn.horn_payload"]
     Certificate --> Derive
