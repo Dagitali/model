@@ -7,8 +7,8 @@ Handle geology arguments, terminal output, and exit status.
 import argparse
 from pathlib import Path
 
-from ..commands import run_report
 from ..science import geology as engine
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

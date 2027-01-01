@@ -170,6 +170,8 @@ with ZipFile(wheel) as whl:
         'cli/probability',
         'cli/reasoning',
         'cli/registry',
+        'cli/reporting',
+        'cli/sdk',
         'cli/search',
         'cli/selftest',
         'cli/si',

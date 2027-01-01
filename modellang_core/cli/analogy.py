@@ -16,6 +16,7 @@ from ..analogy.mapping import plan_text
 from ..analogy.verification import read_plan
 from ..kernel import require
 from ..presentation.analogy import display_analogy
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -81,7 +82,9 @@ def command(
     )
     export.add_argument('plan', type=Path)
     export.add_argument('-o', '--output', type=Path)
-    args = parser.parse_args(argv)
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
         if args.action == 'verify':
             report, _ = read_plan(args.plan)

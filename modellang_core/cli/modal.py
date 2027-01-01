@@ -8,9 +8,9 @@ import argparse
 import json
 from pathlib import Path
 
-from ..commands import run_report
 from ..language.syntax import parse
 from ..natural_language.modal import decode, encode, inspect_frame
+from .reporting import run_report
 
 # SECTION: PROTECTED FUNCTIONS
 

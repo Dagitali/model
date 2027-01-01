@@ -8,8 +8,8 @@ import argparse
 import re
 import sys
 
-from ..commands import parse_arguments
 from ..science.si import OPERATIONS, UsageError, evaluate
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 

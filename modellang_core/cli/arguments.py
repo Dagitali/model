@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.cli.arguments` module.
 
-Parse file commands and validate option combinations before reading input.
+Build command parsers and validate options before reading input.
 """
 
 import argparse
@@ -9,9 +9,63 @@ from functools import partial
 from pathlib import Path
 
 from .help import ACTIONS
-from .registry import SUBCOMMANDS
 
 # SECTION: FUNCTIONS
+
+
+def file_operations(
+    parser: argparse.ArgumentParser,
+    **descriptions: str,
+) -> dict[str, argparse.ArgumentParser]:
+    """
+    Register report operations that take an ontology path first.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        Parent command parser.
+    **descriptions : str
+        Help text keyed by operation in display order.
+
+    Returns
+    -------
+    dict
+        Child parsers ready for operation-specific arguments.
+    """
+    commands = parser.add_subparsers(dest='op', required=True)
+    operations = {}
+    for name, description in descriptions.items():
+        child = commands.add_parser(name, help=description, description=description)
+        child.add_argument('file', type=Path)
+        # Collect positional operands in the same order as the evaluator.
+        child.set_defaults(terms=[])
+        operations[name] = child
+    return operations
+
+
+def parse_arguments(
+    parser: argparse.ArgumentParser,
+    argv: list[str],
+) -> argparse.Namespace | int:
+    """
+    Parse arguments without terminating the calling process.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        Parser responsible for usage and error formatting.
+    argv : list of str
+        Arguments following the command name.
+
+    Returns
+    -------
+    argparse.Namespace or int
+        Parsed arguments, or the exit status for help or invalid input.
+    """
+    try:
+        return parser.parse_args(argv)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else 2
 
 
 def parse_file_arguments(
@@ -19,6 +73,7 @@ def parse_file_arguments(
     release: str,
     description: str,
     project_commands: tuple[str, ...],
+    subcommands: list[str],
 ) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     """
     Parse a file request and retain the parser for usage diagnostics.
@@ -33,6 +88,8 @@ def parse_file_arguments(
         Versioned program description.
     project_commands : tuple of str
         Project operations listed in extended usage.
+    subcommands : list of str
+        Specialized commands in registration order.
 
     Returns
     -------
@@ -41,14 +98,15 @@ def parse_file_arguments(
     """
     cli = argparse.ArgumentParser(
         prog='model',
-        description=description
-        + '\nRun model without arguments to start the REPL. Use model COMMAND --help for a topic.',
+        description=description + '\nRun model without arguments to start the REPL. '
+        'Use model COMMAND --help for a topic.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='Interactive and specialized commands\n  '
-        + ' '.join(SUBCOMMANDS)
+        + ' '.join(subcommands)
         + ' lsp\nProject commands\n  '
         + ', '.join(project_commands)
-        + '\nExamples\n  model\n  model repl --help\n  model analogy verify --help\n  model prove shapes.model',
+        + '\nExamples\n  model\n  model repl --help\n'
+        '  model analogy verify --help\n  model prove shapes.model',
     )
     flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
@@ -78,7 +136,8 @@ def parse_file_arguments(
     cli.add_argument(
         '--format',
         dest='fmt',
-        help='graph formats, csv/json/sql/sparql (import), lean (export), text or latex (explain)',
+        help='graph formats, csv/json/sql/sparql (import), lean (export), '
+        'text or latex (explain)',
     )
     cli.add_argument(
         '--mapping',
@@ -102,7 +161,8 @@ def parse_file_arguments(
     flag('--concepts', help='encode or decode controlled English class descriptions')
     flag(
         '--advanced',
-        help='translate controlled English with quantifiers and mathematical constraints',
+        help='translate controlled English with quantifiers '
+        'and mathematical constraints',
     )
     args = cli.parse_args(argv)
     if (args.advanced or args.concepts) and (

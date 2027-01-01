@@ -8,7 +8,7 @@ import argparse
 import json
 import sys
 
-from ..commands import parse_arguments
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 

@@ -30,11 +30,7 @@
   "cli": [
     "cli.main"
   ],
-  "cli.arguments": [
-    "cli.registry"
-  ],
   "cli.main": [
-    "cli.arguments",
     "cli.registry"
   ],
   "cli.registry": [

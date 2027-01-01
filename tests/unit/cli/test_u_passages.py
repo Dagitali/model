@@ -28,9 +28,7 @@ class TestPassages:
         capsys : pytest.CaptureFixture
             Capture both terminal streams.
         """
-        with pytest.raises(SystemExit) as error:
-            command(['equivalent', '-', '-'])
-        assert error.value.code == 2
+        assert command(['equivalent', '-', '-']) == 2
         streams = capsys.readouterr()
         assert 'only one file may be stdin' in streams.err
         assert not streams.out

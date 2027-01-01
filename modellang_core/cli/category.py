@@ -6,8 +6,9 @@ Handle category arguments, terminal output, and exit status.
 
 import argparse
 
-from ..commands import file_operations, run_report
 from ..math import category as engine
+from .arguments import file_operations
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

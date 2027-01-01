@@ -9,10 +9,10 @@ import json
 import sys
 from pathlib import Path
 
-from ..commands import parse_arguments
 from ..kernel import require
 from ..language.syntax import parse
 from ..natural_language.probability import decode, encode
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 

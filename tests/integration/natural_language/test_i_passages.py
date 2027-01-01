@@ -103,9 +103,9 @@ class TestAdvanced(SubtestSuite):
         report = invoke_json(dict, 'understand', '-', '--report', source=s)
         encoded = cli_output('encode', '--advanced', '-', source=s)
         assert encoded.strip() == report['model']
-        with pytest.raises(SystemExit) as error:
-            invoke('equivalent', '-', '-')
-        assert error.value.code == 2
+        status, out, error = invoke('equivalent', '-', '-')
+        assert (status, out) == (2, '')
+        assert 'only one file may be stdin' in error
 
     def test_context(self: Self) -> None:
         """Preserve the scope of contextual statements."""

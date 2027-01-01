@@ -7,9 +7,10 @@ Handle fuzzy arguments, terminal output, and exit status.
 import argparse
 import re
 
-from ..commands import file_operations, run_report
 from ..logic import fuzzy as engine
 from ..numeric_syntax import NUMBER
+from .arguments import file_operations
+from .reporting import run_report
 
 # SECTION: FUNCTIONS
 

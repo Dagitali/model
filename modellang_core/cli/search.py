@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..logic.proofs.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
 from ..presentation.search import format_search
+from .arguments import parse_arguments
 
 # SECTION: FUNCTIONS
 
@@ -54,7 +55,9 @@ def command(
         action='store_true',
         help='write a JSON array of reports',
     )
-    args = parser.parse_args(argv)
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
         path = None if args.file == '-' else Path(args.file)
         rows = search_proofs(

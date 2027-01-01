@@ -55,6 +55,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+Embedded CLI calls now return status 0 for help and 2 for usage errors without exiting the calling
+process.  The SDK transport handles JSON Lines independently of CLI argument parsing.
+
 ## [0.7.3] - 2027-01-01
 
 [MODEL v0.7.3] — Patched minimatch in the VS Code extension, required dependency audits for pull
