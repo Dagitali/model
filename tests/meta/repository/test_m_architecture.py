@@ -23,6 +23,7 @@ from . import ROOT
 
 CLIENTS = {
     'cli',
+    'contracts',
     '__main__',
     'editor',
     'interactive',
@@ -50,6 +51,7 @@ SERVICES = (
     'distribution',
     'documents',
     'editor',
+    'interactive',
     'interop',
     'language',
     'ontology',
@@ -83,7 +85,7 @@ SHARED_INTEGRATION = {
     'cli.registry': 'cli/test_i_main.py',
     'cli.repl': 'interactive/test_i_repl.py',
     'cli.reporting': 'cli/test_i_main.py',
-    'cli.sdk': 'test_i_sdk.py',
+    'cli.sdk': 'sdk/test_i_sdk.py',
     'cli.search': 'logic/proofs/test_i_search.py',
     'cli.selftest': 'cli/test_i_main.py',
     'cli.si': 'science/test_i_si.py',
@@ -93,7 +95,7 @@ SHARED_INTEGRATION = {
     'interactive.registry': 'interactive/test_i_repl.py',
     'interop.lean_proofs': 'interop/test_i_lean.py',
     'language.composition': 'interactive/test_i_repl.py',
-    'language.diagnostics': 'test_i_sdk.py',
+    'language.diagnostics': 'sdk/test_i_sdk.py',
     'language.loading': 'language/test_i_resolution.py',
     'language.module_syntax': 'language/test_i_resolution.py',
     'language.provenance': 'storage/test_i_database.py',
@@ -121,9 +123,8 @@ SHARED_INTEGRATION = {
     'reasoning.binding': 'reasoning/test_i_execution.py',
     'reasoning.results': 'reasoning/test_i_execution.py',
     'reasoning.validation': 'reasoning/test_i_routing.py',
-    'sdk.contracts': 'test_i_sdk.py',
-    'sdk.protocol': 'test_i_sdk_transport.py',
-    'sdk.requests': 'test_i_sdk.py',
+    'sdk.contracts': 'sdk/test_i_sdk.py',
+    'sdk.requests': 'sdk/test_i_sdk.py',
     'runtime.reporting': 'runtime/test_i_execution.py',
 }
 DOMAINS = {
@@ -434,22 +435,31 @@ def check_boundaries(root: Path) -> None:
             raise AssertionError('Eager CLI client: ' + ' -> '.join(route))
         if target.startswith(cli + '.') and target not in startup:
             raise AssertionError('Eager CLI adapter: ' + ' -> '.join(route))
-    sdk_clients = [
-        name
-        for name in sorted(modules)
-        if name.startswith(f'{root.name}.sdk.') or name == f'{root.name}.v1'
-    ]
-    for route in dependency_paths(graph, sdk_clients):
-        if route[-1] == cli or route[-1].startswith(cli + '.'):
-            raise AssertionError('SDK imports CLI: ' + ' -> '.join(route))
-
-    shell = f'{root.name}.interactive.'
-    for route in dependency_paths(
-        graph,
-        sorted(n for n in modules if n.startswith(shell)),
+    for label, clients, forbidden in (
+        ('Editor', {'editor'}, {'cli', '__main__'}),
+        (
+            'SDK',
+            {'contracts', 'sdk', 'v1'},
+            {'cli', '__main__', 'interactive', 'editor'},
+        ),
+        (
+            'Shell',
+            {'interactive'},
+            {'cli', '__main__', 'sdk', 'contracts', 'v1', 'editor'},
+        ),
     ):
-        if route[-1] == cli or route[-1].startswith(cli + '.'):
-            raise AssertionError('Shell imports CLI: ' + ' -> '.join(route))
+        origins = sorted(
+            name
+            for name in modules
+            if name.partition('.')[2].partition('.')[0] in clients
+        )
+        for route in dependency_paths(graph, origins):
+            target = route[-1].partition('.')[2].partition('.')[0]
+            if target in forbidden:
+                destination = 'CLI' if target == 'cli' else target
+                raise AssertionError(
+                    f'{label} imports {destination}: ' + ' -> '.join(route),
+                )
 
     # A domain reader can use records, but those records cannot call back
     # into that same reader, even through a function-local or typing import.
@@ -528,6 +538,12 @@ def check_boundaries(root: Path) -> None:
             'interop.vocabularies',
             {'interop.exchange', 'interop.graphview', 'interop.lean', 'interop.toon'},
         ),
+        ('cli.registry', {'interactive.repl', 'cli.repl'}),
+        ('contracts', {'sdk.protocol', 'sdk.requests', 'v1'}),
+        ('v1', {'sdk.protocol'}),
+        ('sdk.contracts', {'sdk.protocol', 'sdk.requests', 'v1'}),
+        ('sdk.requests', {'sdk.protocol', 'v1'}),
+        ('interactive.registry', {'interactive.repl'}),
         ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
         (
             'science.si',
@@ -806,6 +822,8 @@ def check_boundaries(root: Path) -> None:
     for package in (
         cli,
         proofs,
+        interactive,
+        f'{root.name}.sdk',
         f'{root.name}.discovery',
         f'{root.name}.interop',
         f'{root.name}.language',
@@ -1262,7 +1280,9 @@ class TestArchitecture:
             ('language', 'tests/integration/language/test_i_syntax.py'),
             ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
             ('cli', 'tests/integration/cli/test_i_main.py'),
+            ('interactive', 'tests/unit/interactive/test_u_registry.py'),
             ('sdk', 'tests/unit/sdk/test_u_requests.py'),
+            ('sdk', 'tests/integration/sdk/test_i_protocol.py'),
         ],
     )
     def test_missing_suite(
@@ -1414,6 +1434,7 @@ class TestArchitecture:
                 'language',
                 'presentation',
                 'reasoning',
+                'sdk',
             ):
                 assert not (root / f'test_{prefix}_{qualified}.py').exists()
             for old in former:
@@ -1461,6 +1482,46 @@ class TestArchitecture:
                     'cli/__init__': '',
                 },
                 'SDK imports CLI: modellang_core.v1 -> modellang_core.bridge -> modellang_core.cli',
+            ),
+            (
+                {
+                    'cli/registry': 'def load():\n    from ..interactive import repl',
+                    'interactive/repl': '',
+                },
+                'Reversed service dependency: modellang_core.cli.registry -> '
+                'modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'editor/server': 'from .. import bridge',
+                    'bridge': 'from .cli import main',
+                    'cli/main': '',
+                },
+                'Editor imports CLI: modellang_core.editor.server -> '
+                'modellang_core.bridge -> modellang_core.cli.main',
+            ),
+            (
+                {
+                    'sdk/requests': 'from .. import helper',
+                    'helper': 'def load():\n    from .interactive import repl',
+                    'interactive/repl': '',
+                },
+                'SDK imports interactive: modellang_core.sdk.requests -> '
+                'modellang_core.helper -> modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'interactive/inference': 'from .. import v1',
+                    'v1': '',
+                },
+                'Shell imports v1: modellang_core.interactive.inference -> modellang_core.v1',
+            ),
+            (
+                {
+                    'sdk/a': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from . import b',
+                    'sdk/b': 'from . import a',
+                },
+                'Import cycle: modellang_core.sdk.a -> modellang_core.sdk.b -> modellang_core.sdk.a',
             ),
             (
                 {
@@ -2112,6 +2173,11 @@ class TestArchitecture:
             'lazy-cli',
             'shell-cli',
             'sdk-cli',
+            'registry-shell',
+            'editor-cli',
+            'sdk-shell',
+            'shell-v1',
+            'sdk-typing-cycle',
             'execution-sdk',
             'answers-cli',
             'syntax-editor',

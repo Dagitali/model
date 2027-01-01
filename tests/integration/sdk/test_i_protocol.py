@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_sdk_transport` module.
+:mod:`tests.integration.sdk.test_i_protocol` module.
 
 Test inference results across the SDK transport.
 

@@ -143,6 +143,7 @@ with ZipFile(wheel) as whl:
         == (root / 'modellang_core/elements.csv').read_bytes()
     )
     for part in (
+        '__main__',
         'v1',
         'reasoning/results',
         'reasoning/validation',
@@ -415,7 +416,8 @@ with tarfile.open(source) as archive:
         'sdk/node/index.mjs',
         'sdk/node/test.mjs',
         'sdk/node/README.md',
-        'tests/integration/test_i_sdk.py',
+        'tests/integration/sdk/test_i_sdk.py',
+        'tests/integration/sdk/test_i_protocol.py',
         'examples/interop/geometry.model',
         'examples/interop/rows/books.csv',
         'examples/interop/rows/books.json',

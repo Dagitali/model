@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_sdk` module.
+:mod:`tests.integration.sdk.test_i_sdk` module.
 
 Test the public SDK and JSON Lines transport.
 

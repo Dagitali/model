@@ -336,6 +336,12 @@ def verify_payload(
         path.relative_to(ROOT).as_posix()
         for path in (ROOT / 'examples').rglob('*.modelproof')
     )
+    client_suites = {
+        path.relative_to(ROOT).as_posix()
+        for layer in ('unit', 'integration')
+        for service in ('cli', 'editor', 'interactive', 'sdk')
+        for path in (ROOT / 'tests' / layer / service).rglob('*.py')
+    }
     prefix = f'modellang_core-{version}/'
     examples: dict[str, bytes] = {}
     with ZipFile(wheel) as whl, tarfile.open(source, 'r:gz') as archive:
@@ -363,6 +369,7 @@ def verify_payload(
             'docs/README.md',
             CYCLE_BASELINE,
             *GUIDES,
+            *sorted(client_suites),
             '.editorconfig',
             '.gitattributes',
             'pyproject.toml',

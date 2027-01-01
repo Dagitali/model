@@ -348,9 +348,31 @@ assert scripts['model-lsp'].value == 'modellang_core.editor.server:serve'
 assert (
     scripts['model-lsp'].load() is import_module('modellang_core.editor.server').serve
 )
-assert not {name for name in sys.modules if name.startswith('modellang_core.cli.')} - {
-    f'modellang_core.cli.{part}' for part in ('main', 'arguments', 'help', 'registry')
-}
+
+# Exercise the actual server executable with a framed initialization request.
+initialize = b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+frame = subprocess.check_output(
+    [cli.with_name('model-lsp' + cli.suffix)],
+    input=f'Content-Length: {len(initialize)}\r\n\r\n'.encode() + initialize,
+    timeout=30,
+)
+header, body = frame.split(b'\r\n\r\n', 1)
+assert header == f'Content-Length: {len(body)}'.encode()
+assert json.loads(body) == {'jsonrpc': '2.0', 'id': 1, 'result': response}
+
+# Check help in a cold interpreter, before importing any SDK or editor code.
+startup = """
+import sys
+from modellang_core.cli import main
+
+assert main(['--help']) == 0
+allowed = {'main', 'arguments', 'help', 'registry'}
+loaded = {n for n in sys.modules if n.startswith('modellang_core.cli.')}
+assert not loaded - {'modellang_core.cli.' + name for name in allowed}, loaded
+for name in ('sdk', 'v1', 'editor', 'interactive.repl'):
+    assert 'modellang_core.' + name not in sys.modules, name
+"""
+subprocess.check_output([sys.executable, '-I', '-c', startup])
 
 # Resolve every lazy target only after checking the startup module set.
 registry = import_module('modellang_core.cli.registry')

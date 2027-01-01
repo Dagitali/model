@@ -54,9 +54,9 @@ def smoke(
     # Resolve every public name, including lazily loaded exports.
     export_probe = """
 import modellang_core
-from modellang_core import v1
+from modellang_core import contracts, v1
 
-for module in (modellang_core, v1):
+for module in (modellang_core, contracts, v1):
     for name in sorted(module.__all__):
         obj = getattr(module, name)
         origin = f'{obj.__module__}.{obj.__qualname__}' if callable(obj) else repr(obj)
@@ -128,7 +128,7 @@ for module in (modellang_core, v1):
             )
             if installed != exports:
                 raise ValueError(f'{package.name}: public exports differ from checkout')
-            verify_sdk(root, cli, environment, package)
+            verify_sdk(root, cli, python, environment, package)
             if check_types:
                 run(
                     sys.executable,
@@ -240,6 +240,7 @@ for module in (modellang_core, v1):
 def verify_sdk(
     root: Path,
     cli: Path,
+    python: Path,
     environment: dict[str, str],
     package: Path,
 ) -> None:
@@ -252,6 +253,8 @@ def verify_sdk(
         Isolated directory containing the verified source fixtures.
     cli : Path
         Installed console script.
+    python : Path
+        Interpreter from the same disposable installation.
     environment : dict
         Environment without checkout paths.
     package : Path
@@ -260,7 +263,7 @@ def verify_sdk(
     Raises
     ------
     ValueError
-        If either SDK process fails or their replies or diagnostics differ.
+        If any SDK process fails or their replies or diagnostics differ.
     """
     cases = json.loads((root / 'spec/sdk-v1-cases.json').read_bytes())
     requests = ''.join(
@@ -269,7 +272,7 @@ def verify_sdk(
         for i, c in enumerate(cases, 1)
     )
     # Only the reference process may import the checkout.
-    results = []
+    reference: subprocess.CompletedProcess[str] | None = None
     for origin, command, env in (
         (
             'checkout',
@@ -277,6 +280,7 @@ def verify_sdk(
             {**environment, 'PYTHONPATH': str(Path.cwd())},
         ),
         ('installed', [str(cli), 'sdk'], environment),
+        ('module', [str(python), '-I', '-m', 'modellang_core', 'sdk'], environment),
     ):
         result = subprocess.run(
             command,
@@ -293,17 +297,27 @@ def verify_sdk(
                 f'{package.name}: {origin} SDK exited with status '
                 f'{result.returncode}: {detail}',
             )
-        results.append(result)
-    reference, installed = results
-    if installed.stderr != reference.stderr:
-        raise ValueError(f'{package.name}: SDK stderr differs from checkout')
-    expected = reference.stdout.splitlines()
-    actual = installed.stdout.splitlines()
-    if len(actual) != len(cases) or len(expected) != len(cases):
-        raise ValueError(f'{package.name}: expected {len(cases)} SDK replies')
-    for index, (left, right) in enumerate(zip(expected, actual, strict=True), 1):
-        if json.loads(left) != json.loads(right):
-            raise ValueError(f'{package.name}: SDK case {index} differs from checkout')
+        if len(result.stdout.splitlines()) != len(cases):
+            raise ValueError(
+                f'{package.name}: expected {len(cases)} SDK replies from {origin}',
+            )
+        if reference is None:
+            reference = result
+            continue
+        if result.stderr != reference.stderr:
+            raise ValueError(
+                f'{package.name}: {origin} SDK stderr differs from checkout',
+            )
+        replies = zip(
+            reference.stdout.splitlines(),
+            result.stdout.splitlines(),
+            strict=True,
+        )
+        for index, (left, right) in enumerate(replies, 1):
+            if json.loads(left) != json.loads(right):
+                raise ValueError(
+                    f'{package.name}: {origin} SDK case {index} differs from checkout',
+                )
 
 
 # !SECTION

@@ -49,7 +49,12 @@ class TestDelivery(SubtestSuite):
 
     @pytest.mark.parametrize(
         'member',
-        ['MANUAL.md', 'docs/editor/README.md', CYCLE_BASELINE],
+        [
+            'MANUAL.md',
+            'docs/editor/README.md',
+            CYCLE_BASELINE,
+            'tests/integration/sdk/test_i_protocol.py',
+        ],
     )
     @pytest.mark.parametrize(
         ('destination', 'copies', 'stale'),
@@ -76,7 +81,7 @@ class TestDelivery(SubtestSuite):
         tmp_path : Path
             Temporary checkout and archive directory.
         member : str
-            Root document, indexed guide, or dependency baseline to check.
+            Document, dependency baseline, or client suite to check.
         destination : str
             Archive path for the test copy, or None for the original path.
         copies : int
@@ -96,6 +101,7 @@ class TestDelivery(SubtestSuite):
                 'docs/README.md',
                 CYCLE_BASELINE,
                 *GUIDES,
+                'tests/integration/sdk/test_i_protocol.py',
             ):
                 path = tmp_path / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -209,6 +215,11 @@ class TestDelivery(SubtestSuite):
     @pytest.mark.parametrize(
         'member, original, replacement',
         [
+            ('__main__.py', b'original', None),
+            ('cli/sdk.py', b'original', b'# stale adapter'),
+            ('interactive/registry.py', b'original', None),
+            ('sdk/protocol.py', b'original', None),
+            ('protocol.py', None, b'# obsolete transport'),
             ('runtime/execution.py', b'original', b'# stale runner'),
             ('execution.py', None, b'# obsolete runner'),
             ('language/composition.py', b'', None),
@@ -789,7 +800,7 @@ class TestDelivery(SubtestSuite):
         with pytest.raises(ValueError):
             select('refs/heads/develop', 'abc', 'v0.1.0')
 
-    @pytest.mark.parametrize('origin', ['checkout', 'installed'])
+    @pytest.mark.parametrize('origin', ['checkout', 'installed', 'module'])
     def test_sdk_failure(
         self: Self,
         tmp_path: Path,
@@ -808,14 +819,21 @@ class TestDelivery(SubtestSuite):
         (tmp_path / 'spec').mkdir()
         (tmp_path / 'spec/sdk-v1-cases.json').write_text('[]', encoding='utf8')
         failure = subprocess.CompletedProcess(['sdk'], 1, '', 'missing dependency\n')
-        results = [failure]
-        if origin == 'installed':
-            results.insert(0, subprocess.CompletedProcess(['sdk'], 0, '', ''))
+        success = subprocess.CompletedProcess(['sdk'], 0, '', '')
+        results = [success] * ('checkout', 'installed', 'module').index(origin) + [
+            failure,
+        ]
         with (
             patch('tools.test_dist.subprocess.run', side_effect=results),
             pytest.raises(ValueError) as caught,
         ):
-            verify_sdk(tmp_path, tmp_path / 'model', {}, Path('example.whl'))
+            verify_sdk(
+                tmp_path,
+                tmp_path / 'model',
+                tmp_path / 'python',
+                {},
+                Path('example.whl'),
+            )
         assert str(caught.value) == (
             f'example.whl: {origin} SDK exited with status 1: missing dependency'
         )
