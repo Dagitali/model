@@ -254,13 +254,19 @@ jobs:
 
       - name: Audit the installed release dependencies from the Python SBOM
         working-directory: ${{ steps.development.outputs.source || github.workspace }}
+        env:
+          VERSION: ${{ steps.distributions.outputs.version }}
         run: |
           set -euo pipefail
-          jq -er '.components[] | select(.name != "modellang-core") |
-            "\(.name)==\(.version)"' dist/python-sbom.json | sort > "$RUNNER_TEMP/sbom.txt"
+          # Compare the entire installation, including the wheel being released.
+          jq -er '.components[] | "\(.name)==\(.version)"' dist/python-sbom.json |
+            sort > "$RUNNER_TEMP/inventory.txt"
           uv pip list --python "$RUNNER_TEMP/runtime/bin/python" --format json |
-            jq -er '.[] | select(.name != "modellang-core") | "\(.name)==\(.version)"' |
-            sort | diff -u "$RUNNER_TEMP/sbom.txt" -
+            jq -er '.[] | "\(.name)==\(.version)"' |
+            sort | diff -u "$RUNNER_TEMP/inventory.txt" -
+          # Only the unpublished wheel is outside the registry audit.
+          grep -Fx "modellang-core==$VERSION" "$RUNNER_TEMP/inventory.txt"
+          grep -Fvx "modellang-core==$VERSION" "$RUNNER_TEMP/inventory.txt" > "$RUNNER_TEMP/sbom.txt"
           uvx "pip-audit@$PIP_AUDIT_VERSION" --strict --disable-pip --no-deps \
             --requirement "$RUNNER_TEMP/sbom.txt"
 
