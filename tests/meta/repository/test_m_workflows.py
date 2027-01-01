@@ -8,6 +8,7 @@ Notes
 Inspect triggers, installation steps, and publication permissions offline.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -261,6 +262,61 @@ class TestWorkflow(SubtestSuite):
         assert upload['with']['retention-days'] == '${{ env.ARTIFACT_RETENTION_DAYS }}'
         assert policy['env']['EDITOR_AUDIT_FILENAME'] == 'editor-audit.json'
         assert policy['env']['EDITOR_AUDIT_ARTIFACT_NAME'] == 'editor-audit'
+
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq', 'sha256sum'))),
+        reason='The release checksum step requires Bash, jq, and sha256sum',
+    )
+    def test_editor_inventory_checksums(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Block checksums for a different VSIX of the same version.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated release assets and workflow output.
+        """
+        steps = workflow('cd')['jobs']['build']['steps']
+        script = next(s['run'] for s in steps if s.get('id') == 'bundle')
+        dist = tmp_path / 'dist'
+        dist.mkdir()
+        for name in ('a.whl', 'a.tar.gz', 'dagitali-model-1.0.tgz', 'python-sbom.json'):
+            (dist / name).touch()
+        vsix = dist / 'model-language-1.0.vsix'
+        inventory = dist / 'editor-sbom.json'
+        digest = hashlib.sha256(b'original').hexdigest()
+        component = {
+            'version': '1.0',
+            'hashes': [{'alg': 'SHA-256', 'content': digest}],
+        }
+        inventory.write_text(
+            json.dumps({'metadata': {'component': component}}),
+            encoding='utf-8',
+        )
+        env = {
+            **os.environ,
+            'GITHUB_OUTPUT': str(tmp_path / 'output'),
+            'MODE': 'release',
+            'VERSION': '1.0',
+            'ARTIFACT_NAME': 'test',
+        }
+        checksums = dist / 'SHA256SUMS'
+        for data, expected in ((b'changed', 1), (b'original', 0)):
+            vsix.write_bytes(data)
+            result = subprocess.run(
+                ['bash', '-eo', 'pipefail', '-c', script],
+                cwd=tmp_path,
+                env=env,
+                check=False,
+            )
+            assert result.returncode == expected
+            assert checksums.exists() == (expected == 0)
+        for asset in (vsix, inventory):
+            checksum = hashlib.sha256(asset.read_bytes()).hexdigest()
+            assert f'{checksum}  ./{asset.name}' in checksums.read_text()
 
     def test_gitflow_triggers(self: Self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
@@ -560,6 +616,9 @@ class TestWorkflow(SubtestSuite):
         assert steps.index(build) < steps.index(editor) < steps.index(bundle)
         assert 'npm audit --package-lock-only' in editor['run']
         assert 'git diff --exit-code HEAD' in editor['run']
+        ci = workflow('ci')['jobs']['artifacts']['steps']
+        assert any(s.get('run') == 'bash tools/client/sbom.sh dist' for s in ci)
+        assert 'dist/editor-sbom.json' in ci[-1]['with']['path'].splitlines()
         assert 'clients=()' in bundle['run']
         assert (
             'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz" ./editor-sbom.json)'

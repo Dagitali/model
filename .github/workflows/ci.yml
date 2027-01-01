@@ -435,6 +435,9 @@ jobs:
       - name: Build distributions
         run: make build
 
+      - name: Verify the editor inventory against the rebuilt VSIX
+        run: bash tools/client/sbom.sh dist
+
       - name: Validate Python distribution metadata
         run: uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
 
@@ -490,5 +493,6 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/*.vsix
+            dist/editor-sbom.json
             dist/*.tgz
             ROADMAP.md
