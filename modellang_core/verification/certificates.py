@@ -10,8 +10,8 @@ import json
 from typing import Any
 
 from ..kernel import digest, replay, require
+from ..language.provenance import manifest
 from ..logic.horn import Program
-from ..provenance import manifest
 from .deduction import deduction_payload
 from .horn import derive, horn_payload
 

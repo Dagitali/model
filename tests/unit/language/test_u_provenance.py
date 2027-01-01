@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_provenance` module.
+:mod:`tests.unit.language.test_u_provenance` module.
 
 Check how source snapshots and certificate locks describe the same imports.
 """
@@ -8,8 +8,8 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Self
 
+from modellang_core.language.provenance import manifest, sources
 from modellang_core.language.validation import checked, checked_file
-from modellang_core.provenance import manifest, sources
 from modellang_core.storage import database
 from modellang_core.verification import certificates
 

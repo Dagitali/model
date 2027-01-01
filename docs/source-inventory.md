@@ -62,6 +62,8 @@ checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
+| Report source errors | [diagnostics.py] locates errors and lint warnings. [client_requests.py] translates failures into SDK errors. |
+| Identify sources | [provenance.py] reads the linked modules for certificate manifests and database snapshots. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
 | Discover conjectures | [discovery.py][cli.discovery.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] checks both `SELECT` and `DISCOVER` with [limits.py][storage.limits.py]. |
@@ -102,7 +104,7 @@ math and logic together, run
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [lean_proofs.py], [structured.py], [toon.py], [vocabularies.py] |
-| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
+| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -208,6 +210,7 @@ built archives and test installed clients separately.
 [cli.selftest.py]: ../modellang_core/cli/selftest.py
 [cli.si.py]: ../modellang_core/cli/si.py
 [cli.verification.py]: ../modellang_core/cli/verification.py
+[client_requests.py]: ../modellang_core/client_requests.py
 [discovery package]: ../modellang_core/discovery/__init__.py
 [discovery.analysis.py]: ../modellang_core/discovery/analysis.py
 [discovery.conjectures.py]: ../modellang_core/discovery/conjectures.py
@@ -250,10 +253,12 @@ built archives and test installed clients separately.
 [composition.py]: ../modellang_core/language/composition.py
 [constraints.py]: ../modellang_core/language/constraints.py
 [declarations.py]: ../modellang_core/language/declarations.py
+[diagnostics.py]: ../modellang_core/language/diagnostics.py
 [domains.py]: ../modellang_core/language/domains.py
 [loading.py]: ../modellang_core/language/loading.py
 [module_syntax.py]: ../modellang_core/language/module_syntax.py
 [native.py]: ../modellang_core/language/native.py
+[provenance.py]: ../modellang_core/language/provenance.py
 [records.py]: ../modellang_core/language/records.py
 [resolution.py]: ../modellang_core/language/resolution.py
 [results.py]: ../modellang_core/language/results.py

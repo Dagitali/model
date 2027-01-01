@@ -11,7 +11,7 @@ import pytest
 
 from modellang_core import v1
 from modellang_core.client_requests import resolve_input, sdk_errors
-from modellang_core.diagnostics import SourceError
+from modellang_core.language.diagnostics import SourceError
 
 # SECTION: TESTS
 

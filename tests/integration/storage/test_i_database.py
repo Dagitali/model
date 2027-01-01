@@ -10,11 +10,16 @@ Compare results across revisions, rollbacks, and query plans.
 
 import json
 import sqlite3
+from hashlib import sha256
 from typing import Self
 
 import pytest
 
 from modellang_core import Database
+from modellang_core.kernel import digest
+from modellang_core.language.provenance import manifest
+from modellang_core.language.validation import checked_file
+from modellang_core.verification.certificates import certificate
 from tests import EXAMPLES
 from tests.support import checked_field, routes
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -37,7 +42,14 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
         exported = self.db.export('Gallery', fmt='json')
         assert isinstance(exported, dict)
         modules = checked_field(exported, 'modules', dict)
-        assert 'Geo' in modules
+        program = checked_file(file)
+        lock = manifest(program)
+        assert certificate(program)['payload']['lock'] == digest(lock)
+        assert list(modules) == list(lock['modules']) == ['Gallery', 'Geo', 'Catalog']
+        for namespace, snapshot in modules.items():
+            record = lock['modules'][namespace]
+            assert record['imports'] == snapshot['imports']
+            assert record['sha256'] == sha256(snapshot['source'].encode()).hexdigest()
 
     def test_backup(self: Self) -> None:
         """Read back a snapshot backup."""

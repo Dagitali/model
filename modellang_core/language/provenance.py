@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.provenance` module.
+:mod:`modellang_core.language.provenance` module.
 
 Describe source identity for certificate locks and database snapshots.
 
@@ -14,14 +14,14 @@ import hashlib
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
-from .language.records import Facts, typed_facts
-from .language.source import SOURCE_VERSION, source_header
-from .logic.horn import Atom, Program
+from ..logic.horn import Atom, Program
+from .records import Facts, typed_facts
+from .source import SOURCE_VERSION, source_header
 
 if TYPE_CHECKING:
-    from .language.records import Module
+    from .records import Module
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
 def _walk(
@@ -49,6 +49,12 @@ def _walk(
         seen.add(module.namespace)
         yield module, {key: dep.namespace for key, dep in module.imports.items()}
         pending.extend(reversed(module.imports.values()))
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def manifest(
@@ -87,19 +93,16 @@ def manifest(
                 ),
             },
         }
-    modules = {
-        module.namespace: {
+    modules: dict[str, dict[str, Any]] = {}
+    records = {}
+    for module, aliases in _walk(entry):
+        modules[module.namespace] = {
             'version': module.version,
             'sha256': hashlib.sha256(module.source.encode()).hexdigest(),
             'imports': aliases,
         }
-        for module, aliases in _walk(entry)
-    }
-    records = {
-        module.namespace: module.package_record
-        for module, _ in _walk(entry)
-        if hasattr(module, 'package_record')
-    }
+        if hasattr(module, 'package_record'):
+            records[module.namespace] = module.package_record
     if any(record.get('kind') == 'dictionary' for record in records.values()):
         for namespace, record in records.items():
             modules[namespace]['package'] = record

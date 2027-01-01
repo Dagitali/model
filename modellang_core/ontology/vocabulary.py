@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..diagnostics import SourceError
+from ..language.diagnostics import SourceError
 from ..language.records import Module, typed_facts
 from ..language.syntax import parse
 from .labels import Labels as Labels

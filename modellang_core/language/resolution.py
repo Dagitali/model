@@ -17,7 +17,6 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
-from ..diagnostics import SourceError
 from ..lexical import ID
 from ..logic.formulas import SECTIONS as SECTIONS
 from ..logic.formulas import collect as collect
@@ -25,6 +24,7 @@ from ..logic.horn import Atom, Command, Program, Rule
 from .constraints import check_heads as check_heads
 from .constraints import scalar as scalar
 from .constraints import validate as validate
+from .diagnostics import SourceError
 from .loading import BUFFERS as BUFFERS
 from .loading import STANDARD_LEVELS as STANDARD_LEVELS
 from .loading import load as load
