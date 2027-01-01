@@ -25,7 +25,10 @@ FILE_HELP = {
         'FILE --adapter PATH [--lang en|es] [--vocab FILE] [--semantic]',
         'Review proposals from a trusted local adapter.',
     ),
-    'import': ('FILE [--format FORMAT]', 'Read a supported RDF graph.'),
+    'import': (
+        'FILE [--format FORMAT] [--mapping FILE | --project]',
+        'Read RDF or map csv, json, sql, or sparql results with --mapping. Use --project to omit unsupported RDF annotations.',
+    ),
     'export': (
         'FILE [--format FORMAT] [--project]',
         'Export a graph or Lean source. For a partial RDF graph, use --project.',

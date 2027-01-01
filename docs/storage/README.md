@@ -49,6 +49,10 @@ onward rule extends that pair by one direct connection.  The why command traces 
 to its supporting facts.  A query using direct+ computes paths on demand without adding facts to the
 database.
 
+For an explicitly denied fact, prefix the statement with `¬` in `db why`.  For example,
+`'¬Handbook is_a Available'` traces the denial to its source row in the [structured results]
+example.  A missing value supplies no such evidence.
+
 Read the arrows as stored `direct` facts.  The dashed edge first appears in revision 2.  Starting at
 A, `direct+` follows one or more edges, so D joins the answer without any new direct connection from
 A to D.
@@ -266,5 +270,6 @@ opening the connection.  Results depend on graph shape, hardware, and cache stat
 
 [recorded run]: ../../examples/database/benchmark.json
 [discovery queries]: ../discovery/README.md#query-historical-discoveries
+[structured results]: ../interop/README.md#structured-results
 [Time and context]: ../logic/temporal.md
 [probability queries]: ../math/probability.md#english-and-historical-queries

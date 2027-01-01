@@ -508,7 +508,9 @@ uv run model graph copy.model > geometry.html
 ```
 
 [Graph exchange] covers persistent URIs, equivalence, evidence, comparison, and the supported RDF,
-OWL, JSON-LD, and TOON representations.
+OWL, JSON-LD, and TOON representations.  For tabular data, try [structured results].  The book
+example traces an explicit denial to a CSV cell and shows why an empty cell leaves a question
+unanswered.
 
 ## Advanced Topics
 
@@ -770,6 +772,7 @@ size limits.
 [explorer guide]: interactive/explorer.md
 [Revising assumptions]: interactive/repl.md#revising-assumptions
 [Graph exchange]: interop/README.md
+[structured results]: interop/README.md#structured-results
 [Lean interchange]: interop/lean.md
 [the module guide]: language/modules.md
 [logic guide]: logic/README.md

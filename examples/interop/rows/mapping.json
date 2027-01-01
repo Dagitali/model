@@ -1,0 +1,12 @@
+{
+  "ontology": "Catalog",
+  "source": "urn:example:catalog:snapshot:1",
+  "subject": "id",
+  "class": "Book",
+  "columns": {
+    "pages": {"attribute": "pages", "type": "PositiveInteger"},
+    "digital": {"attribute": "digital", "type": "Boolean"},
+    "author": {"relation": "writtenBy", "type": "Author"},
+    "available": {"membership": "Available"}
+  }
+}

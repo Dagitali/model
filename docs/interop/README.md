@@ -12,13 +12,15 @@ Maintainer Notes
 
 # MODEL Interoperability
 
-Use the [public SDK] for Python, Node.js, and JSON Lines queries.  The following examples use graph
-exchange.
+Use the [public SDK] for Python, Node.js, and JSON Lines queries.  The examples cover graph
+exchange and structured results.
 
 - [Follow a Proof Across Formats](#follow-a-proof-across-formats)
 - [Identity and Alignment](#identity-and-alignment)
 - [Evidence](#evidence)
+- [Structured Results](#structured-results)
 - [Exchange Profile](#exchange-profile)
+  - [Vocabulary Mappings and Losses](#vocabulary-mappings-and-losses)
   - [TOON Layout](#toon-layout)
   - [Semantic Comparison](#semantic-comparison)
   - [Format References](#format-references)
@@ -91,6 +93,70 @@ text.  Confidence is an optional decimal from 0 through 1.  The example citation
 illustrative.  Proofs use asserted premises regardless of their score.  Sources are never fetched or
 verified.
 
+## Structured Results
+
+Run these commands from the repository root with a fresh database.  Each file describes the same
+three books.  The [column mapping] names the ontology, the source snapshot URI, the subject column,
+its class, and the fields to import.  Give each distinct snapshot its own URI and retain the
+original row order.
+
+```sh
+rows=examples/interop/rows
+mapping="$rows/mapping.json"
+uv run model import "$rows/books.csv" --mapping "$mapping" > books.model
+uv run model import "$rows/books.json" --mapping "$mapping" > books-json.model
+uv run model import "$rows/books.sql.json" --format sql --mapping "$mapping" > books-sql.model
+uv run model import "$rows/books.sparql.json" --format sparql --mapping "$mapping" > books-sparql.model
+uv run model db init books.modeldb
+uv run model db import books.modeldb books.model
+uv run model db why books.modeldb Catalog 'Atlas has_a pages 42'
+uv run model db why books.modeldb Catalog '¬Handbook is_a Available'
+```
+
+The first explanation cites `urn:example:catalog:snapshot:1` and `CSV row 1, column pages`.  Rows
+count data records from one, excluding headers.  The fact `Ada is_a Author` has two citations
+because both rows 1 and 3 name Ada.  These citations identify input records, not physical line
+numbers or underlying database tables.
+
+| Format | Expected input | Missing cell |
+| --- | --- | --- |
+| `csv` | Header followed by equal-width records | Empty field |
+| `json` | Array of objects | Absent key or `null` |
+| `sql` | JSON object with `columns` and positional `rows` | SQL NULL encoded as `null` |
+| `sparql` | SPARQL SELECT results JSON with `head.vars` and `results.bindings` | Unbound variable |
+
+The mapping requires `ontology`, `source`, `subject`, `class`, and `columns`.  Set `source` to an
+absolute URI and `subject` to the column containing the individual key.  Every row asserts that its
+subject belongs to the declared class.  The mapping for each additional column determines which fact
+to assert.
+
+| Column mapping | Example fact |
+| --- | --- |
+| `{"attribute": "digital", "type": "Boolean"}` | `Atlas has_a digital false` |
+| `{"relation": "writtenBy", "type": "Author"}` | `Atlas writtenBy Ada` and `Ada is_a Author` |
+| `{"membership": "Available"}` | `¬Handbook is_a Available` |
+
+Each row requires a subject.  Use MODEL identifiers, nonnegative integer keys, or absolute URIs for
+individuals.  Generated names reserve `Key_` and `IRI_`.  A relation also asserts its target class.
+Attributes accept `Natural`, `PositiveInteger`, or `Boolean`.  Use canonical decimal integers and
+lowercase `true` or `false`.  SQL and SPARQL also accept 1 and 0 for Booleans.  SPARQL uses URI or
+plain literal keys and literal values with compatible scalar types.
+
+Missing optional cells assert nothing.  A false Boolean attribute records a value.  A false
+membership explicitly denies a claim.  Asking whether Handbook is available returns `DISPROVED`,
+while the same question about Almanac returns `UNKNOWN`.  Keep this example in MODEL format.  RDF
+export rejects explicit denials even with `--project`.
+
+Unmapped fields are ignored.  CSV, SQL, and SPARQL must declare all mapped columns.  Individual
+JSON objects may omit optional fields, even across the entire result set.  Use `--format` for
+standard input or ambiguous extensions.  Use `json-ld` for RDF graphs.  The RDF option
+`--project` cannot be combined with `--mapping`.
+
+The importer never executes SQL or contacts a SPARQL endpoint.  Python callers can pass an already
+executed DB-API cursor to `modellang_core.interop.structured.from_cursor(cursor, mapping)`.  It
+consumes the remaining positional rows.  Both that function and `import_data(text, fmt, mapping)`
+take the mapping as JSON text and return validated MODEL source.
+
 ## Exchange Profile
 
 Export defaults to Turtle.  Import infers its format from the file extension and defaults to Turtle
@@ -106,7 +172,7 @@ uv run model export examples/interop/geometry.model --format toon | uv run model
 | ttl, turtle | RDF in Turtle |
 | rdf, xml, owl | RDF/XML with OWL vocabulary. OWL/XML and Manchester syntax are outside this profile. |
 | nt | N-Triples |
-| jsonld, json-ld | JSON-LD, single graph. Use the expanded array form for exchange. Remote contexts, imports, and explicit graph containers are disabled. |
+| jsonld, json-ld | JSON-LD, one graph with expanded terms or an inline context. |
 | toon | MODEL's two-table TOON encoding below |
 
 | MODEL | Graph representation |
@@ -121,14 +187,13 @@ uv run model export examples/interop/geometry.model --format toon | uv run model
 | Evidence | rdf:Statement with prov:wasDerivedFrom, optional dcterms:bibliographicCitation, and mdl:confidence |
 | Source names, validation bounds | mdl:identifier, mdl:minimum, mdl:maximum in urn:model:metadata: |
 
-Snapshot cardinalities are MODEL validation metadata.  Other RDF tools may ignore them.  MODEL uses
-its own typed semantics after import.  Use absolute named resources, explicit property signatures,
-and a single ontology.  Import recognizes basic RDFS class edges and labels.  RDFS and SKOS labels
-must be literals.  For example, use `rdfs:label "Square"@en`.  Untagged labels receive the
-undetermined language code und.  Names are normalized to legal identifiers and collisions receive
-numeric suffixes.  Extra triples, anonymous classes beyond the supported restrictions, and
-unsupported value types can cause import to fail.  XML document types and entity declarations are
-disabled.
+Snapshot cardinalities are exported as SHACL counts and MODEL validation metadata.  MODEL uses its
+own typed semantics after import.  Use absolute named resources, explicit property signatures, and a
+single ontology.  Import recognizes basic RDFS class edges and labels.  RDFS and SKOS labels must be
+literals.  For example, use `rdfs:label "Square"@en`.  Untagged labels receive the undetermined
+language code und.  Names are normalized to legal identifiers and collisions receive numeric
+suffixes.  Extra triples, anonymous classes beyond the supported restrictions, and unsupported value
+types can cause import to fail.  XML document types and entity declarations are disabled.
 
 Export links typed modules into one graph.  Import returns a flat MODEL document.  Comments, module
 layout, original rule names, proof requests, queries, theorem goals, and computation commands are
@@ -139,9 +204,10 @@ inflection tags.  Use `--project` to accept that loss.  Inflected spellings beco
 labels.  Keep the dictionary for full attribution.
 
 The RDF profile excludes propositions, fixed-arity declarations under `predicates`, general rules,
-axioms, definitions, mathematical data, and tentative memberships.  By default, `model export` and
-`model graph` reject these inputs.  Use `--project` to omit unsupported declarations and premises
-with a warning on standard error.  Explicit negative facts and negative literals in Horn rules still
+user axioms, definitions, mathematical data, and tentative memberships.  Modal, probabilistic,
+causal, fuzzy, spatial, and temporal reasoning also fall outside the profile.  By default,
+`model export` and `model graph` reject unsupported premises.  Use `--project` to omit them with a
+warning on standard error.  Explicit negative facts and negative literals in Horn rules still
 prevent RDF export and graph generation, even with `--project`.
 
 For example, add this section to a copy of [geometry.model] named `signals.model`.
@@ -162,6 +228,55 @@ equivalent to the projection.  The proposition is absent from the restored sourc
 entail fewer conclusions.  If only the ontology header remains, the graph lacks the class, property,
 or individual required for import.  To inspect propositions directly, use `model explore` on the
 original source.
+
+### Vocabulary Mappings and Losses
+
+Import the [catalog] and round-trip it through JSON-LD from the repository root.
+
+```sh
+uv run model import examples/interop/catalog.ttl > catalog.model
+uv run model check catalog.model
+uv run model export catalog.model --format jsonld > catalog.jsonld
+uv run model import catalog.jsonld > restored.model
+uv run model diff catalog.model restored.model
+```
+
+The result has `"equivalent": true`.  The atlas is a book with 42 pages.  Every book requires
+exactly one positive page count.  Declaring the atlas a journal as well violates the imported
+disjointness constraint.  The English and Spanish labels for Maps survive the round trip.
+
+- **RDFS** maps named classes, subclass edges, and labels.  A named property with one domain and one
+  range can use `rdf:Property` or omit its type.  A supported scalar range selects an attribute.  A
+  named class range selects a relation.  MODEL treats these as typed signatures.
+- **SKOS** maps `skos:Concept` to a class and its instances to individuals.  The endpoints of
+  `skos:broader`, `skos:narrower`, and `skos:related` are concepts.  MODEL keeps the asserted
+  direction.  It does not infer subclass, inverse, symmetric, or transitive edges.  Preferred and
+  alternative labels are grouped by language.  An RDFS label can supply the preferred spelling when
+  no preferred label exists.
+- **OWL** maps `owl:disjointWith` between named classes to `disjoint_with`.  This is an exclusion,
+  not evidence that either class has members.  Equivalence and fixed-value restrictions use the
+  mappings above.  Identity merging and arbitrary OWL class expressions are outside the profile.
+- **JSON-LD** carries the same RDF terms.  Import accepts expanded data and an anonymous outer
+  `@graph` array with an inline `@context` object.  Named graphs, nested graph containers, remote
+  contexts, and context imports are disabled.  Export uses expanded data.
+- **SHACL** supports a `sh:PropertyShape` with one `sh:targetClass`, or property shapes attached to
+  a targeted `sh:NodeShape` by `sh:property`.  Use a simple IRI `sh:path`, a named `sh:class` or
+  supported `sh:datatype`, and optional nonnegative integer `sh:minCount` and `sh:maxCount`.  An
+  existing property range can supply the value type.  Targets, types, and counts must agree across
+  declarations.  MODEL uses the target as the domain of a single global signature, so only use this
+  mapping when the predicate has the same meaning throughout the graph.  MODEL checks counts on its
+  linked snapshot.  It does not run a general SHACL validator.
+
+Round trips preserve the supported meaning in MODEL's profile.  Export normalizes declarations,
+label predicates, and shape layout.  Keep the original graph for shape identifiers, JSON-LD
+contexts, and RDF syntax.  MODEL stops on unsupported constraints instead of silently weakening
+them.
+
+By default, import also rejects `rdfs:comment`, `skos:definition`, `skos:note`, `skos:hiddenLabel`,
+and `owl:versionInfo`.  Use `model import FILE --project` to omit these annotations only.  The CLI
+lists each omitted triple on standard error and writes MODEL source to standard output.  In Python,
+pass an empty list as `restore(graph, omitted=losses)` to collect the same details.  A projected
+graph can lose information.  Conflicting bounds and unsupported logical constraints still fail.
 
 ### TOON Layout
 
@@ -189,8 +304,10 @@ code zero indicates successful comparison even if the sets differ.
 [OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
 
 [public SDK]: ../../SDK.md
+[catalog]: ../../examples/interop/catalog.ttl
 [worksheet viewer]: ../../examples/interop/geometry.html
 [geometry.model]: ../../examples/interop/geometry.model
+[column mapping]: ../../examples/interop/rows/mapping.json
 [the reasoning explorer]: ../interactive/explorer.md
 [TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
 [JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/

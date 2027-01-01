@@ -59,7 +59,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model db` | `cli.database.command` opens a `storage.database.Database` for stored queries and revision history. The migration command delegates to `storage.migration`. |
 | `model document` | `cli.documents.command` sends review and build requests to `documents.review` and citation checks to `documents.tracing`. |
 | `model analogy` | `cli.analogy.command` ranks candidates through `analogy.suggestion`, checks plans through `analogy.verification`, and exports rechecked theorems through `analogy.transfer`. |
-| `model import`, `export`, `graph`, and `diff` | Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
+| `model import`, `export`, `graph`, and `diff` | Mapped result sets use `interop.structured`. Graph commands use `interop.exchange` for RDF and `interop.graphview` for comparisons and HTML. The TOON reader and writer live in `interop.toon`. |
 | `model lean` and `model export --format lean` | `model lean` uses `interop.lean`. For Lean export, `cli.verification.dispatch` calls `interop.lean.export_lean` for supported formulas and natural functions or `presentation.lean` for checked Horn derivations. Neither path needs RDFLib. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
@@ -352,7 +352,14 @@ involving the language linker and domain readers and another involving the CLI a
 `tests/meta/repository/runtime_cycles.json` records only the edges on those cycles.  A new edge that
 closes a cycle fails with its dependency path, even inside an existing group.  SDK modules must
 never reach the CLI.  The CLI initializer exposes `main` and leaves individual command adapters
-unloaded.
+unloaded.  Startup cannot reach other clients through a helper.  Imports in decorators and default
+arguments run when Python defines the function, even if nobody calls it.  The body of a function or
+lambda runs later.
+
+The installed client checks the SDK result against the exported reasoning result before loading the
+CLI.  It then resolves both console scripts, checks the startup module set, and loads each
+registered command from the installation.  The distribution smoke test exercises both `model` and
+`python -m modellang_core`, including the path, line, and column for malformed standard input.
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.

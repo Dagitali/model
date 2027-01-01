@@ -138,7 +138,9 @@ DOMAINS = {
         'exchange': 'build',
         'graphview': 'diff',
         'lean': 'export_lean',
+        'structured': 'import_data',
         'toon': 'from_toon',
+        'vocabularies': 'normalize',
     },
     'language': {
         'constraints': 'validate',
@@ -339,7 +341,10 @@ def check_boundaries(root: Path) -> None:
 
     startup = {f'{cli}.{part}' for part in ('main', 'arguments', 'help', 'registry')}
     for route in dependency_paths(eager, [cli]):
-        if route[-1].startswith(cli + '.') and route[-1] not in startup:
+        target = route[-1]
+        if target.removeprefix(root.name + '.').partition('.')[0] in CLIENTS - {'cli'}:
+            raise AssertionError('Eager CLI client: ' + ' -> '.join(route))
+        if target.startswith(cli + '.') and target not in startup:
             raise AssertionError('Eager CLI adapter: ' + ' -> '.join(route))
     for route in dependency_paths(graph, [f'{root.name}.v1', f'{root.name}.protocol']):
         if route[-1] == cli or route[-1].startswith(cli + '.'):
@@ -397,9 +402,31 @@ def check_boundaries(root: Path) -> None:
         ('documents.extraction', {'documents.review', 'documents.tracing'}),
         ('documents.review', {'documents.tracing'}),
         ('documents.tracing', {'documents.review'}),
-        ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
+        (
+            'interop.lean',
+            {
+                'interop.exchange',
+                'interop.graphview',
+                'interop.toon',
+                'interop.vocabularies',
+            },
+        ),
+        (
+            'interop.structured',
+            {
+                'interop.exchange',
+                'interop.graphview',
+                'interop.lean',
+                'interop.toon',
+                'interop.vocabularies',
+            },
+        ),
         ('interop.toon', {'interop.exchange', 'interop.graphview'}),
         ('interop.exchange', {'interop.graphview'}),
+        (
+            'interop.vocabularies',
+            {'interop.exchange', 'interop.graphview', 'interop.lean', 'interop.toon'},
+        ),
         ('interactive.explorer', {'interactive.repl', 'interactive.construct'}),
         (
             'science.si',
@@ -687,6 +714,44 @@ def check_boundaries(root: Path) -> None:
     assert not remaining, f'Remove retired runtime cycle edges: {sorted(remaining)}'
 
 
+def check_service_inventory(
+    root: Path,
+    service: str,
+) -> None:
+    """
+    Match a service tree and its suites to the declared package inventory.
+
+    Parameters
+    ----------
+    root : Path
+        Repository or fixture root.
+    service : str
+        Top-level package name.
+
+    Raises
+    ------
+    AssertionError
+        If a source or suite is missing or outside its declared path.
+    """
+    core = root / 'modellang_core'
+    sources = {
+        Path(*domain.split('.')) / f'{stem}.py'
+        for domain, modules in DOMAINS.items()
+        if domain == service or domain.startswith(service + '.')
+        for stem in ('__init__', *modules)
+    }
+    actual = {p.relative_to(core) for p in (core / service).rglob('*.py')}
+    assert sources == actual, f'{service} source mismatch: {sorted(sources ^ actual)}'
+    for source in sorted(sources):
+        for folder, prefix in [('unit', 'u'), ('integration', 'i')]:
+            if prefix == 'i' and source.name == '__init__.py':
+                continue
+            suite = Path('tests') / folder / suite_path(source, prefix)
+            assert (root / suite).is_file(), (
+                f'{source.as_posix()} -> missing {suite.as_posix()}'
+            )
+
+
 def dependency_paths(
     graph: Graph,
     roots: Iterable[str],
@@ -746,8 +811,13 @@ def imports(
     if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
         if ast.unparse(node.func) in names:
             yield node, eager
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        eager = False
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        # Defaults and decorators run in the enclosing scope. Only the
+        # function body waits for invocation.
+        body = {node.body} if isinstance(node, ast.Lambda) else set(node.body)
+        for child in ast.iter_child_nodes(node):
+            yield from imports(child, names, eager and child not in body)
+        return
     if isinstance(node, ast.If) and ast.unparse(node.test) in {
         'TYPE_CHECKING',
         'typing.TYPE_CHECKING',
@@ -998,12 +1068,7 @@ class TestArchitecture:
         """Enforce the boundaries on the actual package."""
         root = ROOT / 'modellang_core'
         for service in SERVICES:
-            implementations = {
-                path.stem
-                for path in (root / service).glob('*.py')
-                if path.stem != '__init__'
-            }
-            assert implementations == DOMAINS[service].keys(), service
+            check_service_inventory(ROOT, service)
         for module in ENGINES | CLIENTS | {'kernel'}:
             if module in DOMAINS:
                 assert (root / module / '__init__.py').is_file(), module
@@ -1011,6 +1076,66 @@ class TestArchitecture:
             else:
                 assert (root / f'{module}.py').is_file(), module
         check_boundaries(root)
+
+    @pytest.mark.parametrize(
+        ('service', 'missing'),
+        [
+            ('language', 'tests/integration/language/test_i_syntax.py'),
+            ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
+            ('cli', 'tests/integration/cli/test_i_main.py'),
+        ],
+    )
+    def test_missing_suite(
+        self: Self,
+        tmp_path: Path,
+        service: str,
+        missing: str,
+    ) -> None:
+        """
+        Reject a misplaced suite even when the filename matches.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated checkout.
+        service : str
+            Package under test.
+        missing : str
+            Suite placed at the wrong depth.
+        """
+        for stem in ('__init__', *DOMAINS[service]):
+            source = Path(service) / f'{stem}.py'
+            for path in (
+                Path('modellang_core') / source,
+                Path('tests/unit') / suite_path(source, 'u'),
+                Path('tests/integration') / suite_path(source, 'i'),
+            ):
+                if path == Path(missing):
+                    path = path.parent.parent / path.name
+                (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+                (tmp_path / path).touch()
+        with pytest.raises(AssertionError) as caught:
+            check_service_inventory(tmp_path, service)
+        assert missing in str(caught.value)
+
+    def test_nested_service(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject an unregistered implementation below a service directory.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated checkout.
+        """
+        service = tmp_path / 'modellang_core/reasoning'
+        (service / 'nested').mkdir(parents=True)
+        for stem in ('__init__', *DOMAINS['reasoning'], 'nested/routing'):
+            (service / f'{stem}.py').touch()
+        with pytest.raises(AssertionError, match='nested.*routing'):
+            check_service_inventory(tmp_path, 'reasoning')
 
     @pytest.mark.parametrize(
         ('qualified', 'symbol'),
@@ -1161,6 +1286,23 @@ class TestArchitecture:
                     'bridge': 'def f():\n    from .reasoning import answers',
                 },
                 'New runtime cycle: modellang_core.reasoning.answers -> modellang_core.bridge -> modellang_core.reasoning.answers',
+            ),
+            (
+                {
+                    'cli/__init__': 'from .main import main',
+                    'cli/main': 'from .. import bridge',
+                    'bridge': 'def f(client=__import__("modellang_core.editor")): pass',
+                    'editor/__init__': '',
+                },
+                'Eager CLI client: modellang_core.cli -> modellang_core.cli.main -> '
+                'modellang_core.bridge -> modellang_core.editor',
+            ),
+            (
+                {
+                    'language/__init__': '@__import__("modellang_core.language.syntax")\ndef f(): pass',
+                    'language/syntax': '',
+                },
+                'Heavy initializer: modellang_core.language -> modellang_core.language.syntax',
             ),
             (
                 {'cli/a': 'def f():\n    from . import b', 'cli/b': 'from . import a'},
@@ -1667,6 +1809,8 @@ class TestArchitecture:
             'answers-cli',
             'syntax-editor',
             'runtime-cycle',
+            'cli-default-client',
+            'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
             'evidence-execution',

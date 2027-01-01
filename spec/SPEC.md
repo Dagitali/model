@@ -82,7 +82,8 @@ Use the following references for syntax, validation rules, and worked examples.
 | [Algebra] | Algebra, integer operations, and proof plans. |
 | [Linking and Standard Vocabulary](#linking-and-standard-vocabulary) | Packaged standard imports. |
 | [Natural language] | Typed vocabulary, synonyms, and normalized statement translation. |
-| [Graph exchange] | Persistent identifiers, equivalence, and statement evidence. |
+| [Structured results] | Typed facts from CSV, JSON, SQL, and SPARQL results with source citations. |
+| [Graph exchange] | RDFS signatures, SKOS terms, OWL alignments and exclusions, SHACL counts, JSON-LD, and statement evidence. |
 | [Proofs] | Explicit proofs, additional strategies, and finite mathematics. |
 | [Semantic normalization] | Contextual translation and non-asserted membership records. |
 | [Packages] | Locked project imports via pkg.NAME. |
@@ -336,8 +337,9 @@ Named first-order theorems and lemmas use `REFUTED` for a proved opposite.  Proo
 `REFUTED` for a proved opposite, but reports `UNKNOWN` when its budget runs out.  Batch proof
 requests exit with 0 when proved, 1 for an unmet obligation, and 2 for invalid input.
 
-Signed Horn certificates require a checker that supports explicit negation.  RDF graph exchange
-rejects explicitly signed facts and rules.  See [negation.model].
+Signed Horn certificates require a checker that supports explicit negation.  Native provenance can
+cite explicit denials.  RDF export rejects negative facts and rules containing negative literals.
+See [negation.model].
 
 ## Physical Equations
 
@@ -506,6 +508,7 @@ in probability events.  Unsupported combinations produce diagnostics.
 [Documents]: ../docs/documents/README.md
 [Editing]: ../docs/editor/README.md
 [Graph exchange]: ../docs/interop/README.md
+[Structured results]: ../docs/interop/README.md#structured-results
 [Lean interchange]: ../docs/interop/lean.md
 [Native grammar]: ../docs/language/README.md
 [Period-terminated statements]: ../docs/language/legacy.md

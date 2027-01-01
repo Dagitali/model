@@ -35,6 +35,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | --- | --- | --- |
 | [Modus tollens] | `model explain examples/logic/modus-tollens.model` | Derive ¬P from ¬Q and P → Q |
 | [Affirming the consequent] | `model explain examples/logic/affirming-the-consequent.model` | P can be false while Q and P → Q are true |
+| [Book records] | `model import examples/interop/rows/books.csv --mapping examples/interop/rows/mapping.json` | 14 facts with row citations, including an explicit denial for Handbook |
 | [Ontology dictionary] | `model check examples/language/mice.model` | Animal vocabulary with zero facts and zero rules |
 | [Controlled English] | `model prove examples/advanced/mice.model` | Jerry is small and Tom chases Jerry |
 | [First-order countermodels] | `model prove examples/logic/counterexamples.model` | PROVED, UNKNOWN, and REFUTED in order (exit status 1) |
@@ -72,6 +73,7 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../docs/science/README.md
 [Controlled English]: advanced/mice.model
+[Book records]: interop/rows/books.csv
 [Ontology dictionary]: language/mice.model
 [counterexample]: legacy/unknown.model
 [Affirming the consequent]: logic/affirming-the-consequent.model

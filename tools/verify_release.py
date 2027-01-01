@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import tarfile
+from configparser import ConfigParser
 from pathlib import Path
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
@@ -105,12 +106,14 @@ with ZipFile(wheel) as whl:
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
     assert 'modellang_core/contracts.py' in whl.namelist()
-    scripts = whl.read(prefix + 'entry_points.txt').decode().replace(' ', '')
-    for script in (
-        'model=modellang_core.cli:main',
-        'model-lsp=modellang_core.editor.server:serve',
+    entries = ConfigParser(interpolation=None)
+    entries.optionxform = str
+    entries.read_string(whl.read(prefix + 'entry_points.txt').decode())
+    for script, target in (
+        ('model', 'modellang_core.cli:main'),
+        ('model-lsp', 'modellang_core.editor.server:serve'),
     ):
-        assert script in scripts.splitlines(), script
+        assert entries.get('console_scripts', script) == target, script
     assert not any(path.startswith('model_lang/') for path in whl.namelist())
     for name in [
         'algebra',
@@ -209,7 +212,9 @@ with ZipFile(wheel) as whl:
         'interop/exchange',
         'interop/graphview',
         'interop/lean',
+        'interop/structured',
         'interop/toon',
+        'interop/vocabularies',
         'interactive/__init__',
         'interactive/construct',
         'interactive/discourse',
@@ -348,6 +353,8 @@ with tarfile.open(source) as archive:
         'docs/python-style.md',
         'examples/reasoning.model',
         'examples/repl/reasoning.repl',
+        'tests/integration/language/test_i_resolution.py',
+        'tests/integration/language/test_i_syntax.py',
         'tests/integration/reasoning/test_i_evidence.py',
         'tests/integration/reasoning/test_i_execution.py',
         'tests/integration/reasoning/test_i_routing.py',
@@ -372,6 +379,12 @@ with tarfile.open(source) as archive:
         'sdk/node/README.md',
         'tests/integration/test_i_sdk.py',
         'examples/interop/geometry.model',
+        'examples/interop/rows/books.csv',
+        'examples/interop/rows/books.json',
+        'examples/interop/rows/books.sparql.json',
+        'examples/interop/rows/books.sql.json',
+        'examples/interop/rows/mapping.json',
+        'examples/interop/catalog.ttl',
         'tests/integration/natural_language/test_i_conversation.py',
         'tests/integration/reasoning/test_i_answers.py',
         'tests/integration/interactive/test_i_discourse.py',
@@ -476,7 +489,9 @@ with tarfile.open(source) as archive:
         'tests/integration/interop/test_i_exchange.py',
         'tests/integration/interop/test_i_graphview.py',
         'tests/integration/interop/test_i_lean.py',
+        'tests/integration/interop/test_i_structured.py',
         'tests/integration/interop/test_i_toon.py',
+        'tests/integration/interop/test_i_vocabularies.py',
         'examples/lean/arithmetic.model',
         'examples/lean/arithmetic.lean',
         'examples/lean/shapes.lean',

@@ -178,10 +178,18 @@ focused suites from the repository root.
 
 ```bash
 python -m tools.core_boundaries
+python -m pytest tests/meta/repository/test_m_architecture.py
 python -m pytest tests/unit/language tests/unit/reasoning tests/unit/cli
 python -m pytest tests/integration/language tests/integration/reasoning tests/integration/cli tests/integration/test_i_release.py
-make test-meta
+make docs test-meta
+make check
+make coverage
+make check-release
 ```
+
+Check the reported module and suite paths together.  Register new implementations in `DOMAINS` and
+record shared integration workflows in `SHARED_INTEGRATION` in the architecture suite.  Verify both
+distributions when changing the command registry or a public entry point.
 
 When breaking an existing cycle, remove the retired edges reported by the architecture check from
 `tests/meta/repository/runtime_cycles.json`.  Resolve new cycles in the implementation.

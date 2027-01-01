@@ -77,7 +77,7 @@ checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
-| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [toon.py] for tabular serialization. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
+| Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [vocabularies.py] for signatures and shapes and [toon.py] for tabular serialization. [structured.py] maps result rows to typed facts and provenance. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py][reasoning.routing.py] selects engines, [execution.py][reasoning.execution.py] invokes them, and [evidence.py][reasoning.evidence.py] formats results. |
 | Verify evidence | [verification.py][cli.verification.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles proofs from [horn.py][verification.horn.py] or [deduction.py][verification.deduction.py] and calls the [Proof kernel] before [serialization.py][verification.serialization.py] writes an artifact. |
 
@@ -101,7 +101,7 @@ math and logic together, run
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [explorer.py], [repl.py], [repl_help.py] |
-| [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [toon.py] |
+| [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [structured.py], [toon.py], [vocabularies.py] |
 | [`modellang_core.language`][language package] | [constraints.py], [declarations.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
@@ -114,6 +114,12 @@ math and logic together, run
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
+
+Run `python -m tools.core_boundaries` to inspect the imports and suite paths for each module.  The
+`language` and `reasoning` initializers load no services.  The `cli` initializer exposes `main`, and
+`cli.registry` resolves command handlers on demand.  Unit tests mirror all three packages, including
+`test_u_init.py`.  Native readers share the syntax and resolution integration suites.  CLI commands
+also use the integration suites for the domains they invoke.
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
 by filename.  For nested packages and language adapters, use a qualified label such as
@@ -234,7 +240,9 @@ built archives and test installed clients separately.
 [exchange.py]: ../modellang_core/interop/exchange.py
 [graphview.py]: ../modellang_core/interop/graphview.py
 [lean.py]: ../modellang_core/interop/lean.py
+[structured.py]: ../modellang_core/interop/structured.py
 [toon.py]: ../modellang_core/interop/toon.py
+[vocabularies.py]: ../modellang_core/interop/vocabularies.py
 [Proof kernel]: ../modellang_core/kernel.py
 [language package]: ../modellang_core/language/__init__.py
 [constraints.py]: ../modellang_core/language/constraints.py

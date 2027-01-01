@@ -33,10 +33,16 @@ observable behavior.
 
 ```mermaid
 flowchart LR
-    terminal["Terminal"] --> cli["model prove"] --> engine["Language engine"]
+    terminal["model or python -m modellang_core"] --> cli["cli.main"]
+    cli -->|infer| registry["cli.registry"] --> adapter["cli.reasoning"]
+    adapter --> request["reasoning.routing.Request"]
+    request --> execute["reasoning.execution.execute"]
+    execute --> evidence["reasoning.evidence.Result"]
+    execute --> engine["Native language and reasoning engines"]
     node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
     python["Python client"] --> api
-    api --> engine
+    api -->|infer| request
+    api -->|check| validation["language.validation"] --> engine
     extension["VS Code extension"] --> server["editor.server"] --> workspace["editor.workspace"]
     workspace --> doc["editor.document"] --> engine
     server --> workbench["editor.workbench"] --> proof["interactive.construct"]
@@ -56,7 +62,7 @@ flowchart LR
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Discovery | Generate candidates, measure support, and check each goal against the original premises | [discovery services] |
 | Database storage | Preserve revision history, migrate SQLite snapshots, and query stored evidence | [database services] |
-| Graph and Lean interchange | Import and export RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
+| Interoperability | Map structured results to typed facts, exchange RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
 | Document processing | Extract and review statements and trace citations to original passages | [document services] |
 | Analogy | Rank mappings, verify obligations, and replay selected claims against the target alone | [analogy services] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
@@ -79,7 +85,8 @@ receives.  The inspection file from `compile` is optional when running `prove` o
 
 ```mermaid
 flowchart TD
-    A["MODEL source"] --> B["Parse declarations and resolve imports"]
+    A["MODEL source"] --> Parse["language.syntax.parse"]
+    Parse --> B["language.loading and language.resolution"]
     B --> P["distribution.packages for pkg imports"]
     B --> S["ontology.standard_library for std imports"]
     K --> V["ontology.vocabulary and ontology.identity"]
