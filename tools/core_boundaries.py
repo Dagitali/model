@@ -7,11 +7,18 @@ Notes
 -----
 Run with `python -m tools.core_boundaries` in the development environment.
 The scan reuses the architecture suite's import resolution rules.
+Add --behavior to capture the client and proof comparison separately.
 """
 
+import argparse
 import ast
+import json
+import os
+import subprocess
+import sys
 from collections import defaultdict
 from types import ModuleType
+from typing import Any
 
 import modellang_core
 from modellang_core import v1
@@ -28,6 +35,106 @@ from tests.meta.repository.test_m_architecture import (
 )
 
 # SECTION: FUNCTIONS
+
+
+def behavior() -> None:
+    """Print portable observations from the public execution entry points."""
+    cases = json.loads((ROOT / 'spec/sdk-v1-cases.json').read_bytes())
+    requests = [
+        dict(version=1, id=str(index), method=case['method'], params=case['params'])
+        for index, case in enumerate(cases, 1)
+    ]
+    source = ''.join(json.dumps(request) + '\n' for request in requests)
+    transport = capture(['sdk'], source)
+    replies = [json.loads(line) for line in transport.pop('stdout').splitlines()]
+    profiles = 'examples/logic/profiles.model'
+    rows = [
+        capture(['prove', 'examples/negation.model']),
+        capture(['prove', 'examples/logic/propositions.model']),
+        capture(['explain', 'examples/logic/modus-tollens.model']),
+        capture(['run', 'examples/legacy/unknown.model']),
+        capture(['infer', 'prove', 'examples/negation.model', 'Tile is_a Circle']),
+        capture(
+            ['infer', 'select', 'examples/negation.model', '?x where ?x is_a Square'],
+        ),
+        capture(['infer', 'prove', '-', 'P', '--json'], 'broken\n'),
+        capture(['check', '-'], 'ontology: Tiny\nversion: 1\nfacts:\n  - bad fact\n'),
+    ]
+    for goal in (
+        'Sunny',
+        'necessarily Sunny',
+        'probability(Sunny) = 1',
+        'degree(Sunny, 20) = 1',
+        'probability(Sunny) = 1 → Sunny',
+    ):
+        rows.append(capture(['infer', 'prove', profiles, goal, '--json']))
+    proofs = []
+    for name in ('squares', 'deductions'):
+        stem = f'examples/proofs/{name}'
+        path = stem + '.modelproof'
+        record = json.loads((ROOT / path).read_bytes())
+        proofs.append(
+            {
+                'format': record['format'],
+                'sha256': record['sha256'],
+                'standalone': capture(
+                    ['-IS', 'modellang_core/kernel.py', path],
+                    standalone=True,
+                ),
+                'source': capture(['verify', path, '--against', stem + '.model']),
+            },
+        )
+    snapshot = {
+        'sdk': {**transport, 'requests': requests, 'responses': replies},
+        'cli': rows,
+        'proofs': proofs,
+    }
+    print(json.dumps(snapshot, indent=2, ensure_ascii=False, sort_keys=True))
+
+
+def capture(
+    args: list[str],
+    source: str = '',
+    *,
+    standalone: bool = False,
+) -> dict[str, Any]:
+    """
+    Run an isolated command and retain both streams, including failures.
+
+    Parameters
+    ----------
+    args : list of str
+        CLI arguments or interpreter arguments for standalone replay.
+    source : str, optional
+        Standard input in UTF-8.
+    standalone : bool, optional
+        Invoke the kernel without importing the installed package.
+
+    Returns
+    -------
+    dict
+        Arguments, exit status, and output with checkout paths removed.
+    """
+    prefix = [] if standalone else ['-m', 'modellang_core']
+    result = subprocess.run(
+        [sys.executable, *prefix, *args],
+        cwd=ROOT,
+        input=source,
+        capture_output=True,
+        encoding='utf8',
+        env={**os.environ, 'PYTHONIOENCODING': 'utf-8'},
+    )
+    # JSON Lines escapes backslashes and non-ASCII characters in paths.
+    root = str(ROOT)
+    encoded = json.dumps(root)[1:-1]
+    output = result.stdout.replace(encoded, '<ROOT>').replace(root, '<ROOT>')
+    return {
+        'args': args,
+        'exit': result.returncode,
+        'stdout': output,
+        'stderr': result.stderr.replace(root, '<ROOT>'),
+        **({'stdin': source} if source and args != ['sdk'] else {}),
+    }
 
 
 def components(
@@ -187,7 +294,16 @@ def print_exports(
 
 
 if __name__ == '__main__':
-    inventory()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        '--behavior',
+        action='store_true',
+        help='Capture SDK, CLI, and proof results as JSON.',
+    )
+    if parser.parse_args().behavior:
+        behavior()
+    else:
+        inventory()
 
 
 # !SECTION
