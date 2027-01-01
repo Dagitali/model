@@ -163,7 +163,7 @@ jobs:
     steps:
 
       - name: Require successful dependency audits
-        if: github.event_name != 'push' && needs.dependencies.result != 'success'
+        if: always() && github.event_name != 'push' && needs.dependencies.result != 'success'
         run: exit 1
 
       - name: Check out repository
