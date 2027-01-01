@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.7.2\] - 2027-01-01](#072---2027-01-01)
 - [\[0.7.1\] - 2027-01-01](#071---2027-01-01)
 - [\[0.7.0\] - 2026-12-31](#070---2026-12-31)
 - [\[0.6.2\] - 2026-12-31](#062---2026-12-31)
@@ -52,6 +53,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.7.2] - 2027-01-01
+
+[MODEL v0.7.2] — Fixed SDK comparisons in automated distribution checks and exposed errors from
+failed SDK processes.
 
 ## [0.7.1] - 2027-01-01
 
@@ -471,4 +477,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.6.2]: docs/releases/v0.6.2.md
 [MODEL v0.7.0]: docs/releases/v0.7.0.md
 [MODEL v0.7.1]: docs/releases/v0.7.1.md
+[MODEL v0.7.2]: docs/releases/v0.7.2.md
 [tests overview]: tests/README.md

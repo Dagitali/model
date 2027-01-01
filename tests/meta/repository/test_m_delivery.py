@@ -29,6 +29,7 @@ from tests.support.subtests import SubtestSuite
 from tools.prepare_release import prepare
 from tools.release_policy import development_version, main, records, select
 from tools.release_version import CLIENTS
+from tools.test_dist import verify_sdk
 from tools.verify_distributions import (
     CYCLE_BASELINE,
     GUIDES,
@@ -787,6 +788,37 @@ class TestDelivery(SubtestSuite):
                 select(ref, 'abc')
         with pytest.raises(ValueError):
             select('refs/heads/develop', 'abc', 'v0.1.0')
+
+    @pytest.mark.parametrize('origin', ['checkout', 'installed'])
+    def test_sdk_failure(
+        self: Self,
+        tmp_path: Path,
+        origin: str,
+    ) -> None:
+        """
+        Identify the failing SDK process and surface its captured error.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Disposable installation directory.
+        origin : str
+            SDK process that exits unsuccessfully.
+        """
+        (tmp_path / 'spec').mkdir()
+        (tmp_path / 'spec/sdk-v1-cases.json').write_text('[]', encoding='utf8')
+        failure = subprocess.CompletedProcess(['sdk'], 1, '', 'missing dependency\n')
+        results = [failure]
+        if origin == 'installed':
+            results.insert(0, subprocess.CompletedProcess(['sdk'], 0, '', ''))
+        with (
+            patch('tools.test_dist.subprocess.run', side_effect=results),
+            pytest.raises(ValueError) as caught,
+        ):
+            verify_sdk(tmp_path, tmp_path / 'model', {}, Path('example.whl'))
+        assert str(caught.value) == (
+            f'example.whl: {origin} SDK exited with status 1: missing dependency'
+        )
 
 
 # !SECTION

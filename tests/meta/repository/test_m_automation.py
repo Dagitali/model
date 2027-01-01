@@ -66,7 +66,7 @@ class TestAutomation(SubtestSuite):
             assert 'secrets: inherit' not in text
         for workflow in ('ci', 'cd', 'deployment-test'):
             text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
-            assert 'python tools/test_dist.py dist' in text
+            assert 'tools/test_dist.py dist' in text
             for job in text.split('\n    steps:'):
                 if 'tools/test_dist.py' in job:
                     before_install = job.split('tools/test_dist.py', 1)[0]
