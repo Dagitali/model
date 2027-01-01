@@ -118,6 +118,10 @@ Only the four operations have JSON Lines methods.
 | Translate probability expressions | `encode_probability`, `decode_probability` |
 | Translate timelines | `compile_time`, `decode_time` |
 
+`run(source, path)` prints program results and returns a Boolean.  Use `check_only=True` to validate
+the source or `prove_only=True` to skip selections and require proof obligations.  See
+[program execution] for the corresponding CLI exit statuses.
+
 `search_proofs` returns one report per requested goal.  Use a short or qualified theorem or lemma
 name, or the full rendered name of a ground request.  The [proof search guide] explains per-goal
 budgets, replay, and the difference between REFUTED and UNKNOWN.
@@ -155,5 +159,6 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [proofs]: ../logic/proofs.md
 [proof search guide]: ../logic/search.md
 [Python policy]: ../python-style.md
+[program execution]: ../runtime/README.md
 [domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

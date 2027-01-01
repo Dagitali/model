@@ -65,6 +65,8 @@ mirrored suites by full path, and compare runtime cycles with
 | Calculate probabilities and information | [distributions.py] reads tables and weighs events. [measures.py] computes exact Shannon quantities for [information.py] and [probability.py]. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
+| Execute a program | [execution.py][runtime.execution.py] implements `modellang_core.run`. It prepares the program, checks goals, and runs commands. [reporting.py][runtime.reporting.py] prints the results. |
+| Bind questions and project rows | [composition.py] builds temporary source without changing premises. [binding.py][reasoning.binding.py] binds requests and projects distinct rows for selections. |
 | Report source errors | [diagnostics.py] locates errors and lint warnings. [client_requests.py] translates failures into SDK errors. |
 | Identify sources | [provenance.py] reads the linked modules for certificate manifests and database snapshots. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
@@ -81,7 +83,7 @@ mirrored suites by full path, and compare runtime cycles with
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
-| Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. |
+| Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. [lean_proofs.py] renders Horn certificate payloads as Lean source. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [vocabularies.py] for signatures and shapes and [toon.py] for tabular serialization. [structured.py] maps result rows to typed facts and provenance. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py][reasoning.routing.py] selects engines, [execution.py][reasoning.execution.py] invokes them, and [evidence.py][reasoning.evidence.py] formats results. |
 | Verify evidence | [verification.py][cli.verification.py] dispatches proof commands. [certificates.py][verification.certificates.py] assembles proofs from [horn.py][verification.horn.py] or [deduction.py][verification.deduction.py] and calls the [Proof kernel] before [serialization.py][verification.serialization.py] writes an artifact. |
@@ -123,10 +125,10 @@ math and logic together, run
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
 
 Run `python -m tools.core_boundaries` to inspect the imports and suite paths for each module.  The
-`language`, `reasoning`, and `runtime` initializers load no services.  The `cli` initializer exposes
-`main`, and `cli.registry` resolves handlers on demand.  Unit tests mirror all four packages,
-including `test_u_init.py`.  Native readers share the syntax and resolution integration suites.  CLI
-commands also use the integration suites for the domains they invoke.
+`interop`, `language`, `presentation`, `reasoning`, and `runtime` initializers load no services.
+The `cli` initializer exposes `main`, and `cli.registry` resolves handlers on demand.  Unit tests
+mirror each package, including `test_u_init.py`.  Native readers share the syntax and resolution
+integration suites.  CLI commands also use the integration suites for the domains they invoke.
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
 by filename.  For nested packages and language adapters, use a qualified label such as
