@@ -10,6 +10,7 @@ import re
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import date
 from typing import TYPE_CHECKING, Never, Self
 
 from ..lexical import ID as ID
@@ -259,6 +260,32 @@ def bullets(
     for item in node.children:
         item.check(item.leaf().startswith('- '), 'expected a list item')
         yield item.text[2:].strip()
+
+
+def day(
+    s: str,
+) -> int:
+    """
+    Convert an ISO calendar date to an ordinal.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Ordinal day in the proleptic Gregorian calendar.
+
+    Raises
+    ------
+    ValueError
+        If the value is not a valid ISO calendar date.
+    """
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', s):
+        raise ValueError('expected YYYY-MM-DD')
+    return date.fromisoformat(s).toordinal()
 
 
 def document_level(

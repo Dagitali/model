@@ -83,6 +83,8 @@ SHARED_INTEGRATION = {
             'validation',
         )
     },
+    'math.distributions': 'math/test_i_probability.py',
+    'math.measures': 'math/test_i_information.py',
     'presentation.analogy': 'analogy/test_i_verification.py',
     'presentation.explanations': 'reasoning/test_i_answers.py',
     'presentation.rendering': 'test_i_negation.py',
@@ -200,10 +202,12 @@ DOMAINS = {
         'algebra': 'polynomial',
         'category': 'check_table',
         'causal': 'evaluate',
+        'distributions': 'Distribution',
         'expressions': 'Expression',
         'induction': 'collect',
         'information': 'entropy',
         'integers': 'compute',
+        'measures': 'evaluate',
         'probability': 'Engine',
         'sequences': 'patterns',
         'symbolic': 'formula',
@@ -615,6 +619,22 @@ def check_boundaries(root: Path) -> None:
     # through engine helpers, stopping at the shared module linker.
     engine_graph = graph.copy()
     engine_graph.pop(f'{root.name}.language.resolution', None)
+
+    # File commands go through the linker, but the math services must
+    # never reach one another through shared helpers, even lazily.
+    for source, forbidden in (
+        ('information', {'probability'}),
+        ('probability', {'information'}),
+        ('measures', {'information', 'probability'}),
+        ('distributions', {'information', 'probability', 'measures'}),
+    ):
+        start = f'{root.name}.math.{source}'
+        targets_to_avoid = {f'{root.name}.math.{name}' for name in forbidden}
+        for route in dependency_paths(engine_graph, [start]):
+            if route[-1] in targets_to_avoid:
+                raise AssertionError(
+                    'Reversed math dependency: ' + ' -> '.join(route),
+                )
 
     # Planning, observation, and goal checks meet only in analysis.
     # A candidate verdict does not require a portable certificate.
@@ -1365,6 +1385,23 @@ class TestArchitecture:
             ),
             (
                 {
+                    'math/information': 'from . import helper',
+                    'math/helper': 'def calc():\n    from .probability import engine',
+                    'math/probability': '',
+                },
+                'Reversed math dependency: modellang_core.math.information -> '
+                'modellang_core.math.helper -> modellang_core.math.probability',
+            ),
+            (
+                {
+                    'math/probability': 'from .information import evaluate',
+                    'math/information': '',
+                },
+                'Reversed math dependency: modellang_core.math.probability -> '
+                'modellang_core.math.information',
+            ),
+            (
+                {
                     'presentation/search': 'def show():\n    from ..interactive import repl',
                     'interactive/repl': '',
                 },
@@ -1896,6 +1933,8 @@ class TestArchitecture:
             'language-decorator',
             'cli-cycle',
             'reasoning-cycle',
+            'information-probability',
+            'probability-information',
             'formatter-repl',
             'provenance-certificates',
             'certificates-database',

@@ -60,6 +60,7 @@ checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
 | Dispatch commands | [main.py][cli.main.py] uses [help.py][cli.help.py], [arguments.py][cli.arguments.py], and [registry.py][cli.registry.py]. [basic.py][natural_language.basic.py] exposes the English codecs independently. |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
+| Calculate probabilities and information | [distributions.py] reads tables and weighs events. [measures.py] computes exact Shannon quantities for [information.py] and [probability.py]. |
 | Recognize numeric calls and parse exact values | [numeric_syntax.py] defines probability, causal, information, and membership call names and parses rational values and comparisons. |
 | Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
 | Report source errors | [diagnostics.py] locates errors and lint warnings. [client_requests.py] translates failures into SDK errors. |
@@ -107,7 +108,7 @@ math and logic together, run
 | [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
-| [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
+| [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [distributions.py], [induction.py], [information.py], [integers.py], [measures.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.natural_language`][natural_language package] | [basic.py][natural_language.basic.py], [concepts.py][natural_language.concepts.py], [conversation.py][natural_language.conversation.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [labels.py], [standard_library.py], [vocabulary.py] |
@@ -291,6 +292,7 @@ built archives and test installed clients separately.
 [algebra.py]: ../modellang_core/math/algebra.py
 [category.py]: ../modellang_core/math/category.py
 [causal.py]: ../modellang_core/math/causal.py
+[distributions.py]: ../modellang_core/math/distributions.py
 [math.expressions package]: ../modellang_core/math/expressions/__init__.py
 [math.expressions.evaluation.py]: ../modellang_core/math/expressions/evaluation.py
 [math.expressions.parser.py]: ../modellang_core/math/expressions/parser.py
@@ -299,6 +301,7 @@ built archives and test installed clients separately.
 [induction.py]: ../modellang_core/math/induction.py
 [information.py]: ../modellang_core/math/information.py
 [integers.py]: ../modellang_core/math/integers.py
+[measures.py]: ../modellang_core/math/measures.py
 [probability.py]: ../modellang_core/math/probability.py
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
