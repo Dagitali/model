@@ -48,74 +48,24 @@
     "cli",
     "cli.registry"
   ],
-  "language.constraints": [
-    "science.biology",
-    "science.geology"
-  ],
-  "language.declarations": [
-    "language.domains"
-  ],
-  "language.domains": [
-    "logic.temporal",
-    "math.category",
-    "science.astronomy",
-    "science.biology",
-    "science.geology",
-    "science.meteorology",
-    "tech.computer_science"
-  ],
   "language.loading": [
-    "distribution.packages",
-    "language.declarations"
+    "distribution.packages"
   ],
   "language.resolution": [
     "analogy",
     "analogy.verification",
-    "language.constraints",
-    "language.loading",
-    "logic.fuzzy",
-    "logic.temporal",
-    "natural_language.probability",
-    "science.biology"
+    "language.loading"
   ],
   "language.syntax": [
     "language.resolution"
   ],
   "language.validation": [
-    "language.constraints",
     "language.syntax"
-  ],
-  "logic.fuzzy": [
-    "language.validation"
   ],
   "logic.proofs.search": [
     "language.validation"
   ],
-  "logic.temporal": [
-    "language.constraints"
-  ],
-  "math.category": [
-    "language.validation"
-  ],
-  "natural_language.probability": [
-    "language.syntax"
-  ],
   "ontology.vocabulary": [
     "language.syntax"
-  ],
-  "science.astronomy": [
-    "language.validation"
-  ],
-  "science.biology": [
-    "language.validation"
-  ],
-  "science.geology": [
-    "language.validation"
-  ],
-  "science.meteorology": [
-    "language.validation"
-  ],
-  "tech.computer_science": [
-    "language.validation"
   ]
 }

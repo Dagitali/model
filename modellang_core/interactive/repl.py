@@ -331,13 +331,13 @@ class Repl:
             return None
         if op in DESCRIBE or op in EVALUATE:
             # Resolve only registered domain commands, keeping imports lazy.
-            module = command_module(op[1:])
+            engine = command_module(op[1:]).engine
             program = self.snapshot.program
             terms = arg.split()
             print(
-                module.describe(program, terms)
+                engine.describe(program, terms)
                 if op in DESCRIBE
-                else module.evaluate(terms, program),
+                else engine.evaluate(terms, program),
             )
             return None
         if op == ':modal':

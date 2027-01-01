@@ -19,7 +19,10 @@ class TestCausal:
         """Keep graph selection separate from the intervention expression."""
         with (
             patch('modellang_core.language.validation.checked_file') as read,
-            patch('modellang_core.cli.causal.describe', return_value='1/5') as show,
+            patch(
+                'modellang_core.cli.causal.engine.describe',
+                return_value='1/5',
+            ) as show,
         ):
             assert (
                 command(['effect', 'shop.model', 'Shop', 'Promotion', 'on', 'Sale'])

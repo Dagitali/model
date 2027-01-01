@@ -6,14 +6,12 @@ Replay finite integer searches and expose their contract checks as facts.
 
 from __future__ import annotations
 
-import argparse
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Self
 
-from ..commands import file_operations, run_report
 from ..kernel import require
 from ..language.source import Node
 from ..lexical import ID, NATURAL
@@ -339,41 +337,6 @@ def evaluate(
     require(len(args) == 2 and args[0] == 'trace', 'expected report or trace NAME')
     require(args[1] in runs, 'unknown search ' + args[1])
     return runs[args[1]].trace()
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the computer_science command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    from ..language.validation import checked_file
-
-    parser = argparse.ArgumentParser(
-        prog='model computer-science',
-        description='Check finite binary and linear search traces.',
-    )
-    operations = file_operations(
-        parser,
-        report='show results and probe bounds',
-        trace='show the interval and index for every probe',
-    )
-    operations['trace'].add_argument('terms', action='append', metavar='name')
-    return run_report(
-        parser,
-        argv,
-        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
-    )
 
 
 # !SECTION

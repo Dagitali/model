@@ -10,7 +10,8 @@ import json
 from typing import Any
 
 from ..language.validation import Prepared
-from ..logic.horn import Atom, Proof, Query, explain
+from ..logic.horn import Atom, Proof, Query, trace
+from ..presentation.rendering import render
 from ..presentation.search import format_search
 
 # SECTION: FUNCTIONS
@@ -39,6 +40,28 @@ def derivation(
     print(status, title)
     for literal in literals:
         explain(literal, proof)
+
+
+def explain(
+    goal: Atom,
+    proof: Proof,
+) -> None:
+    """
+    Print only the derivation steps needed by a goal.
+
+    Parameters
+    ----------
+    goal : Atom
+        Ground claim to test.
+    proof : Proof
+        Derivation steps in insertion order.
+    """
+    ids: dict[Atom, str] = {}
+    for atom in trace(proof, [goal]):
+        label, parents = proof[atom]
+        ids[atom] = str(len(ids) + 1)
+        refs = ' from ' + ', '.join(ids[p] for p in parents) if parents else ''
+        print(f'  {ids[atom]}. {render(atom)}  [{label}{refs}]')
 
 
 def heading(

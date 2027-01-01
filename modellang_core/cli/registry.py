@@ -4,6 +4,7 @@
 Resolve registered commands lazily and forward their arguments.
 """
 
+from collections.abc import Callable
 from importlib import import_module
 from types import ModuleType
 
@@ -14,19 +15,19 @@ from types import ModuleType
 COMMAND_MODULES = {
     'repl': '..interactive.repl',
     'si': '.si',
-    'physics': '..science.physics',
-    'chemistry': '..science.chemistry',
-    'biology': '..science.biology',
-    'geology': '..science.geology',
-    'meteorology': '..science.meteorology',
-    'astronomy': '..science.astronomy',
-    'computer-science': '..tech.computer_science',
-    'category': '..math.category',
+    'physics': '.physics',
+    'chemistry': '.chemistry',
+    'biology': '.biology',
+    'geology': '.geology',
+    'meteorology': '.meteorology',
+    'astronomy': '.astronomy',
+    'computer-science': '.computer_science',
+    'category': '.category',
     'causal': '.causal',
-    'fuzzy': '..logic.fuzzy',
-    'information': '..math.information',
+    'fuzzy': '.fuzzy',
+    'information': '.information',
     'infer': '.reasoning',
-    'truth-table': '..logic.truth_tables',
+    'truth-table': '.truth_tables',
     'sdk': '..protocol',
     'self-test': '.selftest',
     'construct': '..interactive.construct',
@@ -38,10 +39,10 @@ COMMAND_MODULES = {
     'discover': '.discovery',
     'conjecture': '.discovery',
     'refute': '.discovery',
-    'probability': '..natural_language.probability',
-    'modal': '..natural_language.modal',
-    'understand': '..natural_language.passages',
-    'equivalent': '..natural_language.passages',
+    'probability': '.probability',
+    'modal': '.modal',
+    'understand': '.passages',
+    'equivalent': '.passages',
     'db': '.database',
 }
 SUBCOMMANDS = [*COMMAND_MODULES, 'dictionary']
@@ -89,7 +90,7 @@ def dispatch(
         Exit status returned by the adapter.
     """
     action = argv[0]
-    handler = command_module(action).command
+    handler: Callable[[list[str]], int] = command_module(action).command
     if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
         return handler(argv)
     return handler(argv[1:])
