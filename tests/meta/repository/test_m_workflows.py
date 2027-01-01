@@ -8,10 +8,15 @@ Notes
 Inspect triggers, installation steps, and publication permissions offline.
 """
 
+import json
+import os
 import re
+import shutil
+import subprocess
 import tomllib
 from collections import Counter
 from importlib.util import find_spec
+from pathlib import Path
 from typing import Any, Self
 
 import pytest
@@ -392,14 +397,99 @@ class TestWorkflow(SubtestSuite):
         assert check < inventory
         assert runtime in commands[inventory:]
         assert '--validate --output-file dist/python-sbom.json' in commands[inventory:]
-        comparison = commands.index('diff -u "$RUNNER_TEMP/sbom.txt" -')
+        comparison = commands.index('diff -u "$RUNNER_TEMP/inventory.txt" -')
         audit = commands.index('pip-audit@')
         assert inventory < comparison < audit < commands.index('sha256sum ./*.whl')
         assert '--requirement "$RUNNER_TEMP/sbom.txt"' in commands[audit:]
+        assert '--strict --disable-pip --no-deps' in commands[audit:]
         assert (
             'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS'
             in commands[inventory:]
         )
+
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq'))),
+        reason='The delivery step requires POSIX Bash and jq',
+    )
+    @pytest.mark.parametrize(
+        ('wheel', 'dependency', 'version', 'advisory', 'expected'),
+        [
+            pytest.param('1.0', '2.0', '1.0', False, 0, id='exact-pins'),
+            pytest.param('1.0', '2.1', '1.0', False, 1, id='dependency-drift'),
+            pytest.param('1.1', '2.0', '1.0', False, 1, id='wheel-drift'),
+            pytest.param('1.0', '2.0', '1.1', False, 1, id='wrong-release'),
+            pytest.param('1.0', '2.0', '1.0', True, 1, id='advisory'),
+        ],
+    )
+    def test_release_dependency_audit(
+        self: Self,
+        tmp_path: Path,
+        wheel: str,
+        dependency: str,
+        version: str,
+        advisory: bool,
+        expected: int,
+    ) -> None:
+        """
+        Test the delivery gate with offline package and advisory data.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated build directory.
+        wheel : str
+            MODEL version in the inventory.
+        dependency : str
+            Third-party version in the inventory.
+        version : str
+            Release version selected by the build.
+        advisory : bool
+            Simulate a finding from pip-audit.
+        expected : int
+            Required exit status of the complete gate.
+        """
+        cd = workflow('cd')
+        steps = cd['jobs']['build']['steps']
+        (step,) = (s for s in steps if 'pip-audit@' in s.get('run', ''))
+        assert 'if' not in step and 'continue-on-error' not in step
+        assert step['env']['VERSION'] == '${{ steps.distributions.outputs.version }}'
+        dist = tmp_path / 'dist'
+        dist.mkdir()
+        components = [
+            {'name': 'modellang-core', 'version': wheel},
+            {'name': 'example', 'version': dependency},
+        ]
+        (dist / 'python-sbom.json').write_text(
+            json.dumps({'components': components}),
+            encoding='utf-8',
+        )
+        stubs = """
+        uv() {
+          echo '[{"name":"example","version":"2.0"},{"name":"modellang-core","version":"1.0"}]'
+        }
+        uvx() {
+          cat "${!#}" > audited.txt
+          return "$AUDIT_STATUS"
+        }
+        """
+        result = subprocess.run(
+            ['bash', '-c', stubs + step['run']],
+            cwd=tmp_path,
+            env={
+                **os.environ,
+                'RUNNER_TEMP': str(tmp_path),
+                'VERSION': version,
+                'PIP_AUDIT_VERSION': cd['env']['PIP_AUDIT_VERSION'],
+                'AUDIT_STATUS': str(int(advisory)),
+            },
+            check=False,
+        )
+        assert result.returncode == expected
+        audited = tmp_path / 'audited.txt'
+        if advisory or expected == 0:
+            assert audited.read_text(encoding='utf-8') == 'example==2.0\n'
+        else:
+            assert not audited.exists()
 
     def test_runtime_inventory(self: Self) -> None:
         """Keep the SBOM generator outside the installed runtime."""

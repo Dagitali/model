@@ -114,11 +114,13 @@ days even if the audit fails.
 
 The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
 isolated environment.  It validates the JSON before upload.  CD installs the built wheel in a fresh
-environment, verifies the Python inventory against that installation, and runs pip-audit on the
-exact dependency versions.  The delivery artifact contains the wheel, source archive,
-`python-sbom.json`, and `SHA256SUMS`.  Stable builds also audit the editor lockfile, reproduce the
-bundle, and compare the production dependencies in `editor-sbom.json` with the VSIX notices.  The
-editor inventory, VSIX, and Node.js SDK archive are included in the stable checksums.
+environment and compares every installed name and version with the CycloneDX inventory, including
+the selected MODEL version.  It excludes only the unpublished wheel from pip-audit and checks the
+exact dependency versions without resolving them again.  An inventory mismatch, advisory, or audit
+error stops delivery to TestPyPI, GitHub, and PyPI.  The delivery artifact contains the wheel,
+source archive, `python-sbom.json`, and `SHA256SUMS`.  Stable builds also audit the editor lockfile,
+reproduce the bundle, and compare the production dependencies in `editor-sbom.json` with the VSIX
+notices.  The editor inventory, VSIX, and Node.js SDK archive are included in the stable checksums.
 
 ## Disposable Installation Test
 
