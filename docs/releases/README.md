@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.7 Series](#07-series)
 - [0.6 Series](#06-series)
 - [0.5 Series](#05-series)
 - [0.4 Series](#04-series)
@@ -30,6 +31,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.7 Series
+
+- [MODEL v0.7.0] — 2026-12-31.  Extended RDF vocabulary mappings and added typed imports for CSV,
+  JSON, SQL, and SPARQL results with row and column citations.  See [changes for v0.7.0].
 
 ## 0.6 Series
 
@@ -199,6 +205,7 @@ headings and order below.
 [changes for v0.6.0]: ../../CHANGELOG.md#060---2026-12-31
 [changes for v0.6.1]: ../../CHANGELOG.md#061---2026-12-31
 [changes for v0.6.2]: ../../CHANGELOG.md#062---2026-12-31
+[changes for v0.7.0]: ../../CHANGELOG.md#070---2026-12-31
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -232,3 +239,4 @@ headings and order below.
 [MODEL v0.6.0]: v0.6.0.md
 [MODEL v0.6.1]: v0.6.1.md
 [MODEL v0.6.2]: v0.6.2.md
+[MODEL v0.7.0]: v0.7.0.md

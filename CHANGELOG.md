@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.7.0\] - 2026-12-31](#070---2026-12-31)
 - [\[0.6.2\] - 2026-12-31](#062---2026-12-31)
 - [\[0.6.1\] - 2026-12-31](#061---2026-12-31)
 - [\[0.6.0\] - 2026-12-31](#060---2026-12-31)
@@ -51,11 +52,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Mapped CSV, JSON, SQL, and SPARQL results to typed facts with row and column citations.  Database
-  explanations now trace explicit denials separately from missing values.
-- Extended RDF exchange with RDFS property signatures, SKOS concept links, OWL class exclusions,
-  inline JSON-LD contexts, and SHACL property counts.  Import reports omitted annotations with
-  `--project` and rejects unsupported constraints.
+## [0.7.0] - 2026-12-31
+
+[MODEL v0.7.0] — Extended RDF vocabulary mappings and added typed imports for CSV, JSON, SQL, and
+SPARQL results with row and column citations.
 
 ## [0.6.2] - 2026-12-31
 
@@ -463,4 +463,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.6.0]: docs/releases/v0.6.0.md
 [MODEL v0.6.1]: docs/releases/v0.6.1.md
 [MODEL v0.6.2]: docs/releases/v0.6.2.md
+[MODEL v0.7.0]: docs/releases/v0.7.0.md
 [tests overview]: tests/README.md

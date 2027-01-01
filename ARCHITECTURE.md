@@ -62,7 +62,7 @@ flowchart LR
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Discovery | Generate candidates, measure support, and check each goal against the original premises | [discovery services] |
 | Database storage | Preserve revision history, migrate SQLite snapshots, and query stored evidence | [database services] |
-| Graph and Lean interchange | Import and export RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
+| Interoperability | Map structured results to typed facts, exchange RDF and TOON, compare graphs, and translate Lean declarations | [interoperability services] |
 | Document processing | Extract and review statements and trace citations to original passages | [document services] |
 | Analogy | Rank mappings, verify obligations, and replay selected claims against the target alone | [analogy services] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
