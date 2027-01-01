@@ -72,10 +72,12 @@ from modellang_core.math import (
     algebra,
     category,
     causal,
+    distributions,
     expressions,
     induction,
     information,
     integers,
+    measures,
     probability,
     sequences,
     symbolic,
@@ -249,7 +251,8 @@ assert si.convert('1', 'km', 'm') == 1000
 assert callable(revision.Snapshot) and callable(learning.propose)
 assert callable(spatial.check)
 assert temporal.iso(temporal.day('2024-02-29')) == '2024-02-29'
-assert callable(information.entropy) and callable(probability.Engine)
+assert information.entropy is measures.entropy
+assert issubclass(probability.Engine, distributions.Distribution)
 assert callable(induction.collect) and callable(integers.compute)
 assert callable(sequences.patterns) and callable(symbolic.formula)
 assert astronomy.meters('au') == 149597870700

@@ -11,10 +11,9 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
-from ..language.source import Node, bullets, fields
+from ..language.source import Node, bullets, day, fields
 from ..lexical import ID
 from ..parsing import MODAL_ALIASES, MODAL_PREFIX
-from .temporal import day
 
 if TYPE_CHECKING:
     from ..language.records import Facts, Module

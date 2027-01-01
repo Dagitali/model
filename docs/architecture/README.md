@@ -147,6 +147,11 @@ function.  Concept, modal, probability, and time adapters translate wording for 
 engines.  The module linker asks the probability adapter to validate quoted claims before
 calculating distributions.  These claims remain unasserted.
 
+The information command and probability engine share finite distributions and exact Shannon
+measures.  They can evaluate linked data independently.  File commands still validate the whole
+program before reporting results.  Modal frames use `language.source.day` to parse dates without
+loading temporal reasoning.  `logic.temporal.day` remains available to callers.
+
 The console script and module entry point call `cli.main`.  The dispatcher handles overview and
 topic requests through `cli.help` and validates file options through `cli.arguments`.  The public
 English codecs live in `natural_language.basic`, so importing the SDK does not load the CLI.  The
@@ -233,6 +238,12 @@ flowchart TD
     Install --> Contexts["logic.contexts.collect"]
     Declarations --> Logic["logic.formulas.collect"]
     Install --> Math["math.expressions.validation.setup and math.algebra.setup"]
+    Extensions --> Probability["math.probability.collect"]
+    Probability --> Measures["math.measures"]
+    Info["math.information.describe"] --> Measures
+    Measures --> Distributions["math.distributions"]
+    Probability --> Distributions
+    Info --> Distributions
     Register --> Category["math.category.read_block"]
     Register --> Science["science subject readers"]
     Register --> Tech["tech.computer_science.read_block"]

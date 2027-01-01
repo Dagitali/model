@@ -52,6 +52,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Separate probability and information calculations by sharing exact distributions, event masses,
+  and Shannon measures.  Modal frames now read calendar dates without loading temporal reasoning.
 - Group source diagnostics and provenance under `language`.  Certificate manifests and database
   snapshots share the same traversal of linked sources.
 - Group atom wording, analogy reports, proof explanations, and search output under `presentation`
