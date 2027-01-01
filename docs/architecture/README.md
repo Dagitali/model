@@ -68,7 +68,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
-| `model sdk` | `cli.sdk.command` passes the terminal streams to `protocol.serve`, which reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
+| `model sdk` | `cli.sdk.command` passes the terminal streams to `sdk.protocol.serve`, which reads JSON Lines. `sdk.protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | `model infer` and `:infer` | `cli.reasoning.command` reads a file or stdin. The shell uses its live program. Both use `interactive.inference` for argument parsing and evidence output. Shared binding and projection helpers live in `reasoning.binding`. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
 | Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `language.loading.BUFFERS` so imports see open documents before disk contents. |
@@ -175,8 +175,14 @@ chemistry use status 1 for calculation errors and status 2 for usage errors.
 command declares its remaining operands in evaluation order and uses
 `language.validation.checked_file` to load the ontology.
 
-The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
-`client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
+The SDK uses `sdk.requests.resolve_input` to select text or a file.  Both the SDK and `model infer`
+use `reasoning.validation.read_file` for file input.  The same module validates expressions and
+translates located failures through `model_errors`.  Numeric engines use
+`language.results.Evaluation`.  Shared reasoning records live in `reasoning.results`, and
+`sdk.contracts` adds the consistency check response.  The public `modellang_core.contracts` module
+re-exports the same objects.
+
+The REPL supplies its live text and
 path directly.  Each request retains its own program, proof, index, and optional solver.  The editor
 reuses that state for diagnostics and proofs within one request.  A later request checks the current
 buffer and imports again.
@@ -218,7 +224,7 @@ flowchart TD
     Editor --> Proofs["Doc._proofs"] --> Runner
     Editor --> Diagnostic["language.diagnostics.error"]
     Main --> Diagnostic
-    Requests["client_requests.sdk_errors"] --> Diagnostic
+    Requests["reasoning.validation.model_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
     Runner --> Commands["runtime.execution.execute_commands"]
     Commands -->|select| Project["reasoning.binding.project"]
@@ -450,7 +456,7 @@ exercised by an SDK response alone.
 
 ```sh
 make conformance
-python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
+python -m pytest tests/unit/sdk tests/integration/test_i_sdk.py tests/integration/editor \
     tests/unit/verification tests/unit/cli/test_u_verification.py tests/unit/test_u_kernel.py
 ```
 

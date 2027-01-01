@@ -8,9 +8,8 @@ import sys
 from functools import partial
 from pathlib import Path
 
-from ..client_requests import resolve_input
-from ..contracts import SDKError
 from ..interactive.inference import inference_parser, report
+from ..reasoning.validation import SDKError, read_file
 from .arguments import parse_arguments
 
 # SECTION: PROTECTED FUNCTIONS
@@ -38,7 +37,7 @@ def _read(
         If the source cannot be read or decoded.
     """
     if file != '-':
-        return resolve_input(None, file)
+        return read_file(file)
     try:
         return sys.stdin.read(), None
     except (OSError, ValueError) as exc:

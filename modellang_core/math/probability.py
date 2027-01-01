@@ -12,8 +12,8 @@ from fractions import Fraction
 from itertools import product
 from typing import TYPE_CHECKING, Any, Self
 
-from ..contracts import Evaluation
 from ..kernel import require
+from ..language.results import Evaluation
 from ..language.source import Node, bullets
 from ..lexical import ID, VARIABLE
 from ..logic.modal import Checker, parse_formula

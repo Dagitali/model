@@ -12,8 +12,8 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
-from ..contracts import Evaluation
 from ..kernel import require
+from ..language.results import Evaluation
 from ..language.source import Node
 from ..lexical import ID
 from ..numeric_syntax import FUZZY_FUNCTION, OPS, comparison, number

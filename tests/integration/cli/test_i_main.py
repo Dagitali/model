@@ -33,7 +33,7 @@ for domain in ('logic', 'math', 'natural_language', 'science', 'tech'):
 from modellang_core.science.chemistry import evaluate
 assert evaluate('count', 'H2O') == 'H=2, O=1'
 from io import StringIO
-from modellang_core.protocol import serve
+from modellang_core.sdk.protocol import serve
 output = StringIO()
 serve(StringIO('{}\\n'), output)
 assert output.getvalue()

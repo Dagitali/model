@@ -78,6 +78,7 @@ The following guides mirror the Python subpackages.  For controlled English and 
 | `reasoning` | [reasoning] |
 | `runtime` | [Program execution] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
+| `sdk` | [SDK request handling] |
 | `storage` | [Database] |
 | `tech` | [Computer science] |
 | `verification` | [Certificate verification] |
@@ -248,6 +249,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Meteorology]: science/meteorology.md
 [Physics]: science/physics.md
 [SI units]: science/si.md
+[SDK request handling]: sdk/README.md
 [source inventory]: source-inventory.md
 [Inventory commands]: source-inventory.md#invocation
 [database]: storage/README.md

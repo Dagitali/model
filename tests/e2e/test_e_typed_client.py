@@ -106,6 +106,8 @@ from modellang_core.science import (
     si,
 )
 from modellang_core.science.physics import Quantity
+from modellang_core.sdk import contracts as sdk_contracts
+from modellang_core.sdk import protocol as sdk_protocol
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
 from modellang_core.verification.certificates import certificate as assemble
@@ -273,6 +275,12 @@ assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+assert sdk_contracts.SDKError is v1.SDKError
+assert sdk_contracts.AskResult is AskResult
+assert sdk_contracts.CheckResult is CheckResult
+assert sdk_contracts.InferResult is InferResult
+assert sdk_contracts.SelectResult is SelectResult
+assert sdk_protocol.METHODS['infer'][0] is v1.infer
 assert 'modellang_core.cli' not in sys.modules
 
 propositions = Path('examples/logic/propositions.model')

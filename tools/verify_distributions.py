@@ -98,6 +98,7 @@ GUIDES = (
     'docs/science/meteorology.md',
     'docs/science/physics.md',
     'docs/science/si.md',
+    'docs/sdk/README.md',
     'docs/storage/README.md',
     'docs/tech/computer-science.md',
     'docs/verification/README.md',

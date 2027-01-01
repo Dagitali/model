@@ -11,10 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NoReturn, Protocol, Self
 
-from ..contracts import SDKError
 from ..reasoning.evidence import render
 from ..reasoning.execution import execute
 from ..reasoning.routing import ENGINES, OPERATIONS, Request
+from ..reasoning.validation import SDKError
 
 # SECTION: PROTECTED PROTOCOLS
 

@@ -34,7 +34,7 @@ The report covers committed sources.  It does not establish licensing or release
 | Source | Maintained contract | Local evidence |
 | --- | --- | --- |
 | [Package exports] | Python helpers and session types | `make test-meta` |
-| [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
+| [SDK] and [wire protocol][sdk.protocol.py] | Four structured operations | `make test-integration` |
 | [Language specification] | Syntax, semantics, and compatibility | `make conformance` |
 | [Proof kernel] | Standalone Horn and deduction replay | [Replay both formats][certificate verification] |
 | [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
@@ -59,7 +59,7 @@ mirrored suites by full path, and compare runtime cycles with
 
 | Responsibility | Sources and consumers |
 | --- | --- |
-| Dispatch commands | [main.py][cli.main.py] uses [help.py][cli.help.py], [arguments.py][cli.arguments.py], and [registry.py][cli.registry.py]. [reporting.py][cli.reporting.py] prints domain results and diagnostics. [sdk.py][cli.sdk.py] connects standard streams to the [wire protocol]. [basic.py][natural_language.basic.py] exposes the English codecs independently. |
+| Dispatch commands | [main.py][cli.main.py] uses [help.py][cli.help.py], [arguments.py][cli.arguments.py], and [registry.py][cli.registry.py]. [reporting.py][cli.reporting.py] prints domain results and diagnostics. [sdk.py][cli.sdk.py] connects standard streams to the [wire protocol][sdk.protocol.py]. [basic.py][natural_language.basic.py] exposes the English codecs independently. |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Calculate probabilities and information | [distributions.py] reads tables and weighs events. [measures.py] computes exact Shannon quantities for [information.py] and [probability.py]. |
@@ -67,7 +67,7 @@ mirrored suites by full path, and compare runtime cycles with
 | Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
 | Execute a program | [execution.py][runtime.execution.py] implements `modellang_core.run`. It prepares the program, checks goals, and runs commands. [reporting.py][runtime.reporting.py] prints the results. |
 | Bind questions and project rows | [composition.py] builds temporary source without changing premises. [binding.py][reasoning.binding.py] binds requests and projects distinct rows for selections. |
-| Report source errors | [diagnostics.py] locates errors and lint warnings. [client_requests.py] translates failures into SDK errors. |
+| Report source errors | [diagnostics.py] locates errors and lint warnings. [validation.py][reasoning.validation.py] preserves their fields across clients. [requests.py][sdk.requests.py] validates SDK inputs. |
 | Identify sources | [provenance.py] reads the linked modules for certificate manifests and database snapshots. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
 | Discover conjectures | [discovery.py][cli.discovery.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
@@ -117,9 +117,10 @@ math and logic together, run
 | [`modellang_core.natural_language`][natural_language package] | [basic.py][natural_language.basic.py], [concepts.py][natural_language.concepts.py], [conversation.py][natural_language.conversation.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [concepts.py], [identity.py], [labels.py], [standard_library.py], [vocabulary.py] |
 | [`modellang_core.presentation`][presentation package] | [analogy.py][presentation.analogy.py], [explanations.py][presentation.explanations.py], [rendering.py][presentation.rendering.py], [search.py][presentation.search.py] |
-| [`modellang_core.reasoning`][reasoning package] | [answers.py][reasoning.answers.py], [binding.py][reasoning.binding.py], [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [routing.py][reasoning.routing.py] |
+| [`modellang_core.reasoning`][reasoning package] | [answers.py][reasoning.answers.py], [binding.py][reasoning.binding.py], [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [results.py][reasoning.results.py], [routing.py][reasoning.routing.py], [validation.py][reasoning.validation.py] |
 | [`modellang_core.runtime`][runtime package] | [execution.py][runtime.execution.py], [reporting.py][runtime.reporting.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
+| [`modellang_core.sdk`][sdk package] | [contracts.py][sdk.contracts.py], [protocol.py][sdk.protocol.py], [requests.py][sdk.requests.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
@@ -232,7 +233,6 @@ built archives and test installed clients separately.
 [cli.si.py]: ../modellang_core/cli/si.py
 [cli.truth_tables.py]: ../modellang_core/cli/truth_tables.py
 [cli.verification.py]: ../modellang_core/cli/verification.py
-[client_requests.py]: ../modellang_core/client_requests.py
 [discovery package]: ../modellang_core/discovery/__init__.py
 [discovery.analysis.py]: ../modellang_core/discovery/analysis.py
 [discovery.conjectures.py]: ../modellang_core/discovery/conjectures.py
@@ -352,14 +352,15 @@ built archives and test installed clients separately.
 [presentation.explanations.py]: ../modellang_core/presentation/explanations.py
 [presentation.rendering.py]: ../modellang_core/presentation/rendering.py
 [presentation.search.py]: ../modellang_core/presentation/search.py
-[wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
 [reasoning package]: ../modellang_core/reasoning/__init__.py
 [reasoning.answers.py]: ../modellang_core/reasoning/answers.py
 [reasoning.binding.py]: ../modellang_core/reasoning/binding.py
 [reasoning.evidence.py]: ../modellang_core/reasoning/evidence.py
 [reasoning.execution.py]: ../modellang_core/reasoning/execution.py
+[reasoning.results.py]: ../modellang_core/reasoning/results.py
 [reasoning.routing.py]: ../modellang_core/reasoning/routing.py
+[reasoning.validation.py]: ../modellang_core/reasoning/validation.py
 [runtime package]: ../modellang_core/runtime/__init__.py
 [runtime.execution.py]: ../modellang_core/runtime/execution.py
 [runtime.reporting.py]: ../modellang_core/runtime/reporting.py
@@ -371,6 +372,10 @@ built archives and test installed clients separately.
 [meteorology.py]: ../modellang_core/science/meteorology.py
 [physics.py]: ../modellang_core/science/physics.py
 [si.py]: ../modellang_core/science/si.py
+[sdk package]: ../modellang_core/sdk/__init__.py
+[sdk.contracts.py]: ../modellang_core/sdk/contracts.py
+[sdk.protocol.py]: ../modellang_core/sdk/protocol.py
+[sdk.requests.py]: ../modellang_core/sdk/requests.py
 [standard ontologies]: ../modellang_core/stdlib
 [storage package]: ../modellang_core/storage/__init__.py
 [storage.benchmark.py]: ../modellang_core/storage/benchmark.py

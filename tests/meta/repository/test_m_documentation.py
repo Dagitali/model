@@ -87,6 +87,7 @@ def check_domain_inventory(
                     'presentation',
                     'reasoning',
                     'runtime',
+                    'sdk',
                     'storage',
                     'verification',
                 }
