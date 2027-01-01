@@ -51,7 +51,9 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 
 Run `python -m tools.core_boundaries` to list current imports, command targets, public exports, and
 test paths.  The inventory maps split adapters to their shared integration suites.  The architecture
-checks compare runtime cycles with `tests/meta/repository/runtime_cycles.json`.
+checks trace imports across language, reasoning, runtime, presentation, and interoperability, verify
+mirrored suites by full path, and compare runtime cycles with
+`tests/meta/repository/runtime_cycles.json`.
 
 ### Shared Infrastructure
 

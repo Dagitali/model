@@ -107,6 +107,7 @@ class TestDelivery(SubtestSuite):
         with (
             patch('tools.verify_distributions.ROOT', tmp_path),
             patch.dict('tools.verify_distributions.EXAMPLES', clear=True),
+            patch('tools.verify_distributions.EXECUTION_FIXTURES', ()),
             pytest.raises(ValueError, match=re.escape(member)),
         ):
             verify_payload(wheel, source, '1')
@@ -207,6 +208,12 @@ class TestDelivery(SubtestSuite):
     @pytest.mark.parametrize(
         'member, original, replacement',
         [
+            ('runtime/execution.py', b'original', b'# stale runner'),
+            ('execution.py', None, b'# obsolete runner'),
+            ('language/composition.py', b'', None),
+            ('reasoning/binding.py', b'', None),
+            ('presentation/rendering.py', b'', None),
+            ('interop/lean_proofs.py', b'', None),
             ('science/__init__.py', b'', None),
             ('math/expressions/__init__.py', b'', None),
             ('math/expressions/parser.py', b'original', b'# stale module'),
@@ -271,6 +278,7 @@ class TestDelivery(SubtestSuite):
         with (
             patch('tools.verify_distributions.ROOT', tmp_path),
             patch.dict('tools.verify_distributions.EXAMPLES', clear=True),
+            patch('tools.verify_distributions.EXECUTION_FIXTURES', ()),
             pytest.raises(ValueError, match=re.escape(target)) as caught,
         ):
             verify_payload(wheel, source, '1')

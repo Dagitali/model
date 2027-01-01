@@ -342,6 +342,7 @@ with tarfile.open(source) as archive:
         'sdk-v1.json',
         'sdk-v1-cases.json',
         'benchmark-sdk.json',
+        'execution-baseline.json',
         'conformance.json',
         'compatibility-baseline.json',
     ):
@@ -353,6 +354,7 @@ with tarfile.open(source) as archive:
         'spec/conformance.json',
         'spec/compatibility-baseline.json',
         'tools/conformance.py',
+        'tools/core_boundaries.py',
         'tools/benchmark_sdk.py',
         'tests/README.md',
         'tests/conftest.py',
