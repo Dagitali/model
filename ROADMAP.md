@@ -131,6 +131,10 @@ the outcome.  Follow the [release policy] before tagging or publishing.
 
 ## Future Opportunities
 
+The [design proposals] describe how human developers and AI agents could inspect the same evidence,
+review proposed corrections, and measure whether a change preserves meaning.  These proposals remain
+open for review.
+
 For a proposed language or SDK extension, provide a small example, the expected result, and a case
 that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
 and tests before assigning a target version.  Review the [design guidance] and [interface checklist]
@@ -140,6 +144,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [compatibility contract]: COMPATIBILITY.md#compatibility-contract
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
+[design proposals]: DESIGN.md#design-for-human-developers-and-ai-agents
 [release status]: README.md#release-status
 [Release report]: RELEASE.md
 [SDK]: SDK.md
