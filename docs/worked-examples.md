@@ -695,14 +695,19 @@ uv run --group test python -m pytest -v
 
 | Command | Result |
 | --- | --- |
+| `model guide [TOPIC] [--json]` | Discover commands offline. JSON includes a sample ontology, examples, and the default row limit. |
+| `model schema` | Print the JSON Schema for the common fields of a checked ontology. |
+| `model describe FILE` | Print the checked ontology as JSON, including resolved declarations. |
+| `model trace FILE [--max-rows N]` | Show propositional steps and results as JSON. For supported Horn proofs, omit the row limit to emit a replayable certificate. |
+| `model counterexample FILE [--max-rows N]` | Check each propositional conclusion. Return a falsifying assignment for an invalid argument or the count of satisfying premise assignments for a valid one. |
 | `model run FILE` | Validate and execute calculations, proofs, and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
 | `model prove FILE --certificate` | Write a replayable certificate for a supported Horn proof or formula deduction. |
-| `model verify PROOF [--against SOURCE]` | Replay the certificate. With `--against`, the payload must match the regenerated certificate, including the proof steps. |
+| `model verify PROOF [--against SOURCE] [--json]` | Replay the certificate. With `--against`, the payload must match the regenerated certificate, including the proof steps. |
 | `model construct SOURCE --check PROOF` | Check a derivation against the source obligations. Alternative valid steps are allowed. |
 | `model search FILE [--goal NAME] [--budget N] [--json]` | Run [Proof search] with a solver budget per goal. A refuted or unresolved goal exits with 1. |
 | `model infer OPERATION FILE EXPRESSION` | Use `prove`, `select`, or `evaluate` for a single request. See [Unified reasoning] for engine selection and result fields. |
-| `model explain FILE` | Show Horn proof steps or check propositional arguments. Use `--level formal` for formal output, `--format latex` for Horn proofs, or `--max-rows N` to bound propositional enumeration. |
+| `model explain FILE [--json]` | Show Horn proof steps or check propositional arguments. Use `--level formal` for formal output, `--format latex` for Horn proofs, or `--max-rows N` to bound propositional enumeration. |
 | `model truth-table FILE EXPRESSION [--max-rows N] [--json]` | List every assignment and classify a quoted propositional formula. The default limit is 1,024 rows. |
 | `model truth-table FILE EXPRESSION --analyze [--equivalent-to FORMULA]` | Check validity, satisfiability, and optional equivalence. Show a counterexample if the formulas disagree. |
 | `model truth-table FILE EXPRESSION [--cnf] [--dnf] [--max-terms N]` | Choose one or both normal forms. Each implies analysis and defaults to a limit of 256 clauses or terms per form. |
@@ -710,8 +715,8 @@ uv run --group test python -m pytest -v
 | `model dictionary [QUERY] [--module std.NAME] [--json]` | Search standard terms by name or label. Omit the query to list entries. |
 | `model dictionary --define NAME [--module std.NAME] [--json]` | Show one declaration and its source location. A missing or ambiguous name exits with status 2. |
 | `model dictionary --project DIR [QUERY] [--module pkg.NAME] [--define] [--json]` | Search locked dictionary labels, aliases, and inflections offline. Use `--define` for a single exact match. |
-| `model check FILE` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
-| `model lint FILE [--json]` | Parse, link, and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
+| `model check FILE [--json]` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
+| `model lint FILE` | Parse, link, and check declarations. Choose `--json` for an array or `--toon` for a table. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
 | `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
@@ -731,6 +736,11 @@ A completed `review --claim` exits with 0.  Read `proof_status` for the verdict,
 A completed `explain` or `truth-table` report exits with 0 even when it shows a counterexample.
 In the [affirming the consequent example](#propositional-logic), `explain` reports `INVALID`,
 while `prove` reports `UNKNOWN` and exits with 1.
+
+For propositional arguments, `trace` and `counterexample` exit with 0 on a completed report.
+Inspect each entry in `results` for `VALID` or `INVALID`.  If the assignment count exceeds the
+limit, the report instead has a top-level `INCONCLUSIVE` status and no `results`.  The same limit
+causes `explain` to exit with 2.  The default is 1,024 assignments per conclusion.
 
 Source diagnostics use one-based Unicode columns.  E001 identifies errors.  When no precise token
 is available, the location points to the affected declaration or the start of the file for a

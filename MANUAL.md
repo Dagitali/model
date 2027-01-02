@@ -145,9 +145,13 @@ premises.  Trace also includes the explanation steps.
 
 The default limit is 1,024 assignments per propositional conclusion.  The last trace above needs
 four assignments and reports `INCONCLUSIVE` at two.  Read each result even when the process exits
-with zero.  Unsupported input and source errors exit with two.  JSON source errors include `status`
-and `diagnostics`.  Usage errors go to standard error.  Lint retains its JSON array and exit codes,
-with an optional TOON table for the same fields.  Diagnostics may include source text.
+with zero.  Both `trace` and `counterexample` omit `results` when the limit is exceeded.  At that
+limit, `explain --json` returns `ERROR` and exits with 2.
+
+Unsupported input and source errors exit with 2.  The JSON error object for `check`, `describe`,
+`explain`, `trace`, `counterexample`, and `verify` includes `status` and `diagnostics`.  Usage
+errors go to standard error.  Lint returns an array with `--json` or a table with `--toon`.
+Diagnostics may include source text.
 
 For signed Horn proofs, trace emits a certificate on standard output.  Replay it against the
 original file to check both the steps and their connection to the source.
