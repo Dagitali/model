@@ -85,8 +85,8 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.8.0] — 2027-01-02.  Added interactive proof trees, ontology comparisons that explain lost
-support, and offline dictionary navigation in VS Code.
+[MODEL v0.9.0] — 2027-01-02.  Added bounded REST and MCP reasoning, review of AI-generated claims,
+and matching Python and Node.js examples for business rules.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -392,7 +392,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.8.0]: docs/releases/v0.8.0.md
+[MODEL v0.9.0]: docs/releases/v0.9.0.md
 [repository safety]: docs/repository-safety.md
 [scientific ontology previews]: docs/science/README.md
 [source inventory]: docs/source-inventory.md
@@ -410,6 +410,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.8.0-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.9.0-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md
