@@ -37,6 +37,16 @@ type Predicate = Callable[[dict[str, bool]], bool]
 # !SECTION
 
 
+# SECTION: ERRORS
+
+
+class RowLimit(ValueError):
+    """Indicate that enumerating all assignments exceeds the budget."""
+
+
+# !SECTION
+
+
 # SECTION: TYPED DICTIONARIES
 
 
@@ -316,7 +326,7 @@ def assignments(
     if size > max_rows:
         required = str(size) if count < 64 else f'2^{count}'
         noun = 'proposition' if count == 1 else 'propositions'
-        raise ValueError(
+        raise RowLimit(
             f'{count} {noun}: {required} rows required, exceeding the limit '
             f'of {max_rows}. Reduce the formula or increase --max-rows.',
         )

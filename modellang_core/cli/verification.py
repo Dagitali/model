@@ -53,7 +53,11 @@ def dispatch(
                 args.against and doc == manifest(ref),
                 'lock requires matching --against source',
             )
-            print('VERIFIED module lock')
+            print(
+                json.dumps(dict(status='VERIFIED', kind='lock'))
+                if args.json
+                else 'VERIFIED module lock',
+            )
             return
         data = replay(doc)
         if args.against:
@@ -61,6 +65,17 @@ def dispatch(
                 certificate(ref)['payload'] == data,
                 'certificate does not match source',
             )
+        if args.json:
+            print(
+                json.dumps(
+                    dict(
+                        status='VERIFIED',
+                        claims=len(data['claims']),
+                        against_source=bool(args.against),
+                    ),
+                ),
+            )
+            return
         print(
             'VERIFIED',
             len(data['claims']),
@@ -102,7 +117,8 @@ def dispatch(
             'explain requires separate propositional and other proof requests',
         )
         limit = DEFAULT_MAX_ROWS if args.max_rows is None else args.max_rows
-        print(explain_arguments(facts, formal=args.level == 'formal', max_rows=limit))
+        result = explain_arguments(facts, formal=args.level == 'formal', max_rows=limit)
+        print(json.dumps(dict(explanation=result)) if args.json else result)
         return
     if args.action == 'explain' and args.max_rows is not None:
         raise ValueError('--max-rows requires propositional formulas')
@@ -120,11 +136,11 @@ def dispatch(
         from ..interop.lean_proofs import lean
         from ..presentation.explanations import explain
 
-        print(
-            lean(doc['payload'])
-            if args.action == 'export'
-            else explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex'),
-        )
+        if args.action == 'export':
+            print(lean(doc['payload']))
+            return
+        result = explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex')
+        print(json.dumps(dict(explanation=result)) if args.json else result)
 
 
 # !SECTION

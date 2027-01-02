@@ -12,6 +12,8 @@ from types import ModuleType
 
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
+    'guide': '.agents',
+    'schema': '.agents',
     'si': '.si',
     'physics': '.physics',
     'chemistry': '.chemistry',

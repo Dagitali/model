@@ -71,6 +71,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.8.0 | Added interactive proof trees, ontology comparisons that explain lost support, and offline dictionary navigation in VS Code. | [MODEL v0.8.0] |
 | 0.9.0 | Added bounded REST and MCP reasoning, review of AI-generated claims, and matching Python and Node.js examples for business rules. | [MODEL v0.9.0] |
 | 0.9.1 | Hardened dependency and container checks, pinned external hooks, and stabilized unique existence reasoning. | [MODEL v0.9.1] |
+| 0.10.0 | Added offline discovery, checked ontology descriptions, proof traces, and bounded propositional counterexamples. | [MODEL v0.10.0] |
 
 ### Capability Guide
 
@@ -175,6 +176,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Second patch release]: docs/releases/v0.1.2.md
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
+[MODEL v0.10.0]: docs/releases/v0.10.0.md
 [MODEL v0.2.0]: docs/releases/v0.2.0.md
 [MODEL v0.2.1]: docs/releases/v0.2.1.md
 [MODEL v0.2.2]: docs/releases/v0.2.2.md

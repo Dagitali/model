@@ -115,7 +115,8 @@ def parse_file_arguments(
     flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
     cli.add_argument('--name', default='Example', help='ontology name for encode')
-    flag('--json', help='machine-readable lint diagnostics')
+    flag('--json', help='machine-readable results and diagnostics')
+    flag('--toon', help='tabular lint diagnostics')
     cli.add_argument(
         '--lang',
         choices=('en', 'es'),
@@ -191,8 +192,12 @@ def parse_file_arguments(
         cli.error('--certificate requires prove')
     if args.against and args.action != 'verify':
         cli.error('--against requires verify')
-    if args.max_rows is not None and args.action != 'explain':
-        cli.error('--max-rows requires explain')
+    if args.max_rows is not None and args.action not in (
+        'explain',
+        'trace',
+        'counterexample',
+    ):
+        cli.error('--max-rows requires explain, trace or counterexample')
     if args.level and args.action != 'explain':
         cli.error('--level requires explain')
     if args.action == 'explain' and args.fmt not in (None, 'latex', 'text'):
@@ -225,8 +230,21 @@ def parse_file_arguments(
         cli.error('suggest requires --adapter, which applies only to suggest')
     if args.legacy and (args.lang or args.vocab or args.semantic):
         cli.error('--legacy cannot be used with vocabulary translation')
-    if args.json and args.action != 'lint':
-        cli.error('--json requires lint')
+    if args.toon and (args.action != 'lint' or args.json):
+        cli.error('--toon requires lint without --json')
+    if args.json and args.action not in (
+        'lint',
+        'check',
+        'verify',
+        'explain',
+        'describe',
+        'trace',
+        'counterexample',
+    ):
+        cli.error(
+            '--json requires lint, check, verify, explain, describe, trace, '
+            'or counterexample',
+        )
     if args.legacy and (args.table or args.action != 'encode'):
         cli.error('--legacy requires encode without --table')
     if args.table and args.action not in ('encode', 'format'):
