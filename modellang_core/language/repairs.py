@@ -13,7 +13,7 @@ from typing import Any
 
 from ..lexical import ID, REF
 from .diagnostics import Diagnostic, SourceError, error, lint
-from .introspection import SECTIONS
+from .introspection import SECTIONS, normalize_connectives
 from .records import ResolutionError
 from .serialization import dump_ir
 from .validation import prepare
@@ -69,6 +69,67 @@ def diagnose(
         return [report(error(exc, source, path), origin, cause=exc)]
     digest = revision(source)
     return [report(item, source, digest) for item in lint(source, path)]
+
+
+def format_key(
+    line: str,
+) -> str:
+    """
+    Normalize spacing around the first declaration colon only.
+
+    Parameters
+    ----------
+    line : str
+        One line without its newline.
+
+    Returns
+    -------
+    str
+        Declaration preserving indentation, body, and comments.
+    """
+    clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', line)
+    return re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
+
+
+def normalize_lines(
+    lines: list[str],
+    *,
+    formatting: bool,
+    operators: bool,
+) -> str:
+    """
+    Prepare optional style changes for subsequent semantic validation.
+
+    Parameters
+    ----------
+    lines : list of str
+        Source lines including original terminators.
+    formatting : bool
+        Apply editor key spacing.
+    operators : bool
+        Normalize Boolean tokens in named single-line formulas.
+
+    Returns
+    -------
+    str
+        Candidate source with comments and line endings preserved.
+    """
+    result = []
+    section = ''
+    for line in lines:
+        text = line.rstrip('\r\n')
+        ending = line[len(text) :]
+        if formatting:
+            text = format_key(text.rstrip(' \t'))
+        body, marker, comment = text.partition('#')
+        if body.strip() and not body.startswith(' '):
+            section = body.partition(':')[0].strip()
+        elif operators and section in {'axioms', 'lemmas', 'theorems'}:
+            key, colon, expression = body.partition(':')
+            if colon and re.fullmatch(rf'  {ID} *', key):
+                body = key + colon + normalize_connectives(expression)
+        result.append(body + marker + comment + ending)
+    return ''.join(result)
 
 
 def report(
@@ -148,6 +209,8 @@ def report(
     )
     return asdict(issue) | dict(
         reason_code=reason,
+        severity='error' if reason.startswith('E') else 'warning',
+        explanation=EXPLANATIONS[reason],
         range=region,
         expected_kind=kind,
         candidates=[dict(original=token, replacement=name) for name in choices],
@@ -180,6 +243,9 @@ def revised(
     path: Path | None,
     findings: list[dict[str, Any]],
     choice: str | None = None,
+    *,
+    formatting: bool = False,
+    operators: bool = False,
 ) -> str:
     """
     Revalidate one reviewed replacement or normalize whitespace safely.
@@ -194,6 +260,10 @@ def revised(
         Diagnostics for this source.
     choice : str, optional
         Exact replacement selected by a reviewer.
+    formatting : bool, optional
+        Normalize key spacing.
+    operators : bool, optional
+        Normalize supported Boolean aliases.
 
     Returns
     -------
@@ -205,6 +275,8 @@ def revised(
     ValueError
         If the revision, location, choice, or resolved meaning is invalid.
     """
+    if choice is not None and (operators or formatting):
+        raise ValueError('review a single choice separately from normalization')
     digest = revision(source)
     lines = source.splitlines(keepends=True)
     for finding in findings:
@@ -229,7 +301,11 @@ def revised(
         pos = finding['range']['start']
         row, col = pos['line'] - 1, pos['column'] - 1
         original = edits[0]['original']
-        if not lines[row].startswith(original, col):
+        if (
+            not 0 <= row < len(lines)
+            or col < 0
+            or not lines[row].startswith(original, col)
+        ):
             raise ValueError('stale edit')
         if choice is None and (
             not original
@@ -246,7 +322,11 @@ def revised(
         )
     if choice is not None and not findings:
         raise ValueError('no suggestion to apply')
-    changed = ''.join(lines)
+    changed = (
+        normalize_lines(lines, formatting=formatting, operators=operators)
+        if formatting or operators
+        else ''.join(lines)
+    )
     if changed != source:
         after = prepare(changed, path)
         if choice is None and dump_ir(prepare(source, path).program) != dump_ir(

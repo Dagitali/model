@@ -245,6 +245,19 @@ resolved program before writing.  It never chooses a spelling, removes an import
 to make a proof succeed.  Explicit choices must also pass validation.  Standard input (`-`) supports
 inspection and previews only.  Use `--json` for structured results.
 
+To see how MODEL would render Boolean operators as symbols, run this preview from the repository
+root.  Look for `P and Q` becoming `P ∧ Q` in the diff.
+
+```sh
+model fix examples/logic/propositions.model --format --operators --dry-run
+```
+
+Use `--format` for declaration spacing and `--operators` for Boolean connectives in named,
+single-line axioms, lemmas, and theorems.  Each option is independent.  Replace `--dry-run` with
+`--safe` to write the changes after comparing the resolved programs.  Comments and line endings are
+preserved.  Review spelling changes separately with `--choice`.  Changes to the content of a
+premise, assumption, or theorem always require human review.
+
 CLI source diagnostics keep their original `code`, line, and column.  Use `reason_code` for a more
 specific explanation.  The half-open `range` counts lines and Unicode code points from 1.  Each
 candidate has `original` and `replacement` text for that range.  The `revision` is the SHA-256

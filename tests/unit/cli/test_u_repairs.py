@@ -4,6 +4,7 @@
 Exercise repair command contracts on standard input.
 """
 
+import json
 from typing import Self
 
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -13,6 +14,21 @@ from tests.support.cli import cli_error, cli_output, invoke_json
 
 class TestRepairs:
     """Check stable reason identifiers and legacy compatibility."""
+
+    def test_coordinates(self: Self) -> None:
+        """Use the replacement range even when the legacy column differs."""
+        text = 'ontology: T\nversion: 1\npropositions:\n  - Weather\naxioms:\n  rule: Weater'
+        (row,) = invoke_json(list, 'lint', '-', '--json', source=text, expected=2)
+        assert row['severity'] == 'error'
+        assert row['range']['start'] == dict(line=6, column=9)
+        assert row['explanation'] == cli_output('explain-error', 'E102').strip()
+        toon = cli_output('lint', '-', '--toon', source=text, expected=2)
+        header, values = toon.splitlines()[-2:]
+        keys = header.partition('{')[2].partition('}')[0].split(',')
+        fields = dict(zip(keys, json.loads('[' + values + ']'), strict=True))
+        for edge in ('start', 'end'):
+            for key in ('line', 'column'):
+                assert fields[f'{edge}_{key}'] == row['range'][edge][key]
 
     def test_explain(self: Self) -> None:
         """Explain known diagnostics and reject nonexistent codes."""

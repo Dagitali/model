@@ -103,6 +103,10 @@ In a new file, use the `ontology` snippet to insert the ontology and version hea
 completion.  For a propositional example, open [propositions.model] and replace `xor` with `⊕` using
 `\xor`.  The verdict stays the same.
 
+The editor uses the same validation as `model fix FILE --format --safe`.  It offers no formatting
+edits if parsing or resolution fails or the resolved program changes.  To preview operator changes
+separately, use `model fix FILE --operators --dry-run`.
+
 To enable automatic formatting when you save, merge these language-specific settings into your user
 settings.
 

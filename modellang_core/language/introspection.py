@@ -88,6 +88,30 @@ def grammar(
     return source.replace('version = "1" ;', f'version = "{version}" ;')
 
 
+def normalize_connectives(
+    expression: str,
+) -> str:
+    """
+    Canonicalize only complete Boolean tokens in a formula body.
+
+    Parameters
+    ----------
+    expression : str
+        Expression without its declaration name or comment.
+
+    Returns
+    -------
+    str
+        Expression with parser aliases replaced by canonical connectives.
+    """
+    return Parser.pattern.sub(
+        lambda token: (
+            OPERATORS[token[0]] if OPERATORS.get(token[0]) in CONNECTIVES else token[0]
+        ),
+        expression,
+    )
+
+
 def operators(
     query: str | None = None,
 ) -> list[Operator]:

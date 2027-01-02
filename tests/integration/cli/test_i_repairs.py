@@ -65,6 +65,67 @@ class TestRepairs:
         )['applied']
         assert path.read_bytes() == source.replace('X: Cell', 'X: bio.Cell').encode()
 
+    def test_normalization(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve formula grouping, comments, line endings, and proof status.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary directory for a formula with an invalid converse.
+        """
+        path = tmp_path / 'logic.model'
+        text = (
+            'ontology:Demo\r\nversion:  1\r\npropositions:\r\n  - P\r\n  - Q\r\n'
+            'axioms:\r\n  rule: (P and P) -> Q # and -> 🐭  \r\n  given: Q\r\n'
+            'theorems:\r\n  converse: P or P'
+        )
+        path.write_bytes(text.encode())
+        before = invoke_json(dict, 'counterexample', path)
+        assert before['results'][0]['status'] == 'INVALID'
+        flags = ('--format', '--operators', '--json')
+        plan = invoke_json(dict, 'fix', path, *flags)
+        assert not plan['applied'] and 'No newline at end of file' in plan['diff']
+        assert path.read_bytes() == text.encode()
+        assert invoke_json(
+            dict,
+            'fix',
+            path,
+            '--safe',
+            '--revision',
+            plan['revision'],
+            *flags,
+        )['applied']
+        expected = (
+            'ontology: Demo\r\nversion: 1\r\npropositions:\r\n  - P\r\n  - Q\r\n'
+            'axioms:\r\n  rule: (P ∧ P) ⇒ Q # and -> 🐭\r\n  given: Q\r\n'
+            'theorems:\r\n  converse: P ∨ P'
+        )
+        assert path.read_bytes() == expected.encode()
+        assert invoke_json(dict, 'counterexample', path) == before
+        assert not invoke_json(dict, 'fix', path, '--safe', *flags)['applied']
+
+    def test_policy(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Never use automatic normalization to select a declaration.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary directory for the source.
+        """
+        path = tmp_path / 'mouse.model'
+        path.write_text(SOURCE, encoding='utf8')
+        assert 'review' in cli_error('fix', path, '--safe', '--operators')
+        assert 'separately' in cli_error('fix', path, '--format', '--choice', 'Mouse')
+        assert path.read_bytes() == SOURCE.encode()
+
     def test_preview(
         self: Self,
         tmp_path: Path,

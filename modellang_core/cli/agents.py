@@ -201,7 +201,7 @@ def diagnostics(
         )
     digest = revision(source)
     lines.append(
-        f'repairs[{len(rows)}]{{reason_code,end_line,end_column,expected_kind,candidates,revision,review_policy}}:',
+        f'repairs[{len(rows)}]{{reason_code,end_line,end_column,expected_kind,candidates,revision,review_policy,start_line,start_column}}:',
     )
     for row in rows:
         record = report(row, source, digest, cause)
@@ -214,6 +214,8 @@ def diagnostics(
             json.dumps(record['candidates'], ensure_ascii=False),
             digest,
             record['review_policy'],
+            record['range']['start']['line'],
+            record['range']['start']['column'],
         )
         lines.append('  ' + ','.join(json.dumps(v, ensure_ascii=False) for v in values))
     return '\n'.join(lines)

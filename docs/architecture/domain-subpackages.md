@@ -361,7 +361,7 @@ files require separate checks.
 | `modellang_core.documents.tracing` | `trace_document` | `documents.citation`, `documents.extraction`, `kernel`, `language.validation` | `cli.documents` |
 | `modellang_core.editor.document` | `Doc` | `distribution.packages`, `editor.positions`, `language.diagnostics`, `language.loading`, `language.repairs`, `language.source`, `language.validation`, `lexical`, `ontology`, `ontology.standard_library`, `presentation.explanations`, `runtime.execution`, `verification.certificates` | `editor.server`, `editor.workbench`, `editor.workspace` |
 | `modellang_core.editor.positions` | `span` | `ontology` | `editor.document`, `editor.server`, `editor.workspace` |
-| `modellang_core.editor.server` | `serve` | `editor.document`, `editor.positions`, `editor.workbench`, `editor.workspace`, `language.repairs`, `lexical`, `version` | `cli.main` |
+| `modellang_core.editor.server` | `serve` | `editor.document`, `editor.positions`, `editor.workbench`, `editor.workspace`, `language.repairs`, `version` | `cli.main` |
 | `modellang_core.editor.workbench` | `Workbench` | `editor.document`, `interactive.construct`, `interactive.explorer`, `kernel` | `editor.server` |
 | `modellang_core.editor.workspace` | `Workspace` | `distribution.packages`, `editor.document`, `editor.positions`, `language.introspection`, `language.syntax`, `lexical`, `math.probability`, `ontology`, `ontology.concepts`, `ontology.standard_library`, `ontology.vocabulary` | `cli.inspection`, `editor.server` |
 | `modellang_core.interactive.comparison` | `compare_versions` | `language.provenance`, `language.validation`, `logic.horn`, `logic.learning`, `logic.proofs.prover`, `logic.proofs.solver`, `presentation.rendering` | `interactive.explorer` |

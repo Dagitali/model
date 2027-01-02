@@ -80,7 +80,7 @@ HELP_TOPICS = {
     'check': 'usage: model check FILE [--json]\nValidate syntax and premises without requiring every goal to hold.',
     'diagnose': 'usage: model diagnose FILE [--json]\nValidate and suggest repairs.',
     'explain-error': 'usage: model explain-error CODE [--json]\nExplain a diagnostic code.',
-    'fix': 'usage: model fix FILE [--dry-run] [--safe | --choice NAME] [--revision SHA256] [--json]\nPreview or apply checked edits.',
+    'fix': 'usage: model fix FILE [--dry-run] [--safe | --choice NAME] [--format] [--operators] [--revision SHA256] [--json]\nPreview or apply checked edits.',
     'lint': 'usage: model lint FILE [--json | --toon]\nReport problems and warnings in a source file.',
     'verify': (
         'usage: model verify PROOF [--against SOURCE] [--json]\n'

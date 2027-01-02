@@ -730,7 +730,7 @@ uv run --group test python -m pytest -v
 | `model check FILE [--json]` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
 | `model diagnose FILE [--json]` | Validate premises and report source revisions, ranges, and reviewable candidates. |
 | `model explain-error CODE [--json]` | Explain a diagnostic code such as `E103`. |
-| `model fix FILE [--dry-run] [--safe]` | Preview by default. Use `--safe` to remove trailing whitespace after a resolved-program comparison. A reviewed spelling requires `--choice NAME --revision SHA256`. |
+| `model fix FILE [--dry-run] [--safe] [--format] [--operators]` | Preview by default. Use `--safe` to write whitespace and selected style changes after a resolved-program comparison. A reviewed spelling requires `--choice NAME --revision SHA256`. |
 | `model lint FILE` | Parse, link, and check declarations. Choose `--json` for an array or `--toon` for tabular diagnostics. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
@@ -763,8 +763,9 @@ global error.  W001 flags trailing whitespace, W002 an alias with no direct refe
 self-inclusion, and W004 a repeated fact.  An unreferenced import can still contribute premises.
 
 Nonempty TOON lint output pairs the existing `diagnostics` table with a `repairs` table in the same
-row order.  The latter includes a reason code, exclusive end position, expected kind, JSON-encoded
-candidates, source revision, and review policy.  Clean output stays `diagnostics[0]:`.
+row order.  The latter includes a reason code, start and exclusive end positions, expected kind,
+JSON-encoded candidates, source revision, and review policy.  Use the repair range for edits.  The
+original diagnostic may point to the enclosing declaration.  Clean output stays `diagnostics[0]:`.
 
 ## Design Boundaries
 

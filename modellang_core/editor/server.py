@@ -15,7 +15,6 @@ from collections.abc import Callable
 from typing import Any, BinaryIO, Self
 
 from ..language.repairs import revised, revision
-from ..lexical import ID
 from ..version import runtime_version
 from .document import TYPES, Doc, overlay
 from .positions import path_of, protected, span
@@ -367,12 +366,14 @@ def format_edits(
     list of dict
         Replacement text with UTF-16 ranges for changed lines.
     """
+    try:
+        changed = revised(doc.text, doc.path, [], formatting=True)
+    except (ValueError, OSError, RecursionError):
+        return []
     result: list[dict[str, object]] = []
-    for i, raw in enumerate(doc.lines):
+    for i, (raw, new) in enumerate(zip(doc.lines, changed.split('\n'), strict=True)):
         line = raw.removesuffix('\r')
-        clean = line.rstrip()
-        clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', clean)
-        clean = re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
+        clean = new.removesuffix('\r')
         if clean != line:
             result.append(dict(range=span(i, line, 0, len(line)), newText=clean))
     return result

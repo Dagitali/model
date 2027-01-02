@@ -21,6 +21,42 @@ from .arguments import parse_arguments
 # SECTION: PROTECTED FUNCTIONS
 
 
+def _diff(
+    path: str,
+    source: str,
+    changed: str,
+) -> str:
+    """
+    Keep removed and added lines separate even without a final newline.
+
+    Parameters
+    ----------
+    path : str
+        Display name.
+    source : str
+        Original source.
+    changed : str
+        Validated edits.
+
+    Returns
+    -------
+    str
+        Unified preview with missing newline markers.
+    """
+    diff = unified_diff(
+        source.splitlines(True),
+        changed.splitlines(True),
+        fromfile=path,
+        tofile=path,
+    )
+    return ''.join(
+        line
+        if line.endswith(('\n', '\r'))
+        else line + '\n\\ No newline at end of file\n'
+        for line in diff
+    )
+
+
 def _replace(
     path: Path,
     source: str,
@@ -94,6 +130,16 @@ def command(
             action='store_true',
             help='preview without writing',
         )
+        parser.add_argument(
+            '--format',
+            action='store_true',
+            help='include editor key spacing in normalization',
+        )
+        parser.add_argument(
+            '--operators',
+            action='store_true',
+            help='include canonical Boolean operators in named formulas',
+        )
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument(
             '--safe',
@@ -122,6 +168,9 @@ def command(
                 else text,
             )
             return 0
+        style = action == 'fix' and (args.format or args.operators)
+        if style and args.choice is not None:
+            raise ValueError('review --choice separately from normalization')
         path = None if args.file == '-' else Path(args.file)
         source = sys.stdin.read() if path is None else path.read_bytes().decode()
         digest = revision(source)
@@ -138,29 +187,39 @@ def command(
             preview = args.dry_run or not (args.safe or args.choice is not None)
             result.update(applied=False, diff='')
             choice = args.choice
-            if preview and not args.safe and choice is None and status == 2:
+            if (
+                preview
+                and not args.safe
+                and not style
+                and choice is None
+                and status == 2
+            ):
                 edits = findings[0]['candidates']
                 if len(edits) == 1 and findings[0]['revision'] == digest:
                     choice = edits[0]['replacement']
             if choice is not None or status != 2:
                 if not preview and args.choice is not None and not args.revision:
                     raise ValueError('reviewed edits require --revision')
-                changed = revised(source, path, findings, choice)
-                result['diff'] = ''.join(
-                    unified_diff(
-                        source.splitlines(True),
-                        changed.splitlines(True),
-                        fromfile=args.file,
-                        tofile=args.file,
-                    ),
+                changed = revised(
+                    source,
+                    path,
+                    findings,
+                    choice,
+                    formatting=args.format,
+                    operators=args.operators,
                 )
+                result['diff'] = _diff(args.file, source, changed)
                 if not preview and changed != source:
                     if path is None:
                         raise ValueError('cannot write to stdin')
                     _replace(path, source, changed)
                     result.update(applied=True, new_revision=revision(changed))
                 status = 0
-            elif preview and not args.safe:
+            elif preview and not args.safe and not style:
+                if not findings[0]['candidates']:
+                    result['review'] = (
+                        'No automatic edit. Review this diagnostic manually.'
+                    )
                 status = 0
             else:
                 result['message'] = 'explicit review and choice required'
@@ -173,14 +232,17 @@ def command(
                 print(
                     f'{row['path']}:{pos['line']}:{pos['column']} {row['reason_code']} {row['message']}',
                 )
+                print(' ', row['explanation'])
                 for edit in row['candidates']:
                     print(
                         f'  {row['review_policy']} {edit['original']!r} → {edit['replacement']!r}',
                     )
+            if result.get('review'):
+                print(result['review'])
             if result.get('message'):
                 print(result['message'], file=sys.stderr)
             if result.get('diff'):
-                print(result['diff'])
+                print(result['diff'], end='')
             if result.get('applied'):
                 print('Applied', result['new_revision'])
         return status
