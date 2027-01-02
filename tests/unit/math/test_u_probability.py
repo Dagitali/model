@@ -18,6 +18,8 @@ from modellang_core.math import probability
 class TestProbabilityValues:
     """Exercise probability values."""
 
+    # SECTION: FIXTURES
+
     @pytest.fixture
     def engine(self: Self) -> probability.Engine:
         """
@@ -32,6 +34,10 @@ class TestProbabilityValues:
             dict(weights={}, variables={'Coin': {'0': '1/2', '1': '1/2'}}, bayesian={}),
             None,
         )
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_inconclusive_event(self: Self) -> None:
         """Preserve solver uncertainty and retry without a cached mass."""
@@ -169,6 +175,8 @@ class TestProbabilityValues:
         assert engine.value('expectation(Coin)') == Fraction(1, 2)
         if valid:
             assert len(proof['trace']) == 1
+
+    # !SECTION
 
 
 # !SECTION

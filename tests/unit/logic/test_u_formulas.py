@@ -121,6 +121,31 @@ theorems:
         assert not ok
         assert 'UNKNOWN theorem' in out
 
+    @serialization_layouts
+    def test_old_style(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Read earlier formula syntax.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
+        src = f"""{BASE}is_a:
+  A: B
+theorems:
+  old:
+    given: ?x is_a A
+    prove: ?x is_a B
+"""
+        original = parse(src)
+        formatted = serialize(original, table_layout)
+        assert dump_ir(original) == dump_ir(parse(formatted))
+        assert execute(formatted)[0]
+
     def test_outcomes_and_failed_lemma(self: Self) -> None:
         """Preserve verdicts when a lemma fails."""
         ok, out = run_logic("""axioms:
@@ -153,31 +178,6 @@ theorems:
         ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
         assert ok
         assert 'PROVED' not in out
-
-    @serialization_layouts
-    def test_old_style(
-        self: Self,
-        table_layout: bool,
-    ) -> None:
-        """
-        Read earlier formula syntax.
-
-        Parameters
-        ----------
-        table_layout : bool
-            Serialize tables when true and blocks otherwise.
-        """
-        src = f"""{BASE}is_a:
-  A: B
-theorems:
-  old:
-    given: ?x is_a A
-    prove: ?x is_a B
-"""
-        original = parse(src)
-        formatted = serialize(original, table_layout)
-        assert dump_ir(original) == dump_ir(parse(formatted))
-        assert execute(formatted)[0]
 
 
 class TestPredicates:
@@ -217,6 +217,16 @@ class TestPredicates:
                 f'axioms:\n  bad: {call}',
             )
 
+    def test_class_constraint(self: Self) -> None:
+        """A true predicate cannot contradict its argument's class."""
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            run_logic("""predicates:
+  Marked: [A]
+axioms:
+  mark: Marked(a)
+  exclude: not A(a)
+""")
+
     @pytest.mark.parametrize(
         ('declaration', 'error'),
         [
@@ -244,16 +254,6 @@ class TestPredicates:
         """
         with pytest.raises(ValueError, match='line 10: .*' + error):
             parse(BASE + 'predicates:\n  ' + declaration)
-
-    def test_class_constraint(self: Self) -> None:
-        """A true predicate cannot contradict its argument's class."""
-        with pytest.raises(ValueError, match='inconsistent premises'):
-            run_logic("""predicates:
-  Marked: [A]
-axioms:
-  mark: Marked(a)
-  exclude: not A(a)
-""")
 
     def test_mixed_sorts(self: Self) -> None:
         """Preserve ordered arguments across serialization and proof."""

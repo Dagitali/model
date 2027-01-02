@@ -47,6 +47,8 @@ FUNCTIONS = (
 class TestTruthTables:
     """Check classifications across the complete assignment space."""
 
+    # SECTION: FIXTURES
+
     @pytest.fixture
     def facts(self: Self) -> Facts:
         """
@@ -60,6 +62,10 @@ class TestTruthTables:
         facts = checked_file(EXAMPLE)[1]
         assert isinstance(facts, Facts)
         return facts
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     @pytest.mark.parametrize(
         ('expression', 'results'),
@@ -92,6 +98,34 @@ class TestTruthTables:
         table = truth_table(facts, expression, max_rows=4)
         assert table['classification'] == 'contingency'
         assert [row[-1] for row in table['rows']] == results
+
+    @pytest.mark.parametrize('mask', range(16), ids=FUNCTIONS)
+    def test_boolean_functions(
+        self: Self,
+        facts: Facts,
+        mask: int,
+    ) -> None:
+        """
+        Compare every binary truth vector and both forms against its bits.
+
+        Parameters
+        ----------
+        facts : Facts
+            Checked declarations for both variables.
+        mask : int
+            Expected output bits in false-first assignment order.
+        """
+        expression = FUNCTIONS[mask]
+        result = analyze(facts, expression, cnf=True, dnf=True, max_rows=4)
+        assert result['valid'] is (mask == 15)
+        assert result['satisfiable'] is (mask != 0)
+        for formula in (expression, result['cnf'], result['dnf']):
+            table = truth_table(facts, formula)
+            outputs = {row[:-1]: row[-1] for row in table['rows']}
+            for index, (p, q) in enumerate(product((False, True), repeat=2)):
+                values = {'P': p, 'Q': q}
+                key = tuple(values[name] for name in table['variables'])
+                assert outputs[key] is bool(mask & (8 >> index))
 
     @pytest.mark.parametrize(
         ('expression', 'classification', 'rows'),
@@ -127,34 +161,6 @@ class TestTruthTables:
         table = truth_table(facts, expression, max_rows=len(rows))
         assert table['classification'] == classification
         assert table['rows'] == rows
-
-    @pytest.mark.parametrize('mask', range(16), ids=FUNCTIONS)
-    def test_boolean_functions(
-        self: Self,
-        facts: Facts,
-        mask: int,
-    ) -> None:
-        """
-        Compare every binary truth vector and both forms against its bits.
-
-        Parameters
-        ----------
-        facts : Facts
-            Checked declarations for both variables.
-        mask : int
-            Expected output bits in false-first assignment order.
-        """
-        expression = FUNCTIONS[mask]
-        result = analyze(facts, expression, cnf=True, dnf=True, max_rows=4)
-        assert result['valid'] is (mask == 15)
-        assert result['satisfiable'] is (mask != 0)
-        for formula in (expression, result['cnf'], result['dnf']):
-            table = truth_table(facts, formula)
-            outputs = {row[:-1]: row[-1] for row in table['rows']}
-            for index, (p, q) in enumerate(product((False, True), repeat=2)):
-                values = {'P': p, 'Q': q}
-                key = tuple(values[name] for name in table['variables'])
-                assert outputs[key] is bool(mask & (8 >> index))
 
     def test_equivalence(
         self: Self,
@@ -198,6 +204,8 @@ class TestTruthTables:
             truth_table(facts, 'true', max_rows=limit)
         with pytest.raises(ValueError, match='--max-terms must be a positive integer'):
             analyze(facts, 'P', cnf=True, max_terms=limit)
+
+    # !SECTION
 
 
 # !SECTION

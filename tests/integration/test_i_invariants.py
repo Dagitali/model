@@ -20,6 +20,16 @@ from modellang_core.language.validation import checked
 from modellang_core.verification.certificates import certificate
 from tests.support.cli import cli_output
 
+# SECTION: TYPE ALIASES
+
+
+type Pairs = set[tuple[str, str]]
+type Rules = list[tuple[str, str]]
+
+
+# !SECTION
+
+
 # SECTION: CONSTANTS
 
 
@@ -32,8 +42,6 @@ WORLDS = [
     for world in combinations(SYMBOLS, size)
 ]
 HEADER = 'ontology: Tiny\nversion: 1\ndeclarations: implicit\n'
-type Pairs = set[tuple[str, str]]
-type Rules = list[tuple[str, str]]
 
 SYMBOL = st.sampled_from(SYMBOLS)
 EDGES = st.sets(st.tuples(SYMBOL, SYMBOL), min_size=1, max_size=8)

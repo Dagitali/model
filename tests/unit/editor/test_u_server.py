@@ -37,6 +37,25 @@ class TestMessageFraming:
         with patch('sys.stdin', buffer=BytesIO(frame(method='exit'))):
             assert serve() == 1
 
+    @pytest.mark.parametrize(
+        'length',
+        [b'', b'Content-Length: -1', b'Content-Length: 33554433'],
+    )
+    def test_invalid_length(
+        self: Self,
+        length: bytes,
+    ) -> None:
+        """
+        Reject missing, negative, and oversized lengths before reading data.
+
+        Parameters
+        ----------
+        length : bytes
+            Invalid or absent framing header.
+        """
+        with pytest.raises(ValueError, match='invalid Content-Length'):
+            receive(BytesIO(length + b'\r\n\r\n'))
+
     def test_recovery(
         self: Self,
         capsysbinary: pytest.CaptureFixture[bytes],
@@ -86,25 +105,6 @@ class TestMessageFraming:
         """Reject a short frame even when the available bytes form JSON."""
         with pytest.raises(ValueError, match='truncated'):
             receive(BytesIO(b'Content-Length: 3\r\n\r\n{}'))
-
-    @pytest.mark.parametrize(
-        'length',
-        [b'', b'Content-Length: -1', b'Content-Length: 33554433'],
-    )
-    def test_invalid_length(
-        self: Self,
-        length: bytes,
-    ) -> None:
-        """
-        Reject missing, negative, and oversized lengths before reading data.
-
-        Parameters
-        ----------
-        length : bytes
-            Invalid or absent framing header.
-        """
-        with pytest.raises(ValueError, match='invalid Content-Length'):
-            receive(BytesIO(length + b'\r\n\r\n'))
 
 
 # !SECTION

@@ -58,24 +58,6 @@ class TestDocument(EditorSuite):
         assert (error['code'], error['severity']) == ('proof-disproved', 1)
         assert error['range']['start']['line'] == line
 
-    def test_lenses(self: Self) -> None:
-        """Display proof outcomes above their declarations."""
-        with patch(
-            'modellang_core.editor.document.execute_prepared',
-            side_effect=ValueError('invalid proof'),
-        ):
-            assert self.request('codeLens') == []
-        lens = self.request('codeLens')[0]
-        declaration = LINES.index('  square_is_quadrilateral:')
-        assert lens['range']['start']['line'] == declaration
-        assert lens['command']['command'] == 'model.explore'
-        assert 'PROVED' in lens['command']['title']
-        proofs = self.request('model/proofs')
-        assert 'Every square is a rectangle' in proofs[0]['detail']
-        self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'))
-        titles = [row['command']['title'] for row in self.request('codeLens')]
-        assert [title.split()[0] for title in titles] == ['PROVED', 'UNKNOWN']
-
     def test_lens_order(self: Self) -> None:
         """Match named and anonymous goals and ignore surplus solver output."""
         self.change(
@@ -98,6 +80,24 @@ class TestDocument(EditorSuite):
             'Tile is_a Rectangle',
         ]
         assert results[0]['line'] < results[1]['line']
+
+    def test_lenses(self: Self) -> None:
+        """Display proof outcomes above their declarations."""
+        with patch(
+            'modellang_core.editor.document.execute_prepared',
+            side_effect=ValueError('invalid proof'),
+        ):
+            assert self.request('codeLens') == []
+        lens = self.request('codeLens')[0]
+        declaration = LINES.index('  square_is_quadrilateral:')
+        assert lens['range']['start']['line'] == declaration
+        assert lens['command']['command'] == 'model.explore'
+        assert 'PROVED' in lens['command']['title']
+        proofs = self.request('model/proofs')
+        assert 'Every square is a rectangle' in proofs[0]['detail']
+        self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'))
+        titles = [row['command']['title'] for row in self.request('codeLens')]
+        assert [title.split()[0] for title in titles] == ['PROVED', 'UNKNOWN']
 
     def test_mixed_declarations(self: Self) -> None:
         """Keep list-valued instance entries out of the symbol index."""

@@ -18,13 +18,6 @@ from tests.support.workspace import WorkspaceSuite
 class TestDictionaryFiles(WorkspaceSuite):
     """Validate dictionary contents before interpreting sentences."""
 
-    def test_dictionary_without_labels(self: Self) -> None:
-        """Reject a declaration-only file without vocabulary labels."""
-        path = self.root / 'empty.model'
-        path.write_text('ontology: Empty\nversion: 1\n', encoding='utf-8')
-        with pytest.raises(ValueError, match='expected a vocabulary file'):
-            dictionary(path, 'en')
-
     def test_dictionary_cannot_add_premises(self: Self) -> None:
         """Prevent dictionaries from supplying premises."""
         p = self.root / 'v.model'
@@ -35,6 +28,13 @@ class TestDictionaryFiles(WorkspaceSuite):
         )
         with pytest.raises(ValueError, match='declarations'):
             dictionary(p, 'en')
+
+    def test_dictionary_without_labels(self: Self) -> None:
+        """Reject a declaration-only file without vocabulary labels."""
+        path = self.root / 'empty.model'
+        path.write_text('ontology: Empty\nversion: 1\n', encoding='utf-8')
+        with pytest.raises(ValueError, match='expected a vocabulary file'):
+            dictionary(path, 'en')
 
 
 # !SECTION

@@ -123,6 +123,25 @@ class TestNegation(ReplSuite):
         self.assert_rejected('Tile is a square.', 'CONTRADICTION')
         assert 'CONTRADICTION' in self.send(':conflicts')
 
+    @pytest.mark.parametrize(
+        'area',
+        'si physics chemistry biology geology meteorology astronomy computer_science'.split(),
+    )
+    def test_sciences(
+        self: Self,
+        area: str,
+    ) -> None:
+        """
+        Check negative facts in science examples.
+
+        Parameters
+        ----------
+        area : str
+            Science example to prove independently.
+        """
+        out = cli_output('prove', EXAMPLES / 'sciences' / f'{area}.model')
+        assert 'PROVED goal' in out
+
     def test_script(self: Self) -> None:
         """Replay the signed reasoning script."""
         out = run_script('negation')
@@ -142,25 +161,6 @@ class TestNegation(ReplSuite):
         assert 'ABCD' in self.send(':select ?x where ¬?x has_a sides 3')
         with pytest.raises(ValueError, match='RDF'):
             build(self.shell.source)
-
-    @pytest.mark.parametrize(
-        'area',
-        'si physics chemistry biology geology meteorology astronomy computer_science'.split(),
-    )
-    def test_sciences(
-        self: Self,
-        area: str,
-    ) -> None:
-        """
-        Check negative facts in science examples.
-
-        Parameters
-        ----------
-        area : str
-            Science example to prove independently.
-        """
-        out = cli_output('prove', EXAMPLES / 'sciences' / f'{area}.model')
-        assert 'PROVED goal' in out
 
 
 # !SECTION

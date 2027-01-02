@@ -62,29 +62,17 @@ class TestExchange:
 
     graph: Graph
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
     def prepare_graph(cls: type[Self]) -> None:
         """Build the read-only reference graph once for all formats."""
         cls.graph, _ = build(SRC)
 
-    @pytest.mark.parametrize('rdf_format', sorted(exchange.FORMATS))
-    def test_roundtrip(
-        self: Self,
-        rdf_format: str,
-    ) -> None:
-        """
-        Compare graphs after serialization and import.
+    # !SECTION
 
-        Parameters
-        ----------
-        rdf_format : str
-            Serialization format under test.
-        """
-        graph = self.graph
-        restored = read_graph(encode(graph, rdf_format), rdf_format)
-        assert isomorphic(graph, restored)
-        assert isomorphic(graph, build(restore(restored))[0])
+    # SECTION: TESTS
 
     def test_cardinality(self: Self) -> None:
         """Retain both bounds of a required single-valued attribute."""
@@ -155,15 +143,6 @@ class TestExchange:
         else:
             assert output.strip() == html(self.graph).strip()
 
-    def test_proposition_projection(self: Self) -> None:
-        """Require explicit projection before omitting a proposition."""
-        source = SRC + 'propositions:\n  - Ready\n'
-        for command in [('export', '-'), ('graph', '-'), ('diff', '-', FILE)]:
-            code, output, error = invoke(*command, source=source)
-            assert code == 2
-            assert not output
-            assert 'outside the graph profile: Geometry.Ready' in error
-
     def test_property(self: Self) -> None:
         """Preserve property statements."""
         src = """ontology: People
@@ -191,6 +170,33 @@ proofs:
         graph, _ = build(src)
         assert isomorphic(graph, build(restore(graph))[0])
 
+    def test_proposition_projection(self: Self) -> None:
+        """Require explicit projection before omitting a proposition."""
+        source = SRC + 'propositions:\n  - Ready\n'
+        for command in [('export', '-'), ('graph', '-'), ('diff', '-', FILE)]:
+            code, output, error = invoke(*command, source=source)
+            assert code == 2
+            assert not output
+            assert 'outside the graph profile: Geometry.Ready' in error
+
+    @pytest.mark.parametrize('rdf_format', sorted(exchange.FORMATS))
+    def test_roundtrip(
+        self: Self,
+        rdf_format: str,
+    ) -> None:
+        """
+        Compare graphs after serialization and import.
+
+        Parameters
+        ----------
+        rdf_format : str
+            Serialization format under test.
+        """
+        graph = self.graph
+        restored = read_graph(encode(graph, rdf_format), rdf_format)
+        assert isomorphic(graph, restored)
+        assert isomorphic(graph, build(restore(restored))[0])
+
     def test_unsupported(self: Self) -> None:
         """Identify unsupported exchange features."""
         src = (EXAMPLES / 'language/shapes.model').read_text(encoding='utf-8')
@@ -198,6 +204,8 @@ proofs:
             build(src)
         project = partial(exchange.build, project=True)
         assert project(src)[1] == ['Shapes.negative_1']
+
+    # !SECTION
 
 
 # !SECTION

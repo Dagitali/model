@@ -16,6 +16,12 @@ from . import run_math
 class TestEvaluation:
     """Exercise exact calculations and quantified formulas."""
 
+    def test_integer_refutation(self: Self) -> None:
+        """Refute an impossible integer equation."""
+        ok, out = run_math('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
+        assert not ok
+        assert 'REFUTED theorem T.false_claim' in out
+
     @pytest.mark.parametrize(
         'claim',
         [
@@ -69,12 +75,6 @@ class TestEvaluation:
         ok, out = run_math(f'theorems:\n  claim: {claim}')
         assert ok, out
         assert 'PROVED theorem T.claim' in out
-
-    def test_integer_refutation(self: Self) -> None:
-        """Refute an impossible integer equation."""
-        ok, out = run_math('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
-        assert not ok
-        assert 'REFUTED theorem T.false_claim' in out
 
 
 # !SECTION

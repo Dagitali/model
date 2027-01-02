@@ -23,6 +23,9 @@ MODEL source headers.
 - [Unified Reasoning](#unified-reasoning)
 - [Interface Guarantees](#interface-guarantees)
 - [Local Protocol](#local-protocol)
+- [Bounded Reasoning Services](#bounded-reasoning-services)
+  - [Local REST](#local-rest)
+  - [MCP Over Standard Streams](#mcp-over-standard-streams)
 - [Check Interoperability](#check-interoperability)
 
 ## Install from the Extracted Project
@@ -210,6 +213,69 @@ sequenceDiagram
     C->>P: Close standard input
     Note over P: Exit on EOF
 ```
+
+## Bounded Reasoning Services
+
+Use an installed or editable copy of MODEL.  Both transports expose only `check`, `ask`, `select`,
+and `infer` with the arguments in [Interface Guarantees](#interface-guarantees).  Supply inline
+`source` on every call.  Files, imports, shell commands, and changes to stored ontologies are
+unavailable.  Plain `model sdk` retains its trusted JSON Lines interface.
+
+Each server admits two concurrent calls.  Each call runs in a disposable interpreter with a
+10-second deadline including startup.  Both the incoming message (HTTP body or MCP line) and the
+encoded SDK request must fit in 65,536 UTF-8 bytes.  The serialized SDK result or error is limited
+to 1 MiB before transport wrapping.  A busy server rejects excess work.  Cancellation and
+`DEADLINE_EXCEEDED` stop the worker and establish no verdict.  A completed inference can still
+report an inconclusive result.  Apply OS memory limits for expensive or unfamiliar inputs.
+
+### Local REST
+
+Generate a random secret for each session.  Keep the server on loopback and share its token only
+with trusted local clients.  This POSIX shell example starts the server in the background.  Wait for
+startup before sending the request.
+
+```sh
+export MODEL_SERVICE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+model sdk --rest 8765 &
+server_pid=$!
+```
+
+```sh
+printf 'Authorization: Bearer %s\n' "$MODEL_SERVICE_TOKEN" | curl -sS --header @- \
+  --header 'Content-Type: application/json' --header 'X-Request-Id: q1' \
+  --data '{"source":"ontology: Sample\nclasses:\n  - Shape\n"}' \
+  http://127.0.0.1:8765/v1/check
+kill "$server_pid"
+unset MODEL_SERVICE_TOKEN
+```
+
+POST the arguments as a JSON object to `/v1/check`, `/v1/ask`, `/v1/select`, or `/v1/infer`.  Use a
+unique active `X-Request-Id` of 1–64 ASCII letters, digits, underscores, or hyphens.  The response
+uses the SDK envelope.  Send an authenticated `DELETE /v1/requests/q1` on another connection to
+cancel an active call (202 accepted, 404 absent).  Any holder of the token can cancel a call on this
+server.  Requests require the numeric loopback host and port, a bearer token, and no browser Origin
+header.  POST requires a Content-Length and uncompressed JSON.  Access failures return 403,
+oversized requests 413, busy workers 429, and deadlines 504.
+
+### MCP Over Standard Streams
+
+Configure a local MCP client to launch the installed executable with private pipes.
+
+```json
+{"mcpServers":{"model":{"command":"model","args":["sdk","--mcp"]}}}
+```
+
+The parent process controls access.  The server negotiates MCP `2025-11-25` using `initialize` and
+`notifications/initialized`.  Use `tools/list` to inspect input schemas.  After initialization, a
+`tools/call` request looks like this.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"check","arguments":{"source":"ontology: Sample\nclasses:\n  - Shape\n"}}}
+```
+
+Read `structuredContent.result` or `structuredContent.error` in the tool result.  Match replies by
+request ID because concurrent calls can finish out of order.  Send `notifications/cancelled` with
+`params.requestId` equal to the active call ID to stop work without a tool response.
 
 ## Check Interoperability
 

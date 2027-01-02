@@ -75,13 +75,6 @@ axioms:
             assert 'INCONCLUSIVE' in self.send('Is every tree an organism?')
         assert self.send('Why?').strip() == 'timeout'
 
-    def test_typed(self: Self) -> None:
-        """Use typed declarations in conversation."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        assert 'PROVED' in self.send('Is every tree an organism?')
-        assert 'Solver evidence' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is every organism a tree?')
-
     def test_temporary_questions(self: Self) -> None:
         """Keep ground, universal, and selection requests out of premises."""
         self.send(*SQUARES)
@@ -93,6 +86,13 @@ axioms:
         ):
             assert expected in self.send(question)
             assert self.shell.source == before
+
+    def test_typed(self: Self) -> None:
+        """Use typed declarations in conversation."""
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
+        assert 'PROVED' in self.send('Is every tree an organism?')
+        assert 'Solver evidence' in self.send('Why?')
+        assert 'UNKNOWN' in self.send('Is every organism a tree?')
 
 
 class TestSDKIsolation:

@@ -20,6 +20,8 @@ from modellang_core.math.expressions import Expression
 class TestExpressionParser:
     """Exercise each grammar through its concrete parser."""
 
+    # SECTION: FIXTURES
+
     @pytest.fixture
     def scope(self: Self) -> Module:
         """
@@ -31,6 +33,10 @@ class TestExpressionParser:
             An empty ontology with no imported names.
         """
         return Module('Test', ('Test', {}, [], []), '')
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_formula(
         self: Self,
@@ -113,6 +119,8 @@ class TestExpressionParser:
         with pytest.raises(ValueError) as error:
             parse_formula(source)
         assert str(error.value) == message
+
+    # !SECTION
 
 
 # !SECTION

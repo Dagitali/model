@@ -21,6 +21,8 @@ from tests.support.package_workspace import PackageWorkspace
 class TestPackages(PackageWorkspace):
     """Exercise project commands, documentation, and bundled module hashes."""
 
+    # SECTION: INSTANCE METHODS
+
     def generate_docs(self: Self) -> str:
         """
         Lock the local lesson and generate its package documentation.
@@ -33,6 +35,10 @@ class TestPackages(PackageWorkspace):
         cli_output('lock', self.app, '--offline')
         cli_output('docs', self.app)
         return (self.app / 'dist/ontology.md').read_text(encoding='utf8')
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_conflicting_assumptions(self: Self) -> None:
         """Leave the previous lock intact when a witness breaks consistency."""
@@ -263,6 +269,8 @@ evaluate:
         data['standard']['geometry'] = '0' * 64
         self.lock.write_text(json.dumps(data))
         cli_error('test', self.app)
+
+    # !SECTION
 
 
 # !SECTION

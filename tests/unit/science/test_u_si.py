@@ -14,10 +14,18 @@ import pytest
 from modellang_core.science import si
 from tests.support import InvalidInputSuite
 
-# SECTION: CONSTANTS
+# SECTION: TYPE ALIASES
 
 
 type Quantity = int | str
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS
+
+
 convert: Callable[[Quantity, str, str], F] = si.convert
 add: Callable[[Quantity, str, Quantity, str], F] = si.add
 dimension: Callable[[str], str] = si.dimension
@@ -43,6 +51,36 @@ class TestUnitConversions:
         assert dimension('kg·m·s^-2/N') == '1'
         assert convert('2.5', 'cm^2', 'm^2') == F(1, 4000)
         assert convert('1', '(km/s)^2', 'm^2/s^2') == 10**6
+
+    @pytest.mark.parametrize(
+        ('unit', 'base'),
+        [
+            ('N', 'kg*m/s^2'),
+            ('Pa', 'kg/(m*s^2)'),
+            ('W', 'kg*m^2/s^3'),
+            ('V', 'kg*m^2/(s^3*A)'),
+            ('Ω', 'kg*m^2/(s^3*A^2)'),
+            ('kat', 'mol/s'),
+            ('lm', 'cd*sr'),
+            ('lx', 'cd/m^2'),
+            ('Sv', 'J/kg'),
+            ('F', 's^4*A^2/(kg*m^2)'),
+        ],
+    )
+    def test_derived(
+        self: Self,
+        unit: str,
+        base: str,
+    ) -> None:
+        """
+        Compare derived units with base expressions.
+
+        Parameters
+        ----------
+        unit, base : str
+            Derived symbol and equivalent base expression.
+        """
+        assert convert('1', unit, base) == 1
 
     def test_distinct_kinds(self: Self) -> None:
         """Distinguish quantity kinds with equal dimensions."""
@@ -98,36 +136,6 @@ class TestUnitConversions:
         """Reject unsafe affine unit operations."""
         with pytest.raises(ValueError, match='temperature differences'):
             add(1, 'K', 1, '°C')
-
-    @pytest.mark.parametrize(
-        ('unit', 'base'),
-        [
-            ('N', 'kg*m/s^2'),
-            ('Pa', 'kg/(m*s^2)'),
-            ('W', 'kg*m^2/s^3'),
-            ('V', 'kg*m^2/(s^3*A)'),
-            ('Ω', 'kg*m^2/(s^3*A^2)'),
-            ('kat', 'mol/s'),
-            ('lm', 'cd*sr'),
-            ('lx', 'cd/m^2'),
-            ('Sv', 'J/kg'),
-            ('F', 's^4*A^2/(kg*m^2)'),
-        ],
-    )
-    def test_derived(
-        self: Self,
-        unit: str,
-        base: str,
-    ) -> None:
-        """
-        Compare derived units with base expressions.
-
-        Parameters
-        ----------
-        unit, base : str
-            Derived symbol and equivalent base expression.
-        """
-        assert convert('1', unit, base) == 1
 
 
 @InvalidInputSuite.cases(

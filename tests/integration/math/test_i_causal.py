@@ -26,10 +26,18 @@ from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 from tests.support.subtests import SubtestSuite
 
-# SECTION: CONSTANTS
+# SECTION: TYPE ALIASES
 
 
 type Assignment = dict[str, int]
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS
+
+
 worlds: Callable[[dict[str, object], Assignment], Iterator[tuple[Assignment, F]]] = (
     causal.worlds
 )

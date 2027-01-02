@@ -44,6 +44,8 @@ ORDERED = 'Alice was a student before becoming a teacher.'
 class TestTemporal:
     """Exercise temporal reasoning and dated snapshots."""
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(autouse=True)
     def open_database(self: Self) -> Iterator[None]:
         """
@@ -56,6 +58,10 @@ class TestTemporal:
         """
         with Database(':memory:') as self.db:
             yield
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_bitemporal(self: Self) -> None:
         """Distinguish observation time from revision time."""
@@ -110,35 +116,6 @@ class TestTemporal:
         with Database(destination) as other:
             assert other.query(STUDENTS + ' AT 2020-01-01')['rows'] == ALICE
 
-    @pytest.mark.parametrize(
-        'declaration',
-        [
-            'at: 2023-02-29',
-            'from: 2023-02-29\n      until: present',
-            'until: 2023-02-29\n      from: 2020-01-01',
-        ],
-    )
-    def test_invalid_date_location(
-        self: Self,
-        declaration: str,
-    ) -> None:
-        """
-        Report the invalid date at its field in a timeline.
-
-        Parameters
-        ----------
-        declaration : str
-            Single day or interval beginning with an invalid date field.
-        """
-        source = EDUCATION.replace(
-            'from: 2018-09-01\n      until: 2022-06-01',
-            declaration,
-        )
-        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
-        assert error['code'] == 'E001'
-        line = source.splitlines()[error['line'] - 1]
-        assert line[error['column'] - 1 :] == declaration.splitlines()[0]
-
     def test_interval_overlap_conflict(self: Self) -> None:
         """Detect conflicting overlapping intervals."""
         src = EDUCATION.replace(
@@ -178,6 +155,35 @@ class TestTemporal:
             self.db.load(EDUCATION.replace('2018-09-01', date))
         assert self.db.history() == []
 
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            'at: 2023-02-29',
+            'from: 2023-02-29\n      until: present',
+            'until: 2023-02-29\n      from: 2020-01-01',
+        ],
+    )
+    def test_invalid_date_location(
+        self: Self,
+        declaration: str,
+    ) -> None:
+        """
+        Report the invalid date at its field in a timeline.
+
+        Parameters
+        ----------
+        declaration : str
+            Single day or interval beginning with an invalid date field.
+        """
+        source = EDUCATION.replace(
+            'from: 2018-09-01\n      until: 2022-06-01',
+            declaration,
+        )
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        line = source.splitlines()[error['line'] - 1]
+        assert line[error['column'] - 1 :] == declaration.splitlines()[0]
+
     def test_join(self: Self) -> None:
         """Join dated facts within their common interval."""
         self.db.load(EDUCATION)
@@ -205,6 +211,8 @@ class TestTemporal:
         self.db.load(s)
         q = 'SELECT ?x FROM Atlas WHERE Room inside+ ?x AND Room is_a Open DURING 2024-01-01 TO 2025-01-01 ORDER BY ?x DESC LIMIT 1'
         assert self.db.query(q)['rows'] == [['Atlas.Campus']]
+
+    # !SECTION
 
 
 class TestTemporalExamples(SubtestSuite):
@@ -308,31 +316,6 @@ temporal:
         output = cli_output('prove', '-', source=source)
         assert 'PROVED goal Alice.Student equals Term' in output
 
-    def test_undated_block(self: Self) -> None:
-        """Reject a date hidden beneath an undated marker at its source."""
-        source = """ontology: Dates
-version: 1
-timeline:
-  Alice:
-    Student:
-      undated
-        at: 2024-02-29
-"""
-        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
-        assert (error['code'], error['line'], error['column']) == ('E001', 6, 7)
-        assert 'unexpected nested block' in error['message']
-
-    def test_undated_chain(self: Self) -> None:
-        """Handle a chain of undated facts."""
-        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
-        s = checked_field(compile_time(story), 'model', str)
-        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
-        out = cli_output('prove', '-', source=s + query)
-        assert 'Alice.Teacher before Alice.Principal' in out
-        assert 'Alice.Student before Alice.Teacher' in out
-        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
-            compile_time(f'Alice became a student in 2024. {ORDERED}')
-
     @pytest.mark.parametrize('example', ['geometry', 'intervals'])
     def test_timeout(
         self: Self,
@@ -373,6 +356,31 @@ timeline:
         assert '(timeout)' in output
         assert 'UNKNOWN goal' not in output
         assert 'support:' not in output
+
+    def test_undated_block(self: Self) -> None:
+        """Reject a date hidden beneath an undated marker at its source."""
+        source = """ontology: Dates
+version: 1
+timeline:
+  Alice:
+    Student:
+      undated
+        at: 2024-02-29
+"""
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert (error['code'], error['line'], error['column']) == ('E001', 6, 7)
+        assert 'unexpected nested block' in error['message']
+
+    def test_undated_chain(self: Self) -> None:
+        """Handle a chain of undated facts."""
+        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
+        s = checked_field(compile_time(story), 'model', str)
+        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
+        out = cli_output('prove', '-', source=s + query)
+        assert 'Alice.Teacher before Alice.Principal' in out
+        assert 'Alice.Student before Alice.Teacher' in out
+        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
+            compile_time(f'Alice became a student in 2024. {ORDERED}')
 
 
 # !SECTION
