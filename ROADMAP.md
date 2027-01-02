@@ -78,6 +78,7 @@ These milestones track implementation.  See the [release record checklist] for p
 
 | Capability | Reference |
 | --- | --- |
+| Executable language guides, symbol lookup, and grammar export | [Offline inspection] |
 | Propositional arguments and truth tables | [Propositional logic] |
 | Typed predicates, restricted quantifiers, unique existence, and countermodels | [First-order logic] |
 | Modal logic and possible worlds | [Modal logic] |
@@ -146,6 +147,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
 [design proposals]: DESIGN.md#design-for-human-developers-and-ai-agents
+[Offline inspection]: MANUAL.md#inspect-reasoning-offline
 [release status]: README.md#release-status
 [Release report]: RELEASE.md
 [SDK]: SDK.md

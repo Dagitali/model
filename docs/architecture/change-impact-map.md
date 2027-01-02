@@ -58,6 +58,7 @@ python -m pytest tests/integration/test_i_release.py::TestRelease::test_unknown
 
 | Changed surface | Evidence to inspect | Focused validation | Documentation to review |
 | --- | --- | --- | --- |
+| Built-in executable language guides and inspection | `cli/agents.py`, `cli/guide.py`, `cli/inspection.py`, `language/introspection.py`, `editor/workspace.py`, and both copies of `model.ebnf` | `model guide --run` and `python -m pytest tests/unit/cli tests/integration/cli tests/unit/language/test_u_introspection.py tests/integration/language/test_i_introspection.py` | [Offline inspection] and [audience benchmark] |
 | CLI commands and flags | `cli/` adapters, `cli/registry.py`, `cli/arguments.py`, `cli/reporting.py`, and `interactive/repl.py` | `python -m pytest tests/unit/cli tests/integration/cli tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Shell and proof construction | `interactive/`, `cli/repl.py`, `cli/main.py`, and `editor/workbench.py` | `python -m pytest tests/unit/interactive tests/integration/interactive tests/integration/editor/test_i_workbench.py` | Replay help, pronoun clarification, undo, editor proof sessions, and saved certificates |
 | Offline graph views | `modellang_core/interactive/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/interactive/test_i_explorer.py tests/integration/editor/test_i_workbench.py` and `make check-release` | [Explorer controls and snapshots] |
@@ -132,6 +133,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [testing guide]: ../../CONTRIBUTING.md#testing
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
+[Offline inspection]: ../../MANUAL.md#inspect-reasoning-offline
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
@@ -145,6 +147,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Analogy guide]: ../analogy/README.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
+[audience benchmark]: ../api/benchmarks.md#audience-benchmark
 [Discovery guide]: ../discovery/README.md
 [Packages]: ../distribution/README.md
 [Document guide]: ../documents/README.md

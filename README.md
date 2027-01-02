@@ -231,8 +231,10 @@ uv run model prove examples/standard.model
 
 ### Command Reference
 
-Use `model --help` to list commands and `model prove --help` for proof options.
-See the [command reference] for validation, conversion, diagnostics, and exit codes.
+Use `model --help` to list commands and `model prove --help` for proof options.  To explore the
+language offline, run `model guide logic` and then `model guide logic --run`.  The two examples show
+how declaring a proposition changes the result of a check.  See the [offline inspection guide] for
+symbol lookup and the [command reference] for validation, conversion, diagnostics, and exit codes.
 
 ## Configuration
 
@@ -359,6 +361,7 @@ discussions and report security concerns [privately].
 [distribution readiness]: DEVELOPMENT.md#distribution-readiness
 [MIT License]: LICENSE
 [user manual]: MANUAL.md
+[offline inspection guide]: MANUAL.md#inspect-reasoning-offline
 [installation guide]: MANUAL.md#install-model
 [release report]: RELEASE.md
 [roadmap]: ROADMAP.md

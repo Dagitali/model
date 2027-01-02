@@ -113,7 +113,12 @@ establish that every swan is white.  An agent must preserve the quantifier and s
 
 ### Semantic Introspection
 
-The [offline inspection guide] describes ten offline queries.  Symbol inspection uses the editor
+Some programming languages use their own tools to explain their syntax and semantics.  MODEL draws
+on this idea of a **self-describing language** and applies it to formal reasoning.  Human developers
+and AI agents can inspect an operator's signature, run examples to see why the checker accepts or
+rejects them, and trace a conclusion to the premises and rules it uses.
+
+The [offline inspection guide] describes ten queries.  Symbol inspection uses the editor
 index and checked declarations.  The editor and guide share grammar productions and Boolean operator
 metadata.  CI executes both examples for each language topic and compares the results with text and
 JSON.  The EBNF describes source syntax.  `model schema` describes checked JSON.
