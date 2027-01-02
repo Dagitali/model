@@ -36,7 +36,7 @@ to verify branch rules, environment reviewers, and publisher settings in GitHub 
 | [Documentation] | All PR targets and merge groups | Run `make docs` on Python 3.13, including for code-only changes. |
 | [PR Gates] | GitFlow pushes, integration PRs, and merge groups | Check routing, release records, source quality, and coverage. |
 | [CI] | Integration PRs and merge groups, pushes to `develop`, `main`, release, and hotfix branches, version tags, or manual dispatch | Test dependencies, platforms, clients, and distributions. |
-| [Security] | PR Gates, Monday at 07:23 UTC, or manual dispatch | Audit Python and editor dependencies. |
+| [Security] | PR Gates on pull requests and merge groups, Monday at 07:23 UTC, or manual dispatch | Audit Python and editor dependencies, scan source and Git history, and verify the enterprise image. |
 | [SBOM] | Pushes and PRs targeting `main` or `develop`, or manual dispatch | Generate a validated dependency inventory. |
 | [Installation] | Manual dispatch | Test clean installations across platforms. |
 | [CD] | Push to `develop`, `main`, or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
@@ -124,8 +124,8 @@ The enterprise job builds the order example and scans the saved image once with 
 report includes all packages.  Offline conversion produces the CycloneDX inventory and applies the
 high and critical severity gate to that same report.  The job requires an OS component and compares
 all Python package names and versions with the locked runtime installation.  A passing scan allows
-the job to compare the container and Python results, including evidence.  Review both image digests
-before updating them.
+the job to compare the container and Python results, including evidence.  Review the pinned Python
+base, Trivy, and Gitleaks image digests before updating them.
 
 | Audit | Artifact | Report |
 | --- | --- | --- |

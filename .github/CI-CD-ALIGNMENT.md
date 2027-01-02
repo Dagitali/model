@@ -79,17 +79,18 @@ environment reviewers and publisher bindings against the [PyPI guide] before del
 
 ### Dependency Coverage
 
-Both projects test the newest and lowest direct runtime dependencies on each supported Python
-version.  MODEL keeps its locked cross-platform matrix separate.  For the lower-bound jobs, uv
-resolves `requirements.txt` with two CI-only constraints.
+MODEL tests the newest allowed runtime dependencies and the lowest direct dependencies on Linux with
+Python 3.13 and 3.14.  The locked cross-platform matrix runs separately.
 
-- Use Z3 from `uv.lock` because `z3-solver==4.12.0.0` imports `pkg_resources` without declaring a
-  provider.
-- On Python 3.14, use RDFLib 7.1.4 or later.  Versions 7.1.0 through 7.1.3 fail during import.
-  Python 3.13 still exercises RDFLib 7.1.0.
+The lower-bound jobs resolve `requirements.txt` with two additional constraints in [CI].
 
-The Z3 and RDFLib dependency ranges are unchanged.  Revisit the package minimums before removing
-these constraints.  Passing CI does not establish compatibility with the excluded versions.
+- Z3 is pinned to the version in `uv.lock`.  It currently matches the declared minimum,
+  `z3-solver>=5.5.0.0`.  If the lock advances, these jobs will test the locked version even when an
+  older version still satisfies the minimum.
+- The Python 3.14 constraint `rdflib>=7.1.4` has no effect because both interpreters already require
+  `rdflib>=7.6.0,<8`.
+
+Revisit the extra constraints when updating the dependency matrix.
 
 ## Validation and Integration
 

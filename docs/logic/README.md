@@ -298,10 +298,13 @@ restriction requires an individual that is both a mouse and small.  With no mice
 statement holds and the existential statement fails.
 
 The restriction after a list applies to every variable in that list.  Here `at_most_one` says that
-any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Remove
-either `witness` or `at_most_one` and the result becomes `UNKNOWN`.  Jerry could be the only named
-mouse while another mouse remains unnamed.  Two names alone also need not denote different
-individuals.
+any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Removing
+either premise below changes the result to `UNKNOWN` for a different reason.
+
+- Without `witness`, there could be no mice at all.
+- Without `at_most_one`, Jerry could be the only mouse or there could be another, unnamed mouse.
+
+Two names alone also need not denote different individuals.
 
 Use `∃! ?x. Mouse(?x)` for exactly one mouse or `∃! ?x: Mouse. Small(?x)` for exactly one small
 mouse.  The latter allows other mice that are not small.  Unique existence binds one variable.  Nest
