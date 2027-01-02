@@ -4,6 +4,7 @@
 Exercise editor workspace requests on open buffers.
 """
 
+import json
 import shutil
 from typing import Self
 
@@ -68,6 +69,12 @@ class TestWorkspace(EditorSuite):
         (finding,) = self.diagnostics
         assert "ambiguous class 'Cell'" in finding['message']
         assert 'Biology.Cell or Spreadsheet.Cell' in finding['message']
+        locations = [info['location'] for info in finding['relatedInformation']]
+        assert self.request('definition', row, 18) == locations
+        assert {loc['uri'] for loc in locations} == {
+            (self.root / f'{name}.model').as_uri()
+            for name in ('biology', 'spreadsheet')
+        }
         start = finding['range']['start']
         assert start == {'line': row, 'character': 16}
         choices = {
@@ -100,6 +107,26 @@ class TestWorkspace(EditorSuite):
         assert 'Biology.Cell' not in {
             item['label'] for item in self.request('completion', row, 20)
         }
+
+    def test_dictionary_spellings(self: Self) -> None:
+        """Complete labels and predicates against a local vocabulary."""
+        source = (EXAMPLES / 'language/mice.model').read_text(encoding='utf8')
+        path = self.root / 'lib.model'
+        self.open(source, path)
+        self.change(IMPORT + '\ninstances:\n  Tom: house_mou')
+        options = self.request('completion', 5, 16)
+        assert 'g.Mouse' in {item['label'] for item in options}
+        self.change(IMPORT + '\ntheorems:\n  hunt: Cha')
+        choices = {item['label']: item for item in self.request('completion', 5, 11)}
+        assert 'Chases: [Cat, Mouse]' in choices['g.Chases']['documentation']
+        self.change(IMPORT + '\ninstances:\n  Tom: g.ratón')
+        location = self.request('definition', 5, 12)
+        assert location['uri'] == path.as_uri()
+        assert location['range']['start']['line'] == source.splitlines().index(
+            '  - Mouse',
+        )
+        self.change(IMPORT + '\ninstances:\n  Tom: g.Mouse # mice')
+        assert self.request('definition', 5, 19) is None
 
     def test_import_buffers(self: Self) -> None:
         """Resolve imports against unsaved buffers."""
@@ -167,6 +194,58 @@ class TestWorkspace(EditorSuite):
         with pytest.raises(ValueError, match='managed or table'):
             self.request('rename', 5, 7, newName='Tile')
         assert dep.read_text(encoding='utf-8') == LIBRARY
+
+    def test_locked_dictionary(self: Self) -> None:
+        """Resolve inflections offline and reject a changed cache entry."""
+        projects = shutil.copytree(
+            ROOT / 'projects',
+            self.root / 'projects',
+            ignore=shutil.ignore_patterns('.model', 'dist'),
+        )
+        project = projects / 'jerry'
+        cli_output('sync', project, '--offline', '--frozen')
+        (projects / 'rodents').rename(projects / 'unavailable')
+        lock = json.loads((project / 'model.lock').read_bytes())
+        record = lock['packages']['rodents']
+        cached = project / '.model/packages' / record['sha256'] / 'src/main.model'
+        path = project / 'src/main.model'
+        text = path.read_text(encoding='utf8')
+        self.doc = self.open(text, path)
+        row = text.splitlines().index('  Jerry: r.Mouse')
+        expected = self.request('definition', row, 13)
+        assert expected['uri'] == cached.as_uri()
+        assert expected['range']['start'] == {'line': 3, 'character': 4}
+        hover = self.request('hover', row, 13)['contents']['value']
+        assert 'field-club 1.0.0' in hover and 'Field Club glossary' in hover
+        self.open('ontology: Fake\nversion: 1\nclasses:\n  - Fake', cached)
+        for term in ('mice', 'ratones', 'r.mice'):
+            self.change(text.replace('r.Mouse', term, 1))
+            pos = 9 + len(term)
+            assert self.request('definition', row, pos) == expected
+            choice = 'Mouse' if term.startswith('r.') else 'r.Mouse'
+            items = {i['label']: i for i in self.request('completion', row, pos - 1)}
+            assert items[choice]['textEdit'] == {
+                'range': {
+                    'start': {
+                        'line': row,
+                        'character': 11 if term.startswith('r.') else 9,
+                    },
+                    'end': {'line': row, 'character': pos},
+                },
+                'newText': choice,
+            }
+            assert 'field-club 1.0.0' in items[choice]['detail']
+            assert self.diagnostics[0]['relatedInformation'][0]['location'] == expected
+        self.change(text)
+        assert self.request('prepareRename', row, 13) is None
+        cached.write_text(
+            '# changed\n' + cached.read_text(encoding='utf8'),
+            encoding='utf8',
+        )
+        self.change(text)
+        assert self.diagnostics
+        assert self.request('definition', row, 13) is None
+        assert not self.request('completion', row, 13)
 
     def test_package(self: Self) -> None:
         """Navigate installed package imports."""

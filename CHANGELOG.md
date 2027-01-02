@@ -56,6 +56,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Complete multilingual dictionary terms in VS Code, inspect ambiguous references, and navigate to
+  verified package declarations offline.
 - Compare two versions with `model explore BEFORE --compare AFTER` to trace lost support, changed
   dependencies, missing premises, redundant rules, and forced-empty classes.
 - Trace proved conclusions through intermediate steps and premises to source snapshots and versioned

@@ -180,6 +180,19 @@ class Server(Workspace):
             pos = p['position']
             if action == 'completion':
                 return self.complete(d, pos)
+            if action in ('definition', 'hover') and (
+                matches := self.dictionary_at(d, pos)
+            ):
+                if action == 'definition':
+                    return (
+                        matches[0].location
+                        if len(matches) == 1
+                        else [m.location for m in matches]
+                    )
+                detail = '\n\n'.join(
+                    f'{m.reference} · {m.detail}\n{m.term.declaration}' for m in matches
+                )
+                return dict(contents=dict(kind='plaintext', value=detail))
             owner, name = self.target(d, pos)
             if action == 'hover':
                 if owner and name:
@@ -235,7 +248,7 @@ class Server(Workspace):
         with overlay(self.buffers):
             for path in self.buffers:
                 try:
-                    findings = self.doc(path).diagnostics()
+                    findings = self.diagnostics(self.doc(path))
                 except Exception as exc:
                     start = span(0, '', 0, 0)
                     findings = [

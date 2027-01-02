@@ -163,6 +163,22 @@ For a direct standard import, class completion also offers qualified names.  Wit
 to Definition on `si.Meter` opens the first membership declaration in the bundled `si.model`.
 Standard definitions remain read-only.
 
+For an offline dictionary example, run `model sync projects/jerry --frozen --offline` from the
+repository root while the local dependencies are available.  Open `projects/jerry/src/main.model`
+and use **Go to Definition** (F12) on `Mouse` in `r.Mouse`.  The destination is the declaration in
+the locked copy under `.model/packages/`.  Hover shows the canonical ID, publisher, version, and
+available source attribution.
+
+In the unsaved buffer, replace `r.Mouse` with `mice` or `ratones` and request completion.  Select
+`r.Mouse` to insert the native reference.  After `r.`, completion replaces only the term.  Use
+underscores for spaces when searching a multiword label.  If a spelling matches several
+dictionaries, F12 lists the matching declarations and the Problems panel links to the candidates for
+an ambiguous reference.  Choose the intended alias explicitly.
+
+The server checks locked imports against the installed package contents.  A missing or modified
+package needs a fresh sync from its configured source.  The editor never substitutes a publisher
+working copy for the locked version.
+
 For the project example, run `model sync projects/lesson --frozen --offline` from the source root
 before opening `projects/lesson/src/main.model`.  Use `model lock projects/lesson` after intentional
 edits to the lesson.  The server does not change locks, fetch packages, or invoke AI adapters.
