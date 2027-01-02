@@ -58,6 +58,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Split unique existence into existence and at-most-one constraints to reduce the risk of solver
+  cancellation.  First-order verdicts now include the configured time limit on timeout or
+  cancellation.
 - Security checks reject stale Python and editor locks.  CI retains filtered dependency results,
   secret scan outcomes, and static analysis counts even when a check fails.
 - Raised minimum versions for cryptography, RDFLib, SymPy, and Z3 while retaining the RDFLib 8 upper

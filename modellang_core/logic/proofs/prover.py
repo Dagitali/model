@@ -23,6 +23,15 @@ if TYPE_CHECKING:
     from ...language.records import Facts
     from .strategies import Plan
 
+# SECTION: CONSTANTS
+
+
+SOLVER_TIMEOUT_MS = 5000
+
+
+# !SECTION
+
+
 # SECTION: CLASSES
 
 
@@ -62,7 +71,7 @@ class Prover:
         self.has_math = hasattr(facts, 'math_values')
         self.math_values = getattr(facts, 'math_values', {})
         self.solver = z3.Solver()
-        self.solver.set(timeout=5000)
+        self.solver.set(timeout=SOLVER_TIMEOUT_MS)
         self.obj = z3.DeclareSort('Individual')
         self.names: dict[str, str] = {}
         self.origins: dict[str, str] = {}
@@ -315,6 +324,27 @@ class Prover:
         if op in ('=', '≠'):
             eq = self.term(t[1], env) == self.term(t[2], env)
             return eq if op == '=' else z.Not(eq)
+
+        # The parser expands ∃! as ∃w. ∀x. F(x) ⇔ x = w. Separate
+        # existence from uniqueness to avoid alternating quantifiers.
+        match t:
+            case ('∃', (w,), ('∀', (x,), ('⇔', body, ('=', left, right)))) if (
+                w != x and (left, right) == (x, w)
+            ):
+                first = z.Const(x, self.obj)
+                second = z.Const(w, self.obj)
+                predicate = self.formula(body, env | {x: first, w: second})
+
+                # An explicit biconditional may also refer to w in F.
+                if predicate.eq(z.substitute(predicate, (second, first))):
+                    other = z.substitute(predicate, (first, second))
+                    return z.And(
+                        z.Exists([first], predicate),
+                        z.ForAll(
+                            [first, second],
+                            z.Implies(z.And(predicate, other), first == second),
+                        ),
+                    )
         if op in ('∀', '∃'):
             bound = {v: z.Const(v, self.obj) for v in t[1]}
             return (z.ForAll if op == '∀' else z.Exists)(
@@ -596,7 +626,10 @@ class Prover:
                         support += '\n  ' + step
                 return True, support
             if result == self.z.unknown:
-                return None, self.solver.reason_unknown()
+                reason = self.solver.reason_unknown()
+                if reason in {'timeout', 'canceled', 'cancelled'}:
+                    reason += f' (solver limit {SOLVER_TIMEOUT_MS} ms)'
+                return None, reason
             detail = countermodel(self.solver.model(), tested) if negate else ''
             return False, detail
 

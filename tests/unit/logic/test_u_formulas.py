@@ -489,6 +489,15 @@ theorems:
         ok, out = execute(restored)
         assert ok, out
 
+    def test_unique_binder_dependency(self: Self) -> None:
+        """Keep explicit witness references inside a biconditional in scope."""
+        _, out = run_logic("""axioms:
+  distinct: a ≠ b
+theorems:
+  impossible: ∃ ?w. ∀ ?x. (?x ≠ ?w) ⇔ (?x = ?w)
+""")
+        assert 'REFUTED theorem Logic.impossible' in out
+
     def test_unique_premise(self: Self) -> None:
         """Recover existence and equality from a unique-existence axiom."""
         ok, out = run_logic("""axioms:
