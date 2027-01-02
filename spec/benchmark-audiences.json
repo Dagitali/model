@@ -1,0 +1,493 @@
+{
+  "baseline": "113e197233ddf0958ad388f2176e7ee5d2bf18c1",
+  "candidate_base": "585ea428b7736d62e631565912964dfd6fea4d1a",
+  "runs": {
+    "agent-base": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.10.0",
+      "mode": "agent",
+      "condition": "prior-exposure",
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "ebd86a510ddf8ab9862b2af059980464ab26ec16850c8b38b43f7b2ff6c3503b",
+      "tasks": [
+        {
+          "task": "validate",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 223.17,
+              "exit_code": 0,
+              "output_bytes": 80
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 4030.76
+        },
+        {
+          "task": "witness",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 221.64,
+              "exit_code": 0,
+              "output_bytes": 154
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 2689.94
+        },
+        {
+          "task": "limit",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 156.73,
+              "exit_code": 0,
+              "output_bytes": 157
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 5073.14
+        },
+        {
+          "task": "diagnose",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 120.91,
+              "exit_code": 2,
+              "output_bytes": 227
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 3044.42
+        }
+      ],
+      "completed": 4,
+      "first_try": 4,
+      "assigned": 4
+    },
+    "agent-discovery": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.11.0",
+      "mode": "agent",
+      "condition": "prior-exposure",
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "ebd86a510ddf8ab9862b2af059980464ab26ec16850c8b38b43f7b2ff6c3503b",
+      "tasks": [
+        {
+          "task": "signature",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 128.1,
+              "exit_code": 0,
+              "output_bytes": 190
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 3372.01
+        },
+        {
+          "task": "engines",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 133.6,
+              "exit_code": 0,
+              "output_bytes": 126
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 3085.47
+        },
+        {
+          "task": "ambiguous",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 176.7,
+              "exit_code": 2,
+              "output_bytes": 110
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 2514.18
+        },
+        {
+          "task": "resolve",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 156.81,
+              "exit_code": 0,
+              "output_bytes": 311
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": 5887.44
+        }
+      ],
+      "completed": 4,
+      "first_try": 4,
+      "assigned": 4
+    },
+    "base-common": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.10.0",
+      "mode": "scripted",
+      "condition": null,
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "60c577c43080c77b9790b430a793afb5cc6b038dd9e7be1ee43c014ea8e60a10",
+      "tasks": [
+        {
+          "task": "validate",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 548.15,
+              "exit_code": 0,
+              "output_bytes": 80
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "witness",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 191.05,
+              "exit_code": 0,
+              "output_bytes": 154
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "limit",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 310.02,
+              "exit_code": 0,
+              "output_bytes": 157
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "diagnose",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 139.36,
+              "exit_code": 2,
+              "output_bytes": 227
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        }
+      ],
+      "completed": 4,
+      "first_try": 4,
+      "assigned": 4
+    },
+    "base-text": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.10.0",
+      "mode": "scripted",
+      "condition": null,
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "60c577c43080c77b9790b430a793afb5cc6b038dd9e7be1ee43c014ea8e60a10",
+      "tasks": [
+        {
+          "task": "help-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 102.03,
+              "exit_code": 0,
+              "output_bytes": 100
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "validate-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 143.58,
+              "exit_code": 0,
+              "output_bytes": 67
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "explain-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 141.68,
+              "exit_code": 0,
+              "output_bytes": 305
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        }
+      ],
+      "completed": 3,
+      "first_try": 3,
+      "assigned": 3
+    },
+    "candidate": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.11.0",
+      "mode": "scripted",
+      "condition": null,
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "60c577c43080c77b9790b430a793afb5cc6b038dd9e7be1ee43c014ea8e60a10",
+      "tasks": [
+        {
+          "task": "help-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 154.83,
+              "exit_code": 0,
+              "output_bytes": 100
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "validate-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 963.39,
+              "exit_code": 0,
+              "output_bytes": 67
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "explain-text",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 174.58,
+              "exit_code": 0,
+              "output_bytes": 305
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "validate",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 145.43,
+              "exit_code": 0,
+              "output_bytes": 80
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "witness",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 145.65,
+              "exit_code": 0,
+              "output_bytes": 154
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "limit",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 129.92,
+              "exit_code": 0,
+              "output_bytes": 157
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "diagnose",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 99.83,
+              "exit_code": 2,
+              "output_bytes": 227
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "signature",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 146.8,
+              "exit_code": 0,
+              "output_bytes": 190
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "engines",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 119.49,
+              "exit_code": 0,
+              "output_bytes": 126
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "ambiguous",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 130.9,
+              "exit_code": 2,
+              "output_bytes": 110
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        },
+        {
+          "task": "resolve",
+          "attempts": [
+            {
+              "success": true,
+              "outcome": "accepted",
+              "process_ms": 124.95,
+              "exit_code": 0,
+              "output_bytes": 311
+            }
+          ],
+          "corrections": 0,
+          "success": true,
+          "elapsed_ms": null
+        }
+      ],
+      "completed": 11,
+      "first_try": 11,
+      "assigned": 11
+    },
+    "human-base": {
+      "protocol": "model-audiences/1",
+      "version": "MODEL 0.10.0",
+      "mode": "human",
+      "condition": "unaided",
+      "python": "3.13.15",
+      "system": "Darwin",
+      "machine": "arm64",
+      "runner_sha256": "ebd86a510ddf8ab9862b2af059980464ab26ec16850c8b38b43f7b2ff6c3503b",
+      "tasks": [
+        {
+          "task": "validate",
+          "attempts": [],
+          "corrections": 0,
+          "success": false,
+          "elapsed_ms": null
+        }
+      ],
+      "completed": 0,
+      "first_try": 0,
+      "assigned": 1
+    }
+  }
+}

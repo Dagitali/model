@@ -377,6 +377,7 @@ with tarfile.open(source) as archive:
     for item in (
         'sdk-v1.json',
         'sdk-v1-cases.json',
+        'benchmark-audiences.json',
         'benchmark-sdk.json',
         'execution-baseline.json',
         'conformance.json',
@@ -391,6 +392,7 @@ with tarfile.open(source) as archive:
         'spec/compatibility-baseline.json',
         'tools/conformance.py',
         'tools/core_boundaries.py',
+        'tools/benchmark_audiences.py',
         'tools/benchmark_sdk.py',
         'tests/README.md',
         'tests/conftest.py',

@@ -32,6 +32,7 @@ class _Guide(TypedDict):
     topic: str
     grammar: str
     semantics: str
+    common_mistake: str
     related: tuple[str, ...]
     engines: tuple[str, ...]
     examples: list[_Example]
@@ -59,6 +60,16 @@ class _Topic(NamedTuple):
 
 
 # SECTION: CONSTANTS
+
+MISTAKES = {
+    'logic': 'Declare both propositions before using an implication.',
+    'mathematics': 'Supply an operand after the final plus sign.',
+    'ontology': 'Remove the duplicate declaration in the same namespace.',
+    'contracts': 'Supply all three arguments to Between.',
+    'proofs': 'Resolve every class name before asking for a proof.',
+    'inference': 'Bind each conclusion variable in a premise.',
+    'diagnostics': 'End the classes heading with a colon.',
+}
 
 TOPICS = {
     'logic': _Topic(
@@ -143,6 +154,7 @@ def topic(
         topic=name,
         grammar=productions()[item.production],
         semantics=item.meaning,
+        common_mistake=MISTAKES[name],
         related=item.related,
         engines=item.engines,
         examples=[

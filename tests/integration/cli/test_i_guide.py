@@ -5,6 +5,7 @@ Execute both published examples for every offline guide topic.
 """
 
 from typing import Self
+from unittest.mock import patch
 
 import pytest
 
@@ -33,6 +34,7 @@ class TestGuide:
         text = cli_output('guide', name)
         record = invoke_json(dict, 'guide', name, '--json')
         assert record['grammar'] in text and record['semantics'] in text
+        assert record['common_mistake'] in text
         assert len(record['examples']) == 2
         for example, code in zip(record['examples'], (0, 2), strict=True):
             cmd = example['command']
@@ -43,6 +45,26 @@ class TestGuide:
             assert f'{cmd}\n{source}Expected {actual['status']} exit {code}' in text
             if code:
                 assert actual['diagnostics'][0]['code'] == 'E001'
+
+    def test_mismatch(self: Self) -> None:
+        """Report an unexpected acceptance as a failed exercise."""
+        with patch('modellang_core.cli.agents.prepare'):
+            result = invoke_json(dict, 'guide', 'logic', '--run', '--json', expected=1)
+        assert not result['passed']
+        assert not result['results'][1]['matched']
+
+    def test_run(self: Self) -> None:
+        """Check both outcomes and the short spelling for implication."""
+        overview = cli_output('--help')
+        assert 'model check FILE --json' in overview
+        assert 'model prove FILE' in overview
+        result = invoke_json(dict, 'guide', '--run', '--json')
+        assert result['passed'] and len(result['results']) == 2 * len(TOPICS)
+        for row in result['results']:
+            assert row['matched'] and row['actual'] == row['expected']
+            assert bool(row['diagnostic']) == (row['actual']['exit_code'] == 2)
+        assert cli_output('guide', 'implication') == cli_output('guide', 'logic')
+        assert cli_output('guide', 'logic', '--run').count('PASS') == 2
 
 
 # !SECTION

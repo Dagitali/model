@@ -47,9 +47,14 @@ def command(
         parser.add_argument(
             'topic',
             nargs='?',
-            choices=sorted({*HELP_TOPICS, *TOPICS, *INSPECTION}),
+            choices=sorted({*HELP_TOPICS, *TOPICS, *INSPECTION, 'implication'}),
         )
         parser.add_argument('--json', action='store_true')
+        parser.add_argument(
+            '--run',
+            action='store_true',
+            help='validate both examples for a language topic or all topics',
+        )
     args = parse_arguments(parser, argv[1:])
     if isinstance(args, int):
         return args
@@ -81,6 +86,15 @@ def command(
             ),
         )
         return 0
+    if args.topic == 'implication':
+        args.topic = 'logic'
+    if args.run:
+        if args.topic is not None and args.topic not in TOPICS:
+            parser.error('--run requires a language topic or no topic')
+        return run_examples(
+            [args.topic] if args.topic else list(TOPICS),
+            as_json=args.json,
+        )
     if args.topic in TOPICS:
         record = topic(args.topic)
         if args.json:
@@ -95,6 +109,7 @@ def command(
                     signature['output'],
                 )
                 print('Aliases', ', '.join(signature['aliases']))
+            print('Common mistake', record['common_mistake'])
             print('Related', ', '.join(record['related']))
             print('Inference engines', ', '.join(record['engines']) or 'none required')
             for example in record['examples']:
@@ -135,6 +150,7 @@ theorems:
                     headers=CURRENT_HEADERS,
                     commands=topics,
                     topics=list(TOPICS),
+                    run_examples='model guide --run --json',
                     queries=list(INSPECTION),
                     sample=sample,
                     examples=examples,
@@ -146,6 +162,7 @@ theorems:
         print(*topics.values(), sep='\n\n')
         if not args.topic:
             print('Topics', *TOPICS)
+            print('Run examples with model guide [TOPIC] --run')
             print('Queries', *INSPECTION)
             print('\nExamples', *examples, sep='\n')
             print('\nSample FILE', sample, sep='\n')
@@ -238,6 +255,67 @@ def inspect_program(
     if args.action == 'counterexample' or args.max_rows is not None:
         raise ValueError('counterexample and --max-rows require propositional formulas')
     return certificate(program)
+
+
+def run_examples(
+    names: list[str],
+    *,
+    as_json: bool,
+) -> int:
+    """
+    Validate built-in sources with the same checker as check --json.
+
+    Parameters
+    ----------
+    names : list of str
+        Selected language topics.
+    as_json : bool
+        Emit a single structured report.
+
+    Returns
+    -------
+    int
+        Zero when every actual outcome matches its published expectation.
+    """
+    rows = []
+    for name in names:
+        for index, example in enumerate(topic(name)['examples'], 1):
+            message = ''
+            try:
+                prepare(example['source'], None)
+            except ValueError as exc:
+                actual = dict(status='ERROR', exit_code=2)
+                message = str(exc)
+            else:
+                actual = dict(status='VALID', exit_code=0)
+            expected = example['expected']
+            matched = actual == expected
+            rows.append(
+                dict(
+                    topic=name,
+                    example=index,
+                    expected=expected,
+                    actual=actual,
+                    matched=matched,
+                    diagnostic=message,
+                ),
+            )
+            if not as_json:
+                print(
+                    'PASS' if matched else 'FAIL',
+                    name,
+                    index,
+                    'expected',
+                    expected['status'],
+                    'got',
+                    actual['status'],
+                )
+                if message:
+                    print(' ', message)
+    passed = all(row['matched'] for row in rows)
+    if as_json:
+        print(json.dumps(dict(passed=passed, results=rows), ensure_ascii=False))
+    return int(not passed)
 
 
 # !SECTION

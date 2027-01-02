@@ -128,6 +128,9 @@ From a checkout, inspect the file commands and the definitions behind an argumen
 model guide --json
 model guide trace
 model guide logic
+model guide implication --json
+model guide --run
+model guide logic --run --json
 model signature implies --json
 model operators implication
 model capabilities --json
@@ -151,6 +154,12 @@ Use `model guide TOPIC` for logic, mathematics, ontology, contracts, proofs, inf
 diagnostics.  Each topic includes a passing and a failing input for `model check - --json`.  Pipe
 just the source into the command.  The guide also publishes both inputs and their expected statuses
 and exit codes under `examples` in JSON.  Checking validates the input without proving it.
+
+Run all fourteen examples with `model guide --run`, or select one language topic.  Each negative
+example passes when the checker rejects it as expected.  A mismatch exits with 1.  An unsupported
+topic or command-only topic with `--run` exits with 2.  JSON reports include the expected and actual
+results, the match flag, and any diagnostic.  Use `model guide implication` as a shortcut for the
+logic topic.  The contracts topic covers current predicate signatures.
 
 Implication (`⇒`) takes two Booleans and returns a Boolean.  The logic engine accepts `implies`,
 `→`, `->`, and `=>`.  Use `model capabilities` to list routing choices and the default truth-table

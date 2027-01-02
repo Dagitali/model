@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.11.0\] - 2027-01-02](#0110---2027-01-02)
 - [\[0.10.0\] - 2027-01-02](#0100---2027-01-02)
 - [\[0.9.1\] - 2027-01-02](#091---2027-01-02)
 - [\[0.9.0\] - 2027-01-02](#090---2027-01-02)
@@ -60,8 +61,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Added seven executable guide topics and ten offline queries for declarations, expressions, proof
-  dependencies, engines, Boolean operators, and source grammar.
+## [0.11.0] - 2027-01-02
+
+[MODEL v0.11.0] — Added executable language guides, ten semantic introspection commands, and offline
+benchmarks for human developers and AI agents.
 
 ## [0.10.0] - 2027-01-02
 
@@ -500,6 +503,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
 [MODEL v0.10.0]: docs/releases/v0.10.0.md
+[MODEL v0.11.0]: docs/releases/v0.11.0.md
 [MODEL v0.2.0]: docs/releases/v0.2.0.md
 [MODEL v0.2.1]: docs/releases/v0.2.1.md
 [MODEL v0.2.2]: docs/releases/v0.2.2.md

@@ -138,7 +138,10 @@ def show_help(
   model -h, model --help    Show this overview
   model COMMAND --help      Show command usage and options
   model --version           Print the installed version
+  model check FILE --json   Validate declarations and premises without proving goals
+  model prove FILE          Check the proof obligations in the file
   model guide [TOPIC]       Discover commands and executable language examples offline
+  model guide --run         Check all published language examples
 """
             + '\n'.join(f'  {line}' for line in INSPECTION.values())
             + """

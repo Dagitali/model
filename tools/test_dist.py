@@ -128,6 +128,7 @@ for module in (modellang_core, contracts, v1):
             )
             if installed != exports:
                 raise ValueError(f'{package.name}: public exports differ from checkout')
+            run(cli, 'guide', '--run')
             guide, signature, grammar = (
                 json.loads(
                     subprocess.check_output(
