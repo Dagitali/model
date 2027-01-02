@@ -204,6 +204,11 @@ and push diagnostics.  The custom request `model/proofs` accepts a textDocument 
 returns line, status, goal, and detail records.  CodeLens invokes the VS Code client command
 `model.explore`.
 
+Use `textDocument/codeAction` to request quick fixes for a range.  Send the original MODEL
+diagnostics in `context.diagnostics`.  The server checks their source revisions and returns no
+actions for a stale revision.  Each proposed edit targets the open document version and uses
+zero-based UTF-16 positions.  For errors in an imported file, open that file to request repairs.
+
 The versioned request `model/graph` returns a standalone graph document.  `model/construct` supports
 open, focus, hint, apply, undo, reset, and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.

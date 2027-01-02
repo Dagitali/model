@@ -226,18 +226,23 @@ model fix mouse.model --dry-run
 ```
 
 `diagnose` checks the program and its premises.  It exits with 0 for a clean source, 1 for warnings,
-or 2 for an error.  The misspelling on line 6 produces `E102` and a suggestion to replace `Moue`
-with `Mouse`.  Inspect the preview before changing the binding.  In a POSIX shell, set `REV` to the
-revision from the reviewed preview, then run the following command.
+or 2 for an error.  In the JSON result, the error on line 6 has `code` set to `E001` and
+`reason_code` set to `E102`.  Pass the latter to `model explain-error`.  The preview suggests
+replacing `Moue` with `Mouse`.  In a POSIX shell, set `REV` to the revision from the reviewed
+preview, then run the following command.
 
 ```sh
 model fix mouse.model --choice Mouse --revision "$REV"
 ```
 
-A bare `fix` previews changes.  With several candidates, choose one by its exact spelling.  For
-example, if `Cell` matches two imported classes, preview `--choice Biology.Cell --dry-run` or
-`--choice Spreadsheet.Cell --dry-run`.  Review the selected definition.  A changed source
-invalidates the revision.  A revision identifies one file, so review imported changes separately.
+A bare `model fix FILE` previews changes.  A successful preview can still contain an error with no
+proposed edit.  With `--json`, inspect `diagnostics` and `diff` before deciding what to apply.  The
+`applied` flag tells you whether the command wrote a change.
+
+If two imports aliased as `bio` and `sheet` both declare `Cell`, preview the alternatives with
+`--choice bio.Cell --dry-run` and `--choice sheet.Cell --dry-run`.  Use the exact alias from the
+candidate and review its definition.  Changing the entry file invalidates the preview.  Its revision
+covers only that file, so review imported changes separately.
 
 `model fix FILE --safe --dry-run` previews trailing space and tab removal.  Omit `--dry-run` to
 apply it.  Supply `--revision` to require the previewed bytes.  Safe mode reparses and compares the

@@ -232,6 +232,11 @@ flowchart TD
     Editor --> Proofs["Doc._proofs"] --> Runner
     Editor --> Diagnostic["language.diagnostics.error"]
     Main --> Diagnostic
+    Main --> Repairs["cli.repairs.command"] --> Diagnose["language.repairs.diagnose"]
+    Diagnose --> Prepare
+    Diagnose --> Candidates["language.repairs.report"]
+    Editor --> Candidates
+    Main --> Candidates
     Requests["reasoning.validation.model_errors"] --> Diagnostic
     Runner --> Report["runtime.reporting.report"]
     Runner --> Commands["runtime.execution.execute_commands"]

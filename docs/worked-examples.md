@@ -730,7 +730,7 @@ uv run --group test python -m pytest -v
 | `model check FILE [--json]` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
 | `model diagnose FILE [--json]` | Validate premises and report source revisions, ranges, and reviewable candidates. |
 | `model explain-error CODE [--json]` | Explain a diagnostic code such as `E103`. |
-| `model fix FILE [--dry-run] [--safe] [--format] [--operators]` | Preview by default. Use `--safe` to write whitespace and selected style changes after a resolved-program comparison. A reviewed spelling requires `--choice NAME --revision SHA256`. |
+| `model fix FILE [--dry-run] [--safe] [--format] [--operators] [--json]` | Preview by default. Use `--safe` to write whitespace and selected style changes after a resolved-program comparison. A reviewed spelling requires `--choice NAME --revision SHA256`. |
 | `model lint FILE` | Parse, link, and check declarations. Choose `--json` for an array or `--toon` for tabular diagnostics. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
@@ -756,6 +756,10 @@ For propositional arguments, `trace` and `counterexample` exit with 0 on a compl
 Inspect each entry in `results` for `VALID` or `INVALID`.  If the assignment count exceeds the
 limit, the report instead has a top-level `INCONCLUSIVE` status and no `results`.  The same limit
 causes `explain` to exit with 2.  The default is 1,024 assignments per conclusion.
+
+`diagnose` exits with 0 for a clean input, 1 for warnings, or 2 for an error.  Its JSON object
+contains the entry file's `revision` and a `diagnostics` array.  A `fix` preview can exit with 0
+even when the source needs manual review.  Rerun `diagnose` after applying a change.
 
 Source diagnostics use one-based Unicode columns.  E001 identifies errors.  When no precise token
 is available, the location points to the affected declaration or the start of the file for a
