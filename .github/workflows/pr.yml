@@ -12,7 +12,7 @@
 # - Require release records to agree with dated changelog sections.
 # - Check the target version and roadmap with MODEL's release policy.
 # - Run source checks and report branch coverage on GitFlow pushes.
-# - Require dependency audits for pull requests and merge groups.
+# - Require security checks for pull requests and merge groups.
 # - Keep artifact validation in ci.yml.
 #
 # Maintainer Notes
@@ -162,7 +162,7 @@ jobs:
           - '3.14'
     steps:
 
-      - name: Require successful dependency audits
+      - name: Require successful security checks
         if: always() && github.event_name != 'push' && needs.dependencies.result != 'success'
         run: exit 1
 

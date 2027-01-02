@@ -103,14 +103,22 @@ The scheduled, manual, and reusable jobs run pip-audit for locked runtime and qu
 npm audit for editor dependencies, including build tools.  Advisory queries send package names and
 versions to PyPI or npm.  The quality audit includes Popo's registry dependencies.  Follow the
 [Git dependency review] for the pinned Popo revision itself.  The jobs apply no automatic fixes.
-Both Python jobs check lock freshness and audit exact versions across all platforms by removing
-environment markers from the advisory input only.  The container build retains markers and hashes.
-GitHub retains available reports for 14 days even if the audit fails.
+Both Python jobs check lock freshness before exporting exact versions.  They remove environment
+markers only for advisory lookup, retain distinct platform versions, and reject direct URLs or
+unpinned requirements.  The editor job checks lock consistency with a script-free npm dry run.
+Stale locks and scanner errors fail the gate.  Run `uv lock --check` and, in `tools/client`,
+`npm ci --dry-run --ignore-scripts --include=dev --no-audit --no-fund` to check local locks.
 
-Gitleaks checks the full fetched history with redaction.  Ruff records counts for all Python
-security rules across the package, tools, and examples.  The selected blocking rules in the workflow
-include dynamic execution, unsafe deserialization, and disabled certificate checks.  Review the
-other counts with `ruff check --isolated --select S modellang_core tools examples`.
+Gitleaks scans fetched history with redaction.  Only the outcome (`clean`, `findings`, or `error`)
+reaches the log.  Use `make audit-secrets` locally for investigation.  Ruff reports rule IDs,
+counts, and blocking status across the package, tools, and examples.  The workflow's
+`BLOCKING_RULES` list includes dynamic execution, unsafe deserialization, and disabled certificate
+checks.  Review individual warnings locally with
+`ruff check --isolated --select S modellang_core tools examples`.
+
+Jobs upload named reports from the runner's temporary directory for 14 days, including on failure.
+Python and npm reports keep package and advisory metadata or a generic error.  Raw scanner output,
+matched text, and source excerpts are excluded from the source and dependency audit artifacts.
 
 The enterprise job builds the order example and scans the saved image once with Trivy.  The JSON
 report includes all packages.  Offline conversion produces the CycloneDX inventory and applies the
