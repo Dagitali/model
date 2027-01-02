@@ -74,6 +74,8 @@ class Reader(ExpressionParser[str]):
     precedence = LEVEL
     right_associative = frozenset({'→', '∧', '∨', '^'})
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         text: str,
@@ -99,6 +101,10 @@ class Reader(ExpressionParser[str]):
         self.functions = functions
         self.individuals = individuals
         self.bound = set(variables)
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def combine(
         self: Self,
@@ -170,6 +176,8 @@ class Reader(ExpressionParser[str]):
             return t
         require(t in self.functions, 'unknown or unsupported Lean expression ' + t)
         return f'{t}({self.primary()})'
+
+    # !SECTION
 
     read = ExpressionParser.parse
 

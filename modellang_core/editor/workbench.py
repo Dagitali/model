@@ -22,10 +22,16 @@ if TYPE_CHECKING:
 class Workbench:
     """Manage interactive proof sessions and versioned editor actions."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(self: Self) -> None:
         """Initialize the session registry and revision counter."""
         self.sessions: dict[Path, tuple[int, ProofSession]] = {}
         self.serial = 0
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def request(
         self: Self,
@@ -104,6 +110,8 @@ class Workbench:
             choices=session.choices(),
             hint=session.hint() if op == 'hint' else None,
         )
+
+    # !SECTION
 
 
 # !SECTION

@@ -39,6 +39,8 @@ class Snapshot:
     ground: Proof
     claims: dict[str, str]
 
+    # SECTION: Class Methods
+
     @classmethod
     def build(
         cls: type[Self],
@@ -85,6 +87,10 @@ class Snapshot:
             }
         return cls(program, ground, claims)
 
+    # !SECTION
+
+    # SECTION: Instance Methods
+
     def report(
         self: Self,
         after: Snapshot,
@@ -122,6 +128,8 @@ class Snapshot:
             if old != new or number:
                 rows.append(f'{old} → {new} · {label}')
         return rows
+
+    # !SECTION
 
 
 # !SECTION

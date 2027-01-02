@@ -21,7 +21,7 @@ from tests.support.package_workspace import PackageWorkspace
 class TestPackages(PackageWorkspace):
     """Exercise project commands, documentation, and bundled module hashes."""
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def generate_docs(self: Self) -> str:
         """

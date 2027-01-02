@@ -67,7 +67,7 @@ class _SearchStep(TypedDict):
 class Search:
     """Try candidate proof strategies within a shared resource budget."""
 
-    # SECTION:Magic Methods (Object Lifecycle)
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,

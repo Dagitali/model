@@ -80,6 +80,8 @@ class Package:
     location: Path | None = None
     commit: str = ''
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __post_init__(self: Self) -> None:
         """Validate the package manifest and index its metadata."""
         from ..language.module_syntax import split
@@ -181,6 +183,10 @@ class Package:
                 )
         self.digest = hashlib.sha256(self.manifest + b'\0' + self.source).hexdigest()
 
+    # !SECTION
+
+    # SECTION: Instance Methods
+
     def record(
         self: Self,
         reference: tuple[str, str] = ('path', '.'),
@@ -218,6 +224,8 @@ class Package:
                 record['attribution'] = self.attribution
         return record
 
+    # !SECTION
+
 
 # !SECTION
 
@@ -227,6 +235,8 @@ class Package:
 
 class Resolver:
     """Search package snapshots for a compatible dependency graph."""
+
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -247,6 +257,10 @@ class Resolver:
         self.offline = offline
         self.repos: dict[str, Path] = {}
         self.errors: deque[str] = deque(maxlen=6)
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def candidates(
         self: Self,
@@ -423,6 +437,8 @@ class Resolver:
         if result is None:
             raise ValueError('no compatible package set: ' + ' / '.join(self.errors))
         return result
+
+    # !SECTION
 
 
 # !SECTION

@@ -37,6 +37,16 @@ class TestAgents:
         assert set(schema['required']) <= description.keys()
         assert description['formulas'][-1][1].endswith('.converse')
 
+    def test_errors(self: Self) -> None:
+        """Keep locations and distinguish a clean lint from malformed input."""
+        bad = 'broken, "input"'
+        report = invoke_json(dict, 'check', '-', '--json', source=bad, expected=2)
+        assert report['diagnostics'][0]['line'] == 1
+        assert cli_output('lint', HORN, '--toon').strip() == 'diagnostics[0]:'
+        table = cli_output('lint', '-', '--toon', source=bad, expected=2)
+        assert table.startswith('diagnostics[1]{path,line,column,code,message,source}:')
+        assert 'broken,' in table
+
     def test_evidence(self: Self) -> None:
         """Separate consistency, counterexamples, and limited search."""
         assert invoke_json(dict, 'check', INVALID, '--json')['status'] == 'VALID'
@@ -74,16 +84,6 @@ class TestAgents:
         assert invoke_json(dict, 'explain', HORN, '--json')['explanation']
         rejected = invoke_json(dict, 'verify', '-', '--json', source='{}', expected=2)
         assert rejected['status'] == 'ERROR'
-
-    def test_errors(self: Self) -> None:
-        """Keep locations and distinguish a clean lint from malformed input."""
-        bad = 'broken, "input"'
-        report = invoke_json(dict, 'check', '-', '--json', source=bad, expected=2)
-        assert report['diagnostics'][0]['line'] == 1
-        assert cli_output('lint', HORN, '--toon').strip() == 'diagnostics[0]:'
-        table = cli_output('lint', '-', '--toon', source=bad, expected=2)
-        assert table.startswith('diagnostics[1]{path,line,column,code,message,source}:')
-        assert 'broken,' in table
 
 
 # !SECTION

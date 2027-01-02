@@ -54,6 +54,8 @@ class Rule:
     body: tuple[Atom, ...]
     head: Atom
 
+    # SECTION: Magic Methods (Representation)
+
     def __str__(
         self: Rule,
     ) -> str:
@@ -67,6 +69,10 @@ class Rule:
         """
         premises = ' and '.join(map(render, self.body))
         return f'{self.name}: if {premises} then {render(self.head)}'
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def conclusions(
         self: Rule,
@@ -87,6 +93,8 @@ class Rule:
         """
         for bindings, parents in matches(self.body, index):
             yield substitute(self.head, bindings), parents
+
+    # !SECTION
 
 
 # !SECTION

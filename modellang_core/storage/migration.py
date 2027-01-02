@@ -22,24 +22,6 @@ from .revision import RevisionStore
 # SECTION: FUNCTIONS
 
 
-def integrity(
-    db: RevisionStore,
-) -> None:
-    """
-    Check SQLite integrity before accepting the database.
-
-    Parameters
-    ----------
-    db : RevisionStore
-        Open database containing the requested revision.
-    """
-    require(
-        db.conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
-        and not db.conn.execute('PRAGMA foreign_key_check').fetchone(),
-        'database integrity check failed',
-    )
-
-
 def checked_proof(
     db: RevisionStore,
     row: Row,
@@ -162,6 +144,24 @@ def copy_revision(
     changed = list(actual) != list(proof)
     require(not keep_order or not changed, 'proof order changed')
     return int(changed)
+
+
+def integrity(
+    db: RevisionStore,
+) -> None:
+    """
+    Check SQLite integrity before accepting the database.
+
+    Parameters
+    ----------
+    db : RevisionStore
+        Open database containing the requested revision.
+    """
+    require(
+        db.conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+        and not db.conn.execute('PRAGMA foreign_key_check').fetchone(),
+        'database integrity check failed',
+    )
 
 
 def migrate(

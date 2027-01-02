@@ -59,6 +59,8 @@ class Proposal:
     body: tuple
     head: tuple
 
+    # SECTION: Properties
+
     @property
     def statement(self: Self) -> str:
         """
@@ -71,6 +73,10 @@ class Proposal:
         """
         condition = ' ∧ '.join(map(compact, self.body))
         return (condition + ' ⇒ ' if condition else '') + compact(self.head)
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def fragment(
         self: Self,
@@ -98,6 +104,8 @@ class Proposal:
             n += 1
         prefix = f'rules:\n  assumption_{n}: ' if self.body else 'facts:\n  - '
         return f'{prefix}{self.statement}  # MODEL assumption {n}'
+
+    # !SECTION
 
 
 # !SECTION

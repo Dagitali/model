@@ -104,6 +104,8 @@ class DictionaryTerm(StandardTerm):
 class Project:
     """Resolve imports against the packages installed for a project."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         root: Path,
@@ -199,6 +201,10 @@ class Project:
             from ..ontology.identity import identifiers
 
             identifiers([module for _, module in self.dictionaries.values()])
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def check(self: Self) -> Program:
         """
@@ -361,6 +367,8 @@ class Project:
             write(root, name, data)
         write(root, *lock)
 
+    # !SECTION
+
 
 # !SECTION
 
@@ -394,6 +402,216 @@ def build(
     print(name, hashlib.sha256(blob).hexdigest())
 
 
+def command(
+    argv: list[str],
+    *,
+    runner: Callable[[str, Path], bool],
+) -> int:
+    """
+    Run the packages command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+    runner : callable
+        Run the installed entry file for the test command.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    action = argv[0]
+    cli = argparse.ArgumentParser(prog='model ' + action)
+    if action == 'install':
+        cli.add_argument('archive', type=Path)
+        cli.add_argument('--target', type=Path, required=True)
+    else:
+        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
+    if action in ('install', 'verify-dictionaries'):
+        cli.add_argument(
+            '--sha256',
+            metavar='HEX',
+            help='require the archive SHA-256 digest to match 64 hexadecimal digits',
+        )
+    if action == 'init':
+        cli.add_argument(
+            '--name',
+            help='package name (defaults to the directory name in lowercase)',
+        )
+    if action == 'verify-dictionaries':
+        cli.add_argument(
+            '--trust',
+            type=Path,
+            help='independent publisher policy TOML file',
+        )
+    if action in ('sync', 'lock'):
+        cli.add_argument(
+            '--offline',
+            action='store_true',
+            help='do not fetch dependencies from HTTPS Git repositories',
+        )
+    if action == 'sync':
+        cli.add_argument(
+            '--frozen',
+            action='store_true',
+            help='require an existing lock without changing it',
+        )
+    a = cli.parse_args(argv[1:])
+    try:
+        if action == 'install':
+            install(a.archive, a.target, a.sha256)
+            return 0
+        root = a.directory.resolve()
+        if action == 'init':
+            name = root.name.lower() if a.name is None else a.name
+            require(
+                re.fullmatch(NAME, name),
+                'use a lowercase package name starting with a letter',
+            )
+            require(
+                not any(safe(root, k).exists() for k in (*FILES, 'model.lock')),
+                'project files already exist',
+            )
+            source_dir = safe(root, 'src')
+            require(
+                not source_dir.exists() or source_dir.is_dir(),
+                'src must be a directory',
+            )
+            label = ''.join(x.capitalize() for x in re.split('[-_]', name))
+            manifest = (
+                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'
+            )
+            write(root, FILES[0], manifest.encode())
+            write(
+                root,
+                FILES[1],
+                f'ontology: {label}\nversion: 1\nclasses:\n  - Example\n'.encode(),
+            )
+            print('Created', root)
+        elif action in ('lock', 'sync'):
+            update = action == 'lock' or (
+                not a.frozen and not (root / 'model.lock').exists()
+            )
+            project = sync(root, update, a.offline)
+            print('Verified', len(project.packages), 'package(s)')
+        elif action == 'verify-dictionaries':
+            require(a.sha256 is None or root.is_file(), '--sha256 requires an archive')
+            with tempfile.TemporaryDirectory() as temp:
+                project = (
+                    unpack(root, Path(temp) / 'project', a.sha256)
+                    if root.is_file()
+                    else installed(root)
+                )
+                require(project.dictionaries, 'no dictionaries in locked project')
+                methods = project.verification
+                if a.trust is not None:
+                    methods = verify_publishers(project.packages, a.trust)
+                require(methods, 'supply --trust or set MODEL_TRUST_FILE')
+                for name, method in methods.items():
+                    p = project.packages[name]
+                    print(
+                        f'VERIFIED {name} {p.version} {p.namespace} {p.publisher} {method} {p.digest} {p.license} {p.attribution}',
+                    )
+        else:
+            project = installed(root)
+            if action == 'build':
+                build(project)
+            elif action == 'docs':
+                docs(project)
+            elif action == 'tree':
+                for n, p in sorted(project.packages.items()):
+                    print(n, p.version, '->', ', '.join(sorted(p.deps)) or '(leaf)')
+            else:
+                return int(
+                    not runner(
+                        project.main.source.decode(),
+                        project.paths[project.main.name],
+                    ),
+                )
+        return 0
+    except (OSError, ValueError, zipfile.BadZipFile, RecursionError) as exc:
+        print('model ' + action + ': ' + str(exc), file=sys.stderr)
+        return 2
+
+
+def docs(
+    project: Project,
+) -> None:
+    """
+    Generate ontology documentation for the project.
+
+    Parameters
+    ----------
+    project : Project
+        Checked project and its resolved dependencies.
+
+    Raises
+    ------
+    ValueError
+        If the project lacks ontology declarations.
+    """
+    from ..language.records import Facts
+    from ..language.serialization import compact
+
+    _, facts, rules, goals = project.check()
+    if not isinstance(facts, Facts):
+        raise ValueError('package documentation requires native ontology declarations')
+    schema = facts.schema
+    lines = [f'# {project.main.name} {project.main.version}', '', '## Packages', '']
+    for name, package in sorted(project.packages.items()):
+        deps = ', '.join(sorted(package.deps)) or 'none'
+        lines.append(
+            f'- `{name}` {package.version} · namespace `{package.namespace}` · dependencies {deps}',
+        )
+    requests = []
+    for goal in goals:
+        if goal[0] == 'select':
+            columns, conditions = goal[1]
+            projection = ', '.join(columns)
+            where = ' ∧ '.join(map(compact, conditions))
+            label = getattr(goal[1], 'label', '')
+            prefix = f'{label}: ' if label else ''
+            requests.append(f'{prefix}select {projection} where {where}')
+        elif goal[0] == 'prove':
+            requests.append(f'prove {compact(goal[1])}')
+        else:
+            requests.append(f'{goal[0]} {goal[1]}')
+    requests.extend(_domain_requests(facts))
+    sections = {
+        'Classes': sorted(facts.declared),
+        'Properties': [
+            f'{name} : {sig.domain} → {sig.range}'
+            for name, sig in sorted(facts.signatures.items())
+        ],
+        'Facts': list(map(compact, sorted(facts))),
+        'Individuals': sorted(schema['individuals']),
+        'Predicates': [
+            f'{name}({', '.join(types)})'
+            for name, types in sorted(schema.get('predicate_types', {}).items())
+        ],
+        'Propositions': schema.get('propositions', []),
+        'Tentative Memberships': [
+            f'{label}: {mode} {x} is_a {y}'
+            for label, (mode, x, y) in schema.get('uncertain', {}).items()
+        ],
+        'Alignments': [f'{x} ≡ {y}' for _, x, y in schema.get('equivalent', [])],
+        'Rules': list(map(str, rules)),
+        'Named Formulas': [
+            f'{kind} {name}' for kind, name, _ in schema.get('formulas', [])
+        ],
+        'Mathematical Definitions': sorted(schema.get('mathematics', {})),
+        'Requests': requests,
+    }
+    for section, rows in sections.items():
+        if rows:
+            lines.extend(('', f'## {section}', ''))
+            lines.extend(f'- `{row}`' for row in rows)
+    write(project.root, 'dist/ontology.md', ('\n'.join(lines) + '\n').encode())
+    print('dist/ontology.md')
+
+
 def install(
     archive: Path,
     target: Path,
@@ -422,12 +640,6 @@ def install(
         project.check()
         root.rename(target)
     print('Installed', target)
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
 
 
 def installed(
@@ -636,228 +848,6 @@ def _domain_requests(
             yield f'scenario {name} / {goal}'
     for proof in schema.get('induction', {}).get(scope, {}).get('proofs', []):
         yield f'induction {proof['name']}'
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def docs(
-    project: Project,
-) -> None:
-    """
-    Generate ontology documentation for the project.
-
-    Parameters
-    ----------
-    project : Project
-        Checked project and its resolved dependencies.
-
-    Raises
-    ------
-    ValueError
-        If the project lacks ontology declarations.
-    """
-    from ..language.records import Facts
-    from ..language.serialization import compact
-
-    _, facts, rules, goals = project.check()
-    if not isinstance(facts, Facts):
-        raise ValueError('package documentation requires native ontology declarations')
-    schema = facts.schema
-    lines = [f'# {project.main.name} {project.main.version}', '', '## Packages', '']
-    for name, package in sorted(project.packages.items()):
-        deps = ', '.join(sorted(package.deps)) or 'none'
-        lines.append(
-            f'- `{name}` {package.version} · namespace `{package.namespace}` · dependencies {deps}',
-        )
-    requests = []
-    for goal in goals:
-        if goal[0] == 'select':
-            columns, conditions = goal[1]
-            projection = ', '.join(columns)
-            where = ' ∧ '.join(map(compact, conditions))
-            label = getattr(goal[1], 'label', '')
-            prefix = f'{label}: ' if label else ''
-            requests.append(f'{prefix}select {projection} where {where}')
-        elif goal[0] == 'prove':
-            requests.append(f'prove {compact(goal[1])}')
-        else:
-            requests.append(f'{goal[0]} {goal[1]}')
-    requests.extend(_domain_requests(facts))
-    sections = {
-        'Classes': sorted(facts.declared),
-        'Properties': [
-            f'{name} : {sig.domain} → {sig.range}'
-            for name, sig in sorted(facts.signatures.items())
-        ],
-        'Facts': list(map(compact, sorted(facts))),
-        'Individuals': sorted(schema['individuals']),
-        'Predicates': [
-            f'{name}({', '.join(types)})'
-            for name, types in sorted(schema.get('predicate_types', {}).items())
-        ],
-        'Propositions': schema.get('propositions', []),
-        'Tentative Memberships': [
-            f'{label}: {mode} {x} is_a {y}'
-            for label, (mode, x, y) in schema.get('uncertain', {}).items()
-        ],
-        'Alignments': [f'{x} ≡ {y}' for _, x, y in schema.get('equivalent', [])],
-        'Rules': list(map(str, rules)),
-        'Named Formulas': [
-            f'{kind} {name}' for kind, name, _ in schema.get('formulas', [])
-        ],
-        'Mathematical Definitions': sorted(schema.get('mathematics', {})),
-        'Requests': requests,
-    }
-    for section, rows in sections.items():
-        if rows:
-            lines.extend(('', f'## {section}', ''))
-            lines.extend(f'- `{row}`' for row in rows)
-    write(project.root, 'dist/ontology.md', ('\n'.join(lines) + '\n').encode())
-    print('dist/ontology.md')
-
-
-# !SECTION
-
-
-# SECTION: CLI DISPATCH
-
-
-def command(
-    argv: list[str],
-    *,
-    runner: Callable[[str, Path], bool],
-) -> int:
-    """
-    Run the packages command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-    runner : callable
-        Run the installed entry file for the test command.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    action = argv[0]
-    cli = argparse.ArgumentParser(prog='model ' + action)
-    if action == 'install':
-        cli.add_argument('archive', type=Path)
-        cli.add_argument('--target', type=Path, required=True)
-    else:
-        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
-    if action in ('install', 'verify-dictionaries'):
-        cli.add_argument(
-            '--sha256',
-            metavar='HEX',
-            help='require the archive SHA-256 digest to match 64 hexadecimal digits',
-        )
-    if action == 'init':
-        cli.add_argument(
-            '--name',
-            help='package name (defaults to the directory name in lowercase)',
-        )
-    if action == 'verify-dictionaries':
-        cli.add_argument(
-            '--trust',
-            type=Path,
-            help='independent publisher policy TOML file',
-        )
-    if action in ('sync', 'lock'):
-        cli.add_argument(
-            '--offline',
-            action='store_true',
-            help='do not fetch dependencies from HTTPS Git repositories',
-        )
-    if action == 'sync':
-        cli.add_argument(
-            '--frozen',
-            action='store_true',
-            help='require an existing lock without changing it',
-        )
-    a = cli.parse_args(argv[1:])
-    try:
-        if action == 'install':
-            install(a.archive, a.target, a.sha256)
-            return 0
-        root = a.directory.resolve()
-        if action == 'init':
-            name = root.name.lower() if a.name is None else a.name
-            require(
-                re.fullmatch(NAME, name),
-                'use a lowercase package name starting with a letter',
-            )
-            require(
-                not any(safe(root, k).exists() for k in (*FILES, 'model.lock')),
-                'project files already exist',
-            )
-            source_dir = safe(root, 'src')
-            require(
-                not source_dir.exists() or source_dir.is_dir(),
-                'src must be a directory',
-            )
-            label = ''.join(x.capitalize() for x in re.split('[-_]', name))
-            manifest = (
-                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'
-            )
-            write(root, FILES[0], manifest.encode())
-            write(
-                root,
-                FILES[1],
-                f'ontology: {label}\nversion: 1\nclasses:\n  - Example\n'.encode(),
-            )
-            print('Created', root)
-        elif action in ('lock', 'sync'):
-            update = action == 'lock' or (
-                not a.frozen and not (root / 'model.lock').exists()
-            )
-            project = sync(root, update, a.offline)
-            print('Verified', len(project.packages), 'package(s)')
-        elif action == 'verify-dictionaries':
-            require(a.sha256 is None or root.is_file(), '--sha256 requires an archive')
-            with tempfile.TemporaryDirectory() as temp:
-                project = (
-                    unpack(root, Path(temp) / 'project', a.sha256)
-                    if root.is_file()
-                    else installed(root)
-                )
-                require(project.dictionaries, 'no dictionaries in locked project')
-                methods = project.verification
-                if a.trust is not None:
-                    methods = verify_publishers(project.packages, a.trust)
-                require(methods, 'supply --trust or set MODEL_TRUST_FILE')
-                for name, method in methods.items():
-                    p = project.packages[name]
-                    print(
-                        f'VERIFIED {name} {p.version} {p.namespace} {p.publisher} {method} {p.digest} {p.license} {p.attribution}',
-                    )
-        else:
-            project = installed(root)
-            if action == 'build':
-                build(project)
-            elif action == 'docs':
-                docs(project)
-            elif action == 'tree':
-                for n, p in sorted(project.packages.items()):
-                    print(n, p.version, '->', ', '.join(sorted(p.deps)) or '(leaf)')
-            else:
-                return int(
-                    not runner(
-                        project.main.source.decode(),
-                        project.paths[project.main.name],
-                    ),
-                )
-        return 0
-    except (OSError, ValueError, zipfile.BadZipFile, RecursionError) as exc:
-        print('model ' + action + ': ' + str(exc), file=sys.stderr)
-        return 2
 
 
 # !SECTION
