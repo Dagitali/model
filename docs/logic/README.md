@@ -307,6 +307,9 @@ Use `∃! ?x. Mouse(?x)` for exactly one mouse or `∃! ?x: Mouse. Small(?x)` fo
 mouse.  The latter allows other mice that are not small.  Unique existence binds one variable.  Nest
 quantifiers to express a separate uniqueness requirement for each individual.
 
+For example, given only `Mouse(Jerry)`, both `∃! ?x. Mouse(?x)` and `exists! ?x in Mouse. true`
+return `UNKNOWN`.  Jerry establishes existence, but the premises allow a second mouse.
+
 ## Operators
 
 | Meaning | Symbol | Alternatives |
@@ -392,7 +395,8 @@ tests T ∧ ¬G and, if needed, T ∧ G.
 | INCONCLUSIVE | The solver could not settle at least one necessary check. |
 
 For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.  If
-that check times out, MODEL returns **INCONCLUSIVE**.  **UNKNOWN** requires a model on each side.
+either check times out or is canceled, MODEL returns **INCONCLUSIVE** with the solver reason and
+the configured limit per check.  **UNKNOWN** requires a model on each side.
 Proving the opposite requires showing that the premises and the goal cannot both hold.  A proved
 opposite is reported as `REFUTED` for named theorems and lemmas and `DISPROVED` for ground
 questions.

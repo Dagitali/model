@@ -36,9 +36,11 @@ class TestPremiseConsistency:
         assert prover.class_conflicts() == []
 
     @pytest.mark.parametrize('first', [True, False])
+    @pytest.mark.parametrize('reason', ['timeout', 'canceled'])
     def test_timeout(
         self: Self,
         first: bool,
+        reason: str,
     ) -> None:
         """
         Discard tentative observations when either check times out.
@@ -47,6 +49,8 @@ class TestPremiseConsistency:
         ----------
         first : bool
             Interrupt the countermodel check or the opposite check.
+        reason : str
+            Solver explanation for the interruption.
         """
         _, facts, rules, _ = parse(
             'ontology: T\nversion: 1\nclasses:\n  - A\nindividuals:\n  - a\n',
@@ -62,9 +66,12 @@ class TestPremiseConsistency:
                 'check',
                 side_effect=lambda: z3.unknown if next(outcomes) else check(),
             ),
-            patch.object(solver, 'reason_unknown', return_value='timeout'),
+            patch.object(solver, 'reason_unknown', return_value=reason),
         ):
-            assert prover.verdict(goal) == ('INCONCLUSIVE', 'timeout')
+            assert prover.verdict(goal) == (
+                'INCONCLUSIVE',
+                f'{reason} (solver limit 5000 ms)',
+            )
         assert solver.num_scopes() == 0
         assert prover.verdict(goal)[0] == 'UNKNOWN'
 
