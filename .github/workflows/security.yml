@@ -52,8 +52,8 @@ env:
   EDITOR_AUDIT_ARTIFACT_NAME: editor-audit
   EDITOR_AUDIT_FILENAME: editor-audit.json
   PIP_AUDIT_VERSION: '2.10.1'
-  GITLEAKS: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f  # v8.30.1
-  TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # v0.77.0
+  GITLEAKS: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f  # Pinned v8.30.1
+  TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # Pinned v0.77.0
   QUALITY_AUDIT_FILENAME: quality-audit.json
   QUALITY_AUDIT_ARTIFACT_NAME: quality-audit
 
@@ -263,12 +263,25 @@ jobs:
       - name: Generate inventory and audit image
         shell: bash
         run: |
-          scan_image() {
-            docker run --rm -v "$RUNNER_TEMP/orders.tar:/orders.tar:ro" \
-              "$TRIVY" image --input /orders.tar --scanners vuln "$@"
+          docker run --rm -v "$RUNNER_TEMP/orders.tar:/orders.tar:ro" \
+            "$TRIVY" image --input /orders.tar --scanners vuln --list-all-pkgs \
+            --format json > container-audit.json
+
+          convert_report() {
+            docker run --rm --network=none -v "$PWD/container-audit.json:/audit.json:ro" \
+              "$TRIVY" convert "$@" /audit.json
           }
-          scan_image --format cyclonedx > container-sbom.json
-          scan_image --severity HIGH,CRITICAL --exit-code 1 --format json > container-audit.json
+          convert_report --format cyclonedx > container-sbom.json
+          uv pip list --python .venv/bin/python --format json > "$RUNNER_TEMP/expected.json"
+          jq -e --slurpfile expected "$RUNNER_TEMP/expected.json" '
+            def packages: map([(.name | ascii_downcase | gsub("[-_.]+"; "-")), .version]) | sort;
+            .bomFormat == "CycloneDX" and
+            any(.components[]; .type == "operating-system") and
+            any($expected[0][]; .name == "modellang-core") and
+            ([.components[] | select((.purl // "") | startswith("pkg:pypi/"))] | packages)
+              == ($expected[0] | packages)
+          ' container-sbom.json
+          convert_report --severity HIGH,CRITICAL --exit-code 1 --format table
 
       - name: Retain inventory and findings
         if: ${{ always() }}

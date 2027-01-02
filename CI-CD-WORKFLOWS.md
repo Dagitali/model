@@ -112,9 +112,12 @@ security rules across the package, tools, and examples.  The selected blocking r
 include dynamic execution, unsafe deserialization, and disabled certificate checks.  Review the
 other counts with `ruff check --isolated --select S modellang_core tools examples`.
 
-The enterprise job builds the order example, generates a CycloneDX inventory, and fails on high or
-critical Trivy findings.  A passing scan allows the job to compare the container and Python results,
-including evidence.  Refresh scanner and base image digests after reviewing updates.
+The enterprise job builds the order example and scans the saved image once with Trivy.  The JSON
+report includes all packages.  Offline conversion produces the CycloneDX inventory and applies the
+high and critical severity gate to that same report.  The job requires an OS component and compares
+all Python package names and versions with the locked runtime installation.  A passing scan allows
+the job to compare the container and Python results, including evidence.  Review both image digests
+before updating them.
 
 | Audit | Artifact | Report |
 | --- | --- | --- |

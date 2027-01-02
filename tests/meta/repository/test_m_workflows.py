@@ -66,6 +66,51 @@ def workflow(
 class TestWorkflow(SubtestSuite):
     """Check GitHub Actions workflow boundaries."""
 
+    @pytest.mark.skipif(
+        not shutil.which('jq'),
+        reason='Inventory verification requires jq',
+    )
+    def test_container_inventory(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject missing, extra, and stale Python inventory entries.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary locked package list.
+        """
+        steps = workflow('security')['jobs']['container-audit']['steps']
+        script = next(s['run'] for s in steps if 'convert_report' in s.get('run', ''))
+        _, _, query = script.partition('expected.json" \'')
+        check, _, _ = query.partition("' container-sbom.json")
+        expected = tmp_path / 'expected.json'
+        model = {'name': 'modellang-core', 'version': '1.0.0'}
+        lib = {'name': 'example', 'version': '2.0.0'}
+        expected.write_text(json.dumps([model, lib]), encoding='utf8')
+        components = [
+            {'type': 'operating-system'},
+            dict(model, purl='pkg:pypi/modellang-core@1.0.0'),
+            dict(lib, purl='pkg:pypi/example@2.0.0'),
+        ]
+        for items, valid in (
+            (components, True),
+            (components[1:], False),
+            (components[:-1], False),
+            ([*components, components[-1]], False),
+            ([*components[:-1], dict(components[-1], version='1.0.0')], False),
+        ):
+            result = subprocess.run(
+                ['jq', '-e', '--slurpfile', 'expected', str(expected), check],
+                input=json.dumps({'bomFormat': 'CycloneDX', 'components': items}),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.returncode == (0 if valid else 1), result.stderr
+
     def test_container_security(self: Self) -> None:
         """Check wheel locks, image pins, and report retention."""
         policy = workflow('security')
@@ -73,13 +118,18 @@ class TestWorkflow(SubtestSuite):
             assert re.fullmatch(r'[^@]+@sha256:[0-9a-f]{64}', policy['env'][image])
         recipe = (ROOT / 'examples/enterprise/Dockerfile').read_text(encoding='utf8')
         assert re.search(r'^FROM python:\S+@sha256:[0-9a-f]{64}$', recipe, re.M)
+        assert 'apt-get' not in recipe
+        assert '--only-binary=:all:' in recipe
+        assert '--network=none' in recipe
+        assert 'pip uninstall -y pip' in recipe
         assert '--require-hashes -r /runtime.txt' in recipe
         assert '--no-index --no-deps /wheels/' in recipe
         steps = policy['jobs']['container-audit']['steps']
         commands = '\n'.join(step.get('run', '') for step in steps)
         assert 'uv lock --check' in commands
         assert '--no-hashes' not in commands
-        assert '--format cyclonedx' in commands
+        assert '--list-all-pkgs' in commands
+        assert 'convert_report --format cyclonedx' in commands
         assert '--severity HIGH,CRITICAL --exit-code 1' in commands
         assert '--container' in commands
         assert 'always()' in steps[-2]['if']

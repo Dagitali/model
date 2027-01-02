@@ -136,10 +136,13 @@ node examples/enterprise/orders.mjs --container > container-orders.json
 python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("container-orders.json")))'
 ```
 
-Use uv and the matching source release.  Only the reviewed wheel, Dockerfile, and hashed runtime
-export enter the [build context].  The build uses a digest-pinned Python image, fetches
-`libstdc++6` from Debian, verifies runtime wheel hashes, and installs MODEL without resolving
-dependencies again.  Review the image digest and rebuild when base or OS packages change.
+Use uv, Docker BuildKit, and the matching source release.  Only the reviewed wheel, Dockerfile, and
+hashed runtime export enter the [build context].  The digest-pinned Python 3.13 Trixie base supports
+the locked Z3 wheel on Linux ARM64 and AMD64.  BuildKit mounts the inputs temporarily.  Pip checks
+the hashes of all third-party runtime wheels, then installs the reviewed MODEL wheel offline.  The
+final image omits pip and its bootstrap bundle.  Verify the MODEL wheel against its release checksum
+before building.
+
 The runtime uses a non-root user, a read-only
 filesystem, no network, and explicit memory, CPU, and process limits.  The [container options]
 publish no ports and mount no host files.  The client supplies `sdk` after the image name and keeps
