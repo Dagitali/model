@@ -166,8 +166,9 @@ and integration suites.  Cross-domain scenarios remain in `ontology/test_i_conce
 
 The interactive tools moved from the package root to `modellang_core/interactive/` with their
 filenames unchanged.  The unit and integration suites mirror the move.  The graph renderer in
-`interactive/explorer.py` loads `explorer.html` from the package root.  Python clients still use
-`from modellang_core import explore, explorer_html`.  Use
+`interactive/explorer.py` loads `explorer.html` from the package root.  The comparison engine in
+`interactive/comparison.py` evaluates each ontology independently and reports changes in support.
+Python clients still use `from modellang_core import explore, explorer_html`.  Use
 `from modellang_core import Repl, ProofSession` for the public classes.  The editor workbench uses
 `interactive.construct` directly.  Proof construction can look up help without importing the shell
 event loop.  The terminal loop lives in `cli.repl`.  Interactive sessions resolve domain engines
