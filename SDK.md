@@ -127,16 +127,23 @@ The [Dockerfile] packages the Python CLI.  Node.js runs on the host and exchange
 tree, and one verified wheel in `dist/` from the same release as the Node.js client.
 
 ```sh
+uv lock --check
 context=$(mktemp -d)
+uv export --frozen --no-default-groups --no-emit-project --no-annotate > "$context/runtime.txt"
 cp examples/enterprise/Dockerfile dist/modellang_core-*.whl "$context/"
 docker build --tag model-orders:local "$context"
 node examples/enterprise/orders.mjs --container > container-orders.json
 python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("container-orders.json")))'
 ```
 
-Only the wheel and Dockerfile enter the [build context].  Building downloads the base image and
-runtime dependencies.  For deployment, pin the reviewed base image digest and install audited
-dependency versions from an approved source.  The runtime uses a non-root user, a read-only
+Use uv, Docker BuildKit, and the matching source release.  Only the reviewed wheel, Dockerfile, and
+hashed runtime export enter the [build context].  The digest-pinned Python 3.13 Trixie base supports
+the locked Z3 wheel on Linux ARM64 and AMD64.  BuildKit mounts the inputs temporarily.  Pip checks
+the hashes of all third-party runtime wheels, then installs the reviewed MODEL wheel offline.  The
+final image omits pip and its bootstrap bundle.  Verify the MODEL wheel against its release checksum
+before building.
+
+The runtime uses a non-root user, a read-only
 filesystem, no network, and explicit memory, CPU, and process limits.  The [container options]
 publish no ports and mount no host files.  The client supplies `sdk` after the image name and keeps
 stdin open with `-i`.  A local container exits after the batch.

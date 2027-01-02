@@ -32,7 +32,7 @@ required checks, and local verification.
 | [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions, and publication order. | Use pytest and keep the parser in the quality group. |
 | [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run pytest on three operating systems with Python 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all six platform and interpreter combinations without publishing. |
-| [Security] | Keep audit tools separate and retain findings on failure. | Require runtime, quality, and editor audits for pull requests and merge groups. Review Popo by Git revision and audit its registry dependencies. |
+| [Security] | Keep audit tools separate and retain findings on failure. | Require runtime, quality, editor, source, and container checks for pull requests and merge groups. Review Popo by Git revision and audit its registry dependencies. |
 | [Documentation] | Check Markdown headings for Title Case and sort reference footers. | Run `make docs` in the [documentation workflow] for every PR and merge group. Execute complete MODEL examples and match each contents label to its linked heading. Apply the same title rules to GitHub release categories, issue form labels, and embedded Markdown headings. Preserve release identifiers and the generated lesson name. |
 | [SBOM] | Check installed dependencies before generating a CycloneDX inventory. | Inventory the locked Python runtime in the SBOM workflow. CI and stable delivery verify the editor inventory against the VSIX. Delivery also checks the Python inventory against the wheel installation. |
 | [CD] | Verify wheel and source metadata, reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity, and verify the installed wheel from either index. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
@@ -51,7 +51,7 @@ configured in GitHub.
 | --- | --- |
 | `Guard pull request target` | Enforce branch routing on PRs and validate routing rules in the merge queue. |
 | `Validate release records` | Check the package version, changelog, release notes, and roadmap. |
-| `Source checks (3.13)` | Require all three dependency audits on PRs and merge groups, then run lint, conformance, coverage, guardrails, and type checks. |
+| `Source checks (3.13)` | Require all five security jobs on PRs and merge groups, then run lint, conformance, coverage, guardrails, and type checks. |
 | `Source checks (3.14)` | Apply the same audit gate and source checks on Python 3.14. |
 
 MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
@@ -79,17 +79,18 @@ environment reviewers and publisher bindings against the [PyPI guide] before del
 
 ### Dependency Coverage
 
-Both projects test the newest and lowest direct runtime dependencies on each supported Python
-version.  MODEL keeps its locked cross-platform matrix separate.  For the lower-bound jobs, uv
-resolves `requirements.txt` with two CI-only constraints.
+MODEL tests the newest allowed runtime dependencies and the lowest direct dependencies on Linux with
+Python 3.13 and 3.14.  The locked cross-platform matrix runs separately.
 
-- Use Z3 from `uv.lock` because `z3-solver==4.12.0.0` imports `pkg_resources` without declaring a
-  provider.
-- On Python 3.14, use RDFLib 7.1.4 or later.  Versions 7.1.0 through 7.1.3 fail during import.
-  Python 3.13 still exercises RDFLib 7.1.0.
+The lower-bound jobs resolve `requirements.txt` with two additional constraints in [CI].
 
-The Z3 and RDFLib dependency ranges are unchanged.  Revisit the package minimums before removing
-these constraints.  Passing CI does not establish compatibility with the excluded versions.
+- Z3 is pinned to the version in `uv.lock`.  It currently matches the declared minimum,
+  `z3-solver>=5.5.0.0`.  If the lock advances, these jobs will test the locked version even when an
+  older version still satisfies the minimum.
+- The Python 3.14 constraint `rdflib>=7.1.4` has no effect because both interpreters already require
+  `rdflib>=7.6.0,<8`.
+
+Revisit the extra constraints when updating the dependency matrix.
 
 ## Validation and Integration
 

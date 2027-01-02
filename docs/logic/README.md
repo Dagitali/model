@@ -298,14 +298,20 @@ restriction requires an individual that is both a mouse and small.  With no mice
 statement holds and the existential statement fails.
 
 The restriction after a list applies to every variable in that list.  Here `at_most_one` says that
-any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Remove
-either `witness` or `at_most_one` and the result becomes `UNKNOWN`.  Jerry could be the only named
-mouse while another mouse remains unnamed.  Two names alone also need not denote different
-individuals.
+any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Removing
+either premise below changes the result to `UNKNOWN` for a different reason.
+
+- Without `witness`, there could be no mice at all.
+- Without `at_most_one`, Jerry could be the only mouse or there could be another, unnamed mouse.
+
+Two names alone also need not denote different individuals.
 
 Use `∃! ?x. Mouse(?x)` for exactly one mouse or `∃! ?x: Mouse. Small(?x)` for exactly one small
 mouse.  The latter allows other mice that are not small.  Unique existence binds one variable.  Nest
 quantifiers to express a separate uniqueness requirement for each individual.
+
+For example, given only `Mouse(Jerry)`, both `∃! ?x. Mouse(?x)` and `exists! ?x in Mouse. true`
+return `UNKNOWN`.  Jerry establishes existence, but the premises allow a second mouse.
 
 ## Operators
 
@@ -392,7 +398,8 @@ tests T ∧ ¬G and, if needed, T ∧ G.
 | INCONCLUSIVE | The solver could not settle at least one necessary check. |
 
 For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.  If
-that check times out, MODEL returns **INCONCLUSIVE**.  **UNKNOWN** requires a model on each side.
+either check times out or is canceled, MODEL returns **INCONCLUSIVE** with the solver reason and
+the configured limit per check.  **UNKNOWN** requires a model on each side.
 Proving the opposite requires showing that the premises and the goal cannot both hold.  A proved
 opposite is reported as `REFUTED` for named theorems and lemmas and `DISPROVED` for ground
 questions.

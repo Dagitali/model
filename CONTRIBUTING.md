@@ -155,6 +155,22 @@ the npm editor client.  Security updates target the default branch, `main`.  Fol
 the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
 requirements and the [client checks] cover changes under `tools/client/`.
 
+Keep remote pre-commit hooks pinned to full commit hashes.  Run `make check-hook-pins` before
+running hooks from a changed configuration.  This offline check verifies the configuration and
+revision format.  The `# frozen:` comment records the reviewed tag for maintainers.
+
+To verify an existing pin without upgrading, substitute the repository URL and tag from the
+configuration in the following example.
+
+```sh
+git ls-remote --exit-code https://github.com/commitizen-tools/commitizen \
+  'refs/tags/v4.21.1' 'refs/tags/v4.21.1^{}'
+```
+
+For an annotated tag, compare the commit on the `^{}` line to `rev`.  For a lightweight tag, compare
+the single returned hash.  Investigate any mismatch before changing a pin.  Reserve
+`pre-commit autoupdate --freeze` for intentional upgrades.
+
 For workflow changes, compare triggers, job permissions, and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
 installation matrices, and publisher permissions locally.  For pull requests and merge groups, use

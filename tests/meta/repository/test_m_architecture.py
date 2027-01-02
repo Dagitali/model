@@ -1134,30 +1134,6 @@ def suite_path(
     return relative.with_name(f'test_{prefix}_{relative.stem.strip('_')}.py')
 
 
-def typing_sites(tree: ast.Module) -> set[ast.AST]:
-    """
-    Identify imports guarded by TYPE_CHECKING.
-
-    Parameters
-    ----------
-    tree : ast.Module
-        Parsed module.
-
-    Returns
-    -------
-    set
-        Nodes excluded from runtime cycle checks.
-    """
-    return {
-        child
-        for node in ast.walk(tree)
-        if isinstance(node, ast.If)
-        and ast.unparse(node.test) in {'TYPE_CHECKING', 'typing.TYPE_CHECKING'}
-        for item in node.body
-        for child in ast.walk(item)
-    }
-
-
 def targets(
     node: ImportSite,
     package: str,
@@ -1201,66 +1177,38 @@ def targets(
     }
 
 
+def typing_sites(tree: ast.Module) -> set[ast.AST]:
+    """
+    Identify imports guarded by TYPE_CHECKING.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        Parsed module.
+
+    Returns
+    -------
+    set
+        Nodes excluded from runtime cycle checks.
+    """
+    return {
+        child
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and ast.unparse(node.test) in {'TYPE_CHECKING', 'typing.TYPE_CHECKING'}
+        for item in node.body
+        for child in ast.walk(item)
+    }
+
+
 # !SECTION
 
 
-# SECTION: TEST CLASSES
+# SECTION: TESTS
 
 
 class TestArchitecture:
     """Exercise the production graph and deliberately broken packages."""
-
-    def test_package_export(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Allow a package initializer to expose a nested implementation.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Temporary package root.
-        """
-        root = tmp_path / 'modellang_core'
-        package = root / 'science'
-        package.mkdir(parents=True)
-        (package / '__init__.py').write_text(
-            'from .physics import Quantity as Quantity',
-            encoding='utf-8',
-        )
-        (package / 'physics.py').write_text(
-            'from .si import Quantity',
-            encoding='utf-8',
-        )
-        (package / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
-        check_boundaries(root)
-
-    @pytest.mark.parametrize('service', SERVICES)
-    def test_initializer(
-        self: Self,
-        tmp_path: Path,
-        service: str,
-    ) -> None:
-        """
-        Reject a re-export that loads a service during initialization.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated package tree.
-        service : str
-            Namespace that must stay lightweight.
-        """
-        root = tmp_path / 'modellang_core'
-        package = root / service
-        package.mkdir(parents=True)
-        (package / '__init__.py').write_text('from .helper import run')
-        (package / 'helper.py').touch()
-        with pytest.raises(AssertionError) as caught:
-            check_boundaries(root)
-        name = f'{root.name}.{service}'
-        assert str(caught.value) == f'Heavy initializer: {name} -> {name}.helper'
 
     def test_core(self: Self) -> None:
         """Enforce the boundaries on the actual package."""
@@ -1274,72 +1222,6 @@ class TestArchitecture:
             else:
                 assert (root / f'{module}.py').is_file(), module
         check_boundaries(root)
-
-    @pytest.mark.parametrize(
-        ('service', 'missing'),
-        [
-            ('interop', 'tests/unit/interop/test_u_lean_proofs.py'),
-            ('presentation', 'tests/unit/presentation/test_u_rendering.py'),
-            ('runtime', 'tests/unit/runtime/test_u_execution.py'),
-            ('language', 'tests/integration/language/test_i_syntax.py'),
-            ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
-            ('cli', 'tests/integration/cli/test_i_main.py'),
-            ('interactive', 'tests/unit/interactive/test_u_registry.py'),
-            ('sdk', 'tests/unit/sdk/test_u_requests.py'),
-            ('sdk', 'tests/integration/sdk/test_i_protocol.py'),
-        ],
-    )
-    def test_missing_suite(
-        self: Self,
-        tmp_path: Path,
-        service: str,
-        missing: str,
-    ) -> None:
-        """
-        Reject a misplaced suite even when the filename matches.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated checkout.
-        service : str
-            Package under test.
-        missing : str
-            Suite placed at the wrong depth.
-        """
-        for stem in ('__init__', *DOMAINS[service]):
-            source = Path(service) / f'{stem}.py'
-            for path in (
-                Path('modellang_core') / source,
-                Path('tests/unit') / suite_path(source, 'u'),
-                Path('tests/integration') / suite_path(source, 'i'),
-            ):
-                if path == Path(missing):
-                    path = path.parent.parent / path.name
-                (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-                (tmp_path / path).touch()
-        with pytest.raises(AssertionError) as caught:
-            check_service_inventory(tmp_path, service)
-        assert missing in str(caught.value)
-
-    def test_nested_service(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Reject an unregistered implementation below a service directory.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated checkout.
-        """
-        service = tmp_path / 'modellang_core/reasoning'
-        (service / 'nested').mkdir(parents=True)
-        for stem in ('__init__', *DOMAINS['reasoning'], 'nested/routing'):
-            (service / f'{stem}.py').touch()
-        with pytest.raises(AssertionError, match='nested.*routing'):
-            check_service_inventory(tmp_path, 'reasoning')
 
     @pytest.mark.parametrize(
         ('qualified', 'symbol'),
@@ -2286,6 +2168,124 @@ class TestArchitecture:
         with pytest.raises(AssertionError) as caught:
             check_boundaries(root)
         assert expected in str(caught.value)
+
+    @pytest.mark.parametrize('service', SERVICES)
+    def test_initializer(
+        self: Self,
+        tmp_path: Path,
+        service: str,
+    ) -> None:
+        """
+        Reject a re-export that loads a service during initialization.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated package tree.
+        service : str
+            Namespace that must stay lightweight.
+        """
+        root = tmp_path / 'modellang_core'
+        package = root / service
+        package.mkdir(parents=True)
+        (package / '__init__.py').write_text('from .helper import run')
+        (package / 'helper.py').touch()
+        with pytest.raises(AssertionError) as caught:
+            check_boundaries(root)
+        name = f'{root.name}.{service}'
+        assert str(caught.value) == f'Heavy initializer: {name} -> {name}.helper'
+
+    @pytest.mark.parametrize(
+        ('service', 'missing'),
+        [
+            ('interop', 'tests/unit/interop/test_u_lean_proofs.py'),
+            ('presentation', 'tests/unit/presentation/test_u_rendering.py'),
+            ('runtime', 'tests/unit/runtime/test_u_execution.py'),
+            ('language', 'tests/integration/language/test_i_syntax.py'),
+            ('reasoning', 'tests/unit/reasoning/test_u_execution.py'),
+            ('cli', 'tests/integration/cli/test_i_main.py'),
+            ('interactive', 'tests/unit/interactive/test_u_registry.py'),
+            ('sdk', 'tests/unit/sdk/test_u_requests.py'),
+            ('sdk', 'tests/integration/sdk/test_i_protocol.py'),
+        ],
+    )
+    def test_missing_suite(
+        self: Self,
+        tmp_path: Path,
+        service: str,
+        missing: str,
+    ) -> None:
+        """
+        Reject a misplaced suite even when the filename matches.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated checkout.
+        service : str
+            Package under test.
+        missing : str
+            Suite placed at the wrong depth.
+        """
+        for stem in ('__init__', *DOMAINS[service]):
+            source = Path(service) / f'{stem}.py'
+            for path in (
+                Path('modellang_core') / source,
+                Path('tests/unit') / suite_path(source, 'u'),
+                Path('tests/integration') / suite_path(source, 'i'),
+            ):
+                if path == Path(missing):
+                    path = path.parent.parent / path.name
+                (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+                (tmp_path / path).touch()
+        with pytest.raises(AssertionError) as caught:
+            check_service_inventory(tmp_path, service)
+        assert missing in str(caught.value)
+
+    def test_nested_service(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject an unregistered implementation below a service directory.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated checkout.
+        """
+        service = tmp_path / 'modellang_core/reasoning'
+        (service / 'nested').mkdir(parents=True)
+        for stem in ('__init__', *DOMAINS['reasoning'], 'nested/routing'):
+            (service / f'{stem}.py').touch()
+        with pytest.raises(AssertionError, match='nested.*routing'):
+            check_service_inventory(tmp_path, 'reasoning')
+
+    def test_package_export(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Allow a package initializer to expose a nested implementation.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary package root.
+        """
+        root = tmp_path / 'modellang_core'
+        package = root / 'science'
+        package.mkdir(parents=True)
+        (package / '__init__.py').write_text(
+            'from .physics import Quantity as Quantity',
+            encoding='utf-8',
+        )
+        (package / 'physics.py').write_text(
+            'from .si import Quantity',
+            encoding='utf-8',
+        )
+        (package / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
+        check_boundaries(root)
 
 
 # !SECTION

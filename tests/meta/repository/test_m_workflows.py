@@ -66,6 +66,78 @@ def workflow(
 class TestWorkflow(SubtestSuite):
     """Check GitHub Actions workflow boundaries."""
 
+    @pytest.mark.skipif(
+        not shutil.which('jq'),
+        reason='Inventory verification requires jq',
+    )
+    def test_container_inventory(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject missing, extra, and stale Python inventory entries.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary locked package list.
+        """
+        steps = workflow('security')['jobs']['container-audit']['steps']
+        script = next(s['run'] for s in steps if 'convert_report' in s.get('run', ''))
+        _, _, query = script.partition('expected.json" \'')
+        check, _, _ = query.partition('\' "$RUNNER_TEMP/container-sbom.json"')
+        expected = tmp_path / 'expected.json'
+        model = {'name': 'modellang-core', 'version': '1.0.0'}
+        lib = {'name': 'example', 'version': '2.0.0'}
+        expected.write_text(json.dumps([model, lib]), encoding='utf8')
+        components = [
+            {'type': 'operating-system'},
+            dict(model, purl='pkg:pypi/modellang-core@1.0.0'),
+            dict(lib, purl='pkg:pypi/example@2.0.0'),
+        ]
+        for items, valid in (
+            (components, True),
+            (components[1:], False),
+            (components[:-1], False),
+            ([*components, components[-1]], False),
+            ([*components[:-1], dict(components[-1], version='1.0.0')], False),
+        ):
+            result = subprocess.run(
+                ['jq', '-e', '--slurpfile', 'expected', str(expected), check],
+                input=json.dumps({'bomFormat': 'CycloneDX', 'components': items}),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.returncode == (0 if valid else 1), result.stderr
+
+    def test_container_security(self: Self) -> None:
+        """Check wheel locks, image pins, and report retention."""
+        policy = workflow('security')
+        for image in ('GITLEAKS', 'TRIVY'):
+            assert re.fullmatch(r'[^@]+@sha256:[0-9a-f]{64}', policy['env'][image])
+        recipe = (ROOT / 'examples/enterprise/Dockerfile').read_text(encoding='utf8')
+        assert re.search(r'^FROM python:\S+@sha256:[0-9a-f]{64}$', recipe, re.M)
+        assert 'apt-get' not in recipe
+        assert '--only-binary=:all:' in recipe
+        assert '--network=none' in recipe
+        assert 'pip uninstall -y pip' in recipe
+        assert '--require-hashes -r /runtime.txt' in recipe
+        assert '--no-index --no-deps /wheels/' in recipe
+        steps = policy['jobs']['container-audit']['steps']
+        commands = '\n'.join(step.get('run', '') for step in steps)
+        assert 'uv lock --check' in commands
+        assert '--no-hashes' not in commands
+        assert '--list-all-pkgs' in commands
+        assert 'convert_report --format cyclonedx' in commands
+        assert '--severity HIGH,CRITICAL --exit-code 1' in commands
+        assert '--container' in commands
+        assert 'always()' in steps[-2]['if']
+        assert set(steps[-2]['with']['path'].splitlines()) == {
+            '${{ runner.temp }}/container-audit.json',
+            '${{ runner.temp }}/container-sbom.json',
+        }
+
     def test_contributor_permissions(self: Self) -> None:
         """Keep contributor jobs read-only and free of deployment access."""
         for path in (ROOT / '.github/workflows').glob('*.yml'):
@@ -134,10 +206,25 @@ class TestWorkflow(SubtestSuite):
 
         policy = workflow('security')
         assert {'workflow_call', 'schedule', 'workflow_dispatch'} <= policy['on'].keys()
+        for job in ('audit', 'quality-audit'):
+            steps = policy['jobs'][job]['steps']
+            commands = '\n'.join(step.get('run', '') for step in steps)
+            assert commands.index('uv lock --check') < commands.index('uv export')
+            assert 'uv export --frozen' in commands
+            assert '--no-deps --disable-pip --strict' in commands
+        source = policy['jobs']['source-security']['steps']
+        assert source[0]['with']['fetch-depth'] == '0'
+        assert any('ruff check --isolated' in step.get('run', '') for step in source)
+        for name in ('source-security', 'container-audit'):
+            job = policy['jobs'][name]
+            assert job['permissions'] == {'contents': 'read'}
+            assert 'continue-on-error' not in job
+            assert all('continue-on-error' not in step for step in job['steps'])
         for name, command in (
             ('audit', 'pip-audit@'),
             ('quality-audit', 'pip-audit@'),
             ('editor-audit', 'npm audit --package-lock-only --include=dev'),
+            ('source-security', '--redact=100'),
         ):
             job = policy['jobs'][name]
             assert job['permissions'] == {'contents': 'read'}
@@ -148,6 +235,12 @@ class TestWorkflow(SubtestSuite):
             assert 'if' not in audit and 'continue-on-error' not in audit
             assert 'always()' in steps[-1]['if']
             assert steps[-1]['uses'].startswith('actions/upload-artifact@')
+
+    def test_dependency_pins(self: Self) -> None:
+        """Keep runtime requirement ranges equal across manifests."""
+        project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
+        requirements = (ROOT / 'requirements.txt').read_text(encoding='utf8')
+        assert requirements.splitlines() == project['project']['dependencies']
 
     def test_disposable_installation(self: Self) -> None:
         """
@@ -255,9 +348,12 @@ class TestWorkflow(SubtestSuite):
         audit, upload = job['steps'][-2:]
         assert audit['working-directory'] == 'tools/client'
         assert '--json' in audit['run']
-        assert '> "$GITHUB_WORKSPACE/$EDITOR_AUDIT_FILENAME"' in audit['run']
-        assert 'hashFiles(env.EDITOR_AUDIT_FILENAME)' in upload['if']
-        assert upload['with']['path'] == '${{ env.EDITOR_AUDIT_FILENAME }}'
+        assert audit['run'].index('npm ci --dry-run') < audit['run'].index('npm audit')
+        assert 'always()' in upload['if']
+        assert (
+            upload['with']['path']
+            == '${{ runner.temp }}/${{ env.EDITOR_AUDIT_FILENAME }}'
+        )
         assert upload['with']['name'] == '${{ env.EDITOR_AUDIT_ARTIFACT_NAME }}'
         assert upload['with']['retention-days'] == '${{ env.ARTIFACT_RETENTION_DAYS }}'
         assert policy['env']['EDITOR_AUDIT_FILENAME'] == 'editor-audit.json'
@@ -423,6 +519,37 @@ class TestWorkflow(SubtestSuite):
         assert export < install < run
         assert 'uv sync' not in commands[install:run]
 
+    @pytest.mark.parametrize(
+        'name, job, command',
+        (
+            ('pr', 'check', 'make lint'),
+            ('ci', 'guardrails', 'make guardrails'),
+            ('ci', 'artifacts', 'make build'),
+            ('cd', 'build', 'make check'),
+        ),
+    )
+    def test_quality_setup(
+        self: Self,
+        name: str,
+        job: str,
+        command: str,
+    ) -> None:
+        """
+        Require verified quality tools before source checks and builds.
+
+        Parameters
+        ----------
+        name, job, command : str
+            Workflow, job identifier, and expected command.
+        """
+        steps = workflow(name)['jobs'][job]['steps']
+        commands = [
+            step['run']
+            for step in steps
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        ]
+        assert commands.index('make setup') < commands.index(command)
+
     def test_release_bundle(self: Self) -> None:
         """
         Check the wheel environment before inventory and limit upload scope.
@@ -569,6 +696,126 @@ class TestWorkflow(SubtestSuite):
         assert '.venv/bin/python --pyproject pyproject.toml' in inventory
         assert '--validate' in inventory
 
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq'))),
+        reason='Security workflow steps require Bash and jq',
+    )
+    @pytest.mark.parametrize(
+        ('job', 'command', 'filename', 'case', 'expected'),
+        [
+            ('audit', 'uvx', 'audit.json', 'stale', 1),
+            ('audit', 'uvx', 'audit.json', 'advisory', 1),
+            ('quality-audit', 'uvx', 'quality-audit.json', 'platforms', 0),
+            ('quality-audit', 'uvx', 'quality-audit.json', 'url', 2),
+            ('editor-audit', 'npm audit', 'editor-audit.json', 'stale', 1),
+            ('editor-audit', 'npm audit', 'editor-audit.json', 'advisory', 1),
+            ('source-security', 'docker run', 'gitleaks.log', 'findings', 10),
+            ('source-security', 'docker run', 'gitleaks.log', 'error', 2),
+            ('source-security', 'ruff check', 'security.json', 'S102', 1),
+            ('source-security', 'ruff check', 'security.json', 'S101', 0),
+        ],
+    )
+    def test_security_reports(
+        self: Self,
+        tmp_path: Path,
+        job: str,
+        command: str,
+        filename: str,
+        case: str,
+        expected: int,
+    ) -> None:
+        """
+        Exercise failure propagation and report filtering with offline tools.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated runner directory.
+        job, command, filename : str
+            Workflow job, command selector, and retained report.
+        case : str
+            Simulated scanner outcome.
+        expected : int
+            Required exit status.
+        """
+        policy = workflow('security')
+        definition = policy['jobs'][job]
+        (script,) = (
+            step['run']
+            for step in definition['steps']
+            if command in step.get('run', '')
+        )
+        stubs = """
+        docker() {
+          echo PRIVATE_SAMPLE >&2
+          echo PRIVATE_SAMPLE
+          if [[ $CASE == findings ]]; then return 10; else return 2; fi
+        }
+        uv() {
+          echo PRIVATE_SAMPLE >&2
+          case "$1" in
+            lock) [[ $CASE != stale ]] ;;
+            export)
+              if [[ $CASE == url ]]; then echo 'pkg @ https://PRIVATE_SAMPLE'; return; fi
+              echo 'pkg==2 ; sys_platform == "win32"'
+              echo 'pkg==1 ; sys_platform == "linux"'
+              ;;
+            run)
+              jq -n --arg code "$CASE" '[{code:$code,count:1,message:"PRIVATE_SAMPLE"}]' > counts.json
+              ;;
+          esac
+        }
+        uvx() {
+          echo PRIVATE_SAMPLE >&2
+          if [[ $CASE == advisory ]]; then
+            echo '{"dependencies":[{"name":"pkg","version":"1","vulns":[{"id":"example","description":"PRIVATE_SAMPLE"}]}]}' > raw.json
+            return 1
+          fi
+          echo '{"dependencies":[{"name":"pkg","version":"1","vulns":[]},{"name":"pkg","version":"2","vulns":[]}]}' > raw.json
+        }
+        npm() {
+          echo PRIVATE_SAMPLE >&2
+          if [[ $1 == ci ]]; then [[ $CASE != stale ]]; return; fi
+          echo '{"metadata":{"vulnerabilities":{"total":1}},"vulnerabilities":{"pkg":{"name":"pkg","title":"PRIVATE_SAMPLE"}}}'
+          return 1
+        }
+        """
+        result = subprocess.run(
+            ['bash', '-eo', 'pipefail', '-c', stubs + script],
+            cwd=tmp_path,
+            env=os.environ
+            | policy['env']
+            | definition.get('env', {})
+            | {
+                'CASE': case,
+                'RUNNER_TEMP': str(tmp_path),
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == expected, result.stderr
+        report = (tmp_path / filename).read_text(encoding='utf8')
+        assert report.strip()
+        assert 'PRIVATE_SAMPLE' not in report + result.stdout + result.stderr
+        if case == 'platforms':
+            assert (tmp_path / 'pins.txt').read_text().splitlines() == [
+                'pkg==1',
+                'pkg==2',
+            ]
+        elif case == 'stale':
+            assert 'lock check failed' in report
+        elif case == 'advisory':
+            assert 'pkg' in report
+        elif case.startswith('S'):
+            assert json.loads(report)[0]['blocking'] == bool(expected)
+        else:
+            assert (
+                case in report
+                or case == 'url'
+                and 'invalid dependency export' in report
+            )
+
     def test_source_checks_on_each_quality_python(self: Self) -> None:
         """Keep the same source checks active on both quality interpreters."""
         job = workflow('pr')['jobs']['check']
@@ -629,37 +876,6 @@ class TestWorkflow(SubtestSuite):
             './*.whl ./*.tar.gz ./*.vsix ./*.tgz editor-sbom.json python-sbom.json SHA256SUMS'
             in publish
         )
-
-    @pytest.mark.parametrize(
-        'name, job, command',
-        (
-            ('pr', 'check', 'make lint'),
-            ('ci', 'guardrails', 'make guardrails'),
-            ('ci', 'artifacts', 'make build'),
-            ('cd', 'build', 'make check'),
-        ),
-    )
-    def test_quality_setup(
-        self: Self,
-        name: str,
-        job: str,
-        command: str,
-    ) -> None:
-        """
-        Require verified quality tools before source checks and builds.
-
-        Parameters
-        ----------
-        name, job, command : str
-            Workflow, job identifier, and expected command.
-        """
-        steps = workflow(name)['jobs'][job]['steps']
-        commands = [
-            step['run']
-            for step in steps
-            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
-        ]
-        assert commands.index('make setup') < commands.index(command)
 
 
 # !SECTION

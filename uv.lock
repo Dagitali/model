@@ -575,7 +575,7 @@ wheels = [
 
 [[package]]
 name = "modellang-core"
-version = "0.9.0"
+version = "0.9.1"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
@@ -609,10 +609,10 @@ quality = ">=3.13,<3.15"
 
 [package.metadata]
 requires-dist = [
-    { name = "cryptography", specifier = ">=46" },
-    { name = "rdflib", specifier = ">=7.1,<8" },
-    { name = "sympy", specifier = ">=1.13" },
-    { name = "z3-solver", specifier = ">=4.12" },
+    { name = "cryptography", specifier = ">=51.0.1" },
+    { name = "rdflib", specifier = ">=7.6.0,<8" },
+    { name = "sympy", specifier = ">=1.14.0" },
+    { name = "z3-solver", specifier = ">=5.5.0.0" },
 ]
 
 [package.metadata.requires-dev]
