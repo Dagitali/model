@@ -10,6 +10,7 @@ from typing import Self
 
 import pytest
 
+from tools.benchmark_audiences import accepted, attempt
 from tools.benchmark_sdk import compare
 
 # SECTION: TESTS
@@ -63,6 +64,48 @@ class TestBenchmark:
     # !SECTION
 
     # SECTION: TESTS
+
+    def test_audience_evidence(self: Self) -> None:
+        """Reject an incorrect countermodel or misleading partial result."""
+        assert not accepted('validate-text', 0, 'Tile\nINVALID')
+        assert accepted('validate-text', 0, 'Tile\nVALID')
+        assert accepted('limit', 0, dict(status='INCONCLUSIVE', max_rows=2))
+        assert not accepted('limit', 0, dict(status='VALID', max_rows=2))
+        assert not accepted('diagnose', 0, [dict(line=3)])
+        assert not accepted(
+            'witness',
+            0,
+            dict(
+                results=[
+                    dict(
+                        name='Tile.converse',
+                        status='INVALID',
+                        counterexample={'Tile.P': True, 'Tile.Q': False},
+                    ),
+                ],
+            ),
+        )
+
+    def test_audience_input(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Do not launch a shell or let an answer choose a local file.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Empty test directory.
+        """
+        for answer in (
+            'model check /tmp/private --json',
+            'model check tile.model --json && echo x',
+            '"',
+        ):
+            report = attempt('validate', answer, tmp_path)
+            assert report['outcome'] == 'outside protocol'
+            assert report['process_ms'] is None
 
     def test_compare(
         self: Self,

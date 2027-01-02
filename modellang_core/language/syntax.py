@@ -33,7 +33,12 @@ from .source import source_header as source_header
 from .source import source_level as source_level
 from .source import tree as tree
 
+# SECTION: EXPORTS / PACKAGE API
+
 read_atom = horn.parse_atom
+
+# !SECTION
+
 
 # SECTION: FUNCTIONS
 

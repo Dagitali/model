@@ -139,6 +139,10 @@ with ZipFile(wheel) as whl:
         assert whl.read(f'modellang_core/stdlib/{name}.model')
     assert whl.read('modellang_core/vocabulary.model')
     assert (
+        whl.read('modellang_core/language/model.ebnf')
+        == (root / 'spec/model.ebnf').read_bytes()
+    )
+    assert (
         whl.read('modellang_core/elements.csv')
         == (root / 'modellang_core/elements.csv').read_bytes()
     )
@@ -155,6 +159,7 @@ with ZipFile(wheel) as whl:
         'sdk/rest',
         'sdk/service',
         'cli/__init__',
+        'cli/agents',
         'cli/analogy',
         'cli/arguments',
         'cli/astronomy',
@@ -168,7 +173,9 @@ with ZipFile(wheel) as whl:
         'cli/documents',
         'cli/fuzzy',
         'cli/geology',
+        'cli/guide',
         'cli/help',
+        'cli/inspection',
         'cli/information',
         'cli/main',
         'cli/meteorology',
@@ -207,6 +214,7 @@ with ZipFile(wheel) as whl:
         'language/declarations',
         'language/diagnostics',
         'language/domains',
+        'language/introspection',
         'language/loading',
         'language/module_syntax',
         'language/native',
@@ -369,6 +377,7 @@ with tarfile.open(source) as archive:
     for item in (
         'sdk-v1.json',
         'sdk-v1-cases.json',
+        'benchmark-audiences.json',
         'benchmark-sdk.json',
         'execution-baseline.json',
         'conformance.json',
@@ -383,6 +392,7 @@ with tarfile.open(source) as archive:
         'spec/compatibility-baseline.json',
         'tools/conformance.py',
         'tools/core_boundaries.py',
+        'tools/benchmark_audiences.py',
         'tools/benchmark_sdk.py',
         'tests/README.md',
         'tests/conftest.py',

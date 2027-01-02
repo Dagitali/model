@@ -6,6 +6,19 @@ Describe file commands and render overview and topic help.
 
 # SECTION: CONSTANTS
 
+INSPECTION = {
+    'operators': 'model operators [NAME]    List Boolean signatures and aliases',
+    'capabilities': 'model capabilities        List inference engines and the default row limit',
+    'grammar': 'model grammar [--header VERSION]   Export the source EBNF',
+    'map': 'model map [FILE]          List standard modules or direct imports',
+    'show': 'model show [FILE] NAME    Locate a definition',
+    'find': 'model find [FILE] TEXT    Search declarations and labels',
+    'type': 'model type [FILE] EXPR    Inspect an expression or SI unit dimension',
+    'signature': 'model signature [FILE] NAME   Inspect a predicate, finite function, or Boolean operator',
+    'dependencies': 'model dependencies FILE [CLAIM]   Inspect proof inputs',
+    'references': 'model references FILE NAME   Locate uses in the direct import scope',
+}
+
 FILE_HELP = {
     'describe': ('FILE [--json]', 'Show checked declarations and definitions as JSON.'),
     'trace': (
@@ -125,7 +138,13 @@ def show_help(
   model -h, model --help    Show this overview
   model COMMAND --help      Show command usage and options
   model --version           Print the installed version
-  model guide               Discover commands and examples offline
+  model check FILE --json   Validate declarations and premises without proving goals
+  model prove FILE          Check the proof obligations in the file
+  model guide [TOPIC]       Discover commands and executable language examples offline
+  model guide --run         Check all published language examples
+"""
+            + '\n'.join(f'  {line}' for line in INSPECTION.values())
+            + """
   model schema              Export the checked ontology JSON Schema
 
 Proofs and exploration

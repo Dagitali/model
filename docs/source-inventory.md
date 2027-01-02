@@ -46,6 +46,11 @@ the checkout.  Both `model sdk` and `python -m modellang_core sdk` replay the sh
 cases.  Each installation must resolve the root and SDK exports, match discovery results across
 clients, regenerate the saved Horn and deduction certificates, and replay them with `python -IS`.
 
+Each installation also runs `model guide --run` and compares the logic topic with the implication
+signature and exported grammar.  Keep `modellang_core/language/model.ebnf` in sync with
+`spec/model.ebnf`.  The release check compares the wheel resource byte for byte with the
+specification.
+
 Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
 and `make test-meta` for the [architecture checks] and [unit suite inventory].
 
@@ -102,14 +107,14 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
-| [`modellang_core.cli`][cli package] | [agents.py][cli.agents.py], [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [help.py][cli.help.py], [information.py][cli.information.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
+| [`modellang_core.cli`][cli package] | [agents.py][cli.agents.py], [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [guide.py][cli.guide.py], [help.py][cli.help.py], [information.py][cli.information.py], [inspection.py][cli.inspection.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
 | [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [comparison.py][interactive.comparison.py], [construct.py][interactive.construct.py], [discourse.py][interactive.discourse.py], [explorer.py][interactive.explorer.py], [inference.py][interactive.inference.py], [registry.py][interactive.registry.py], [repl.py][interactive.repl.py], [repl_help.py][interactive.repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [lean_proofs.py], [structured.py], [toon.py], [vocabularies.py] |
-| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
+| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [introspection.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [distributions.py], [induction.py], [information.py], [integers.py], [measures.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -216,8 +221,10 @@ built archives and test installed clients separately.
 [cli.documents.py]: ../modellang_core/cli/documents.py
 [cli.fuzzy.py]: ../modellang_core/cli/fuzzy.py
 [cli.geology.py]: ../modellang_core/cli/geology.py
+[cli.guide.py]: ../modellang_core/cli/guide.py
 [cli.help.py]: ../modellang_core/cli/help.py
 [cli.information.py]: ../modellang_core/cli/information.py
+[cli.inspection.py]: ../modellang_core/cli/inspection.py
 [cli.main.py]: ../modellang_core/cli/main.py
 [cli.meteorology.py]: ../modellang_core/cli/meteorology.py
 [cli.modal.py]: ../modellang_core/cli/modal.py
@@ -281,6 +288,7 @@ built archives and test installed clients separately.
 [declarations.py]: ../modellang_core/language/declarations.py
 [diagnostics.py]: ../modellang_core/language/diagnostics.py
 [domains.py]: ../modellang_core/language/domains.py
+[introspection.py]: ../modellang_core/language/introspection.py
 [loading.py]: ../modellang_core/language/loading.py
 [module_syntax.py]: ../modellang_core/language/module_syntax.py
 [native.py]: ../modellang_core/language/native.py

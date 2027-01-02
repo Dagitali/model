@@ -35,6 +35,8 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Goal | Guides |
 | --- | --- |
 | Run the first example | [Quickstart], [manual], [REPL] |
+| Inspect syntax and run built-in examples offline | [Offline inspection], [semantic queries] |
+| Compare scripted and participant trials | [Audience benchmark] |
 | Compare languages | [Prolog, SQL, Lean, and MODEL] |
 | Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
@@ -54,7 +56,7 @@ multiple Python subpackages.
 
 | Topic | Guides |
 | --- | --- |
-| API | [Public API], [SDK benchmarks] |
+| API | [Public API], [SDK and audience benchmarks] |
 
 The following guides mirror the Python subpackages.  For controlled English and Spanish, see
 `natural_language`.  The `language` package handles native MODEL source files.
@@ -152,9 +154,11 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [compatibility policy]: ../COMPATIBILITY.md
 [Contributing]: ../CONTRIBUTING.md
 [Design decisions]: ../DESIGN.md
+[semantic queries]: ../DESIGN.md#semantic-introspection
 [development]: ../DEVELOPMENT.md
 [MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
+[Offline inspection]: ../MANUAL.md#inspect-reasoning-offline
 [Quickstart]: ../README.md#quickstart
 [release report]: ../RELEASE.md
 [roadmap]: ../ROADMAP.md
@@ -168,7 +172,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [tools]: REPOSITORY_TOOLS.md
 [Analogy]: analogy/README.md
 [Public API]: api/README.md
-[SDK benchmarks]: api/benchmarks.md
+[SDK and audience benchmarks]: api/benchmarks.md
+[Audience benchmark]: api/benchmarks.md#audience-benchmark
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [core package boundaries]: architecture/core-boundaries.md

@@ -12,6 +12,16 @@ from types import ModuleType
 
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
+    'capabilities': '.inspection',
+    'dependencies': '.inspection',
+    'find': '.inspection',
+    'grammar': '.inspection',
+    'map': '.inspection',
+    'operators': '.inspection',
+    'references': '.inspection',
+    'show': '.inspection',
+    'signature': '.inspection',
+    'type': '.inspection',
     'guide': '.agents',
     'schema': '.agents',
     'si': '.si',

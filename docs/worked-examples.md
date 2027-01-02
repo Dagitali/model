@@ -695,7 +695,19 @@ uv run --group test python -m pytest -v
 
 | Command | Result |
 | --- | --- |
-| `model guide [TOPIC] [--json]` | Discover commands offline. JSON includes a sample ontology, examples, and the default row limit. |
+| `model guide --json` | List commands, language topics, queries, a sample ontology, and the default truth-table row limit. |
+| `model guide logic [--json]` | Inspect implication syntax, aliases, semantics, and two examples with expected outcomes. The JSON includes the signature and example source. |
+| `model guide [TOPIC] --run [--json]` | Check both examples for a language topic or all 14 when omitted. An expected rejection passes. A mismatch exits with 1 and an invalid topic exits with 2. |
+| `model map [FILE]` | List standard modules and namespaces, or the entry namespace and direct imports of a file. |
+| `model show [FILE] NAME` | Locate one declaration. Qualify ambiguous names, for example `StdGeometry.Square`. |
+| `model find [FILE] TEXT` | Search bundled terms or the declarations and labels in a file and its direct imports. |
+| `model references FILE NAME` | List editor locations for uses of one resolved name. |
+| `model type [FILE] EXPR` | Inspect a formula or evaluable math expression in context. Without a file, inspect an SI dimension such as `m*m`. |
+| `model signature [FILE] NAME` | Inspect a predicate or finite function in a file. Try `model signature implies --json` for a Boolean operator. |
+| `model dependencies FILE [CLAIM]` | Show certificate inputs, proof steps, and the support used by each selected claim. |
+| `model capabilities` | List routing engines, solver availability, and the default truth-table row limit. |
+| `model operators [NAME]` | List Boolean signatures, aliases, and precedence or select one connective. |
+| `model grammar [--header VERSION]` | Export source EBNF for header `1` or `0.1.0`. Add `--json` to wrap the grammar text with its header and format. |
 | `model schema` | Print the JSON Schema for the common fields of a checked ontology. |
 | `model describe FILE` | Print the checked ontology as JSON, including resolved declarations. |
 | `model trace FILE [--max-rows N]` | Show propositional steps and results as JSON. For supported Horn proofs, omit the row limit to emit a replayable certificate. |
