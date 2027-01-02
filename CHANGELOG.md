@@ -62,7 +62,8 @@ Use the [reading guide] to check the evidence for a particular release.
   bound.  Pinned external pre-commit hooks and the enterprise example base image.
 - Added cross-platform dependency audits, redacted Git history checks, Python security checks, and
   an inventory and vulnerability scan for the enterprise image.  Container builds now require the
-  hashed runtime export described in `SDK.md`.
+  hashed runtime export described in `SDK.md`.  The pinned Trixie base supports the locked Z3 wheel
+  on Linux ARM64.  CI checks the image inventory against the locked Python environment.
 
 ## [0.9.0] - 2027-01-02
 
