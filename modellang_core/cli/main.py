@@ -155,6 +155,13 @@ def _dispatch(
                     else english,
                 )
                 return 0
+        if args.action in ('describe', 'trace', 'counterexample') or (
+            args.json and args.action == 'check'
+        ):
+            from .agents import inspect_program
+
+            print(json.dumps(inspect_program(args, src, path), ensure_ascii=False))
+            return 0
         if (
             args.action in ('verify', 'compile', 'explain')
             or args.certificate
@@ -298,7 +305,11 @@ def _dispatch(
         if args.action == 'lint':
             parse(src, path)
             warnings = lint(src, path)
-            if args.json:
+            if args.toon:
+                from .agents import diagnostics
+
+                print(diagnostics(warnings))
+            elif args.json:
                 print(json.dumps([asdict(w) for w in warnings], ensure_ascii=False))
             else:
                 for w in warnings:
@@ -328,14 +339,27 @@ def _dispatch(
             print(serialize(parse(src, path), args.table))
         return 0
     except RecursionError:
-        cli.error('nesting exceeds supported depth')
+        if not (
+            args.json
+            or args.toon
+            or args.action in ('trace', 'describe', 'counterexample')
+        ):
+            cli.error('nesting exceeds supported depth')
+        diagnostic = error(ValueError('nesting exceeds supported depth'), src, path)
     except (ValueError, OSError) as e:
         diagnostic = error(e, src, path)
-        if args.json:
-            print(json.dumps([asdict(diagnostic)], ensure_ascii=False))
+    if args.toon:
+        from .agents import diagnostics
+
+        print(diagnostics([diagnostic]))
+    elif args.json or args.action in ('describe', 'trace', 'counterexample'):
+        if args.action != 'lint':
+            print(json.dumps(dict(status='ERROR', diagnostics=[asdict(diagnostic)])))
         else:
-            print(diagnostic.render(), file=sys.stderr)
-        return 2
+            print(json.dumps([asdict(diagnostic)], ensure_ascii=False))
+    else:
+        print(diagnostic.render(), file=sys.stderr)
+    return 2
 
 
 # !SECTION
@@ -421,7 +445,15 @@ def dispatch_registered(
     """
     action = argv[0]
     handler: Callable[[list[str]], int] = command_module(action).command
-    if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
+    if action in {
+        'guide',
+        'schema',
+        'understand',
+        'equivalent',
+        'discover',
+        'conjecture',
+        'refute',
+    }:
         return handler(argv)
     return handler(argv[1:])
 

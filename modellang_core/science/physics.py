@@ -33,6 +33,8 @@ class Quantity:
     dims: tuple[int, ...]
     vector: bool = False
 
+    # SECTION: Magic Methods (Representation)
+
     def __str__(self: Self) -> str:
         """
         Describe the dimensions and scalar or vector form.
@@ -51,6 +53,10 @@ class Quantity:
             or '1'
         )
         return ('vector ' if self.vector else 'scalar ') + units
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def match(
         self: Self,
@@ -108,6 +114,8 @@ class Quantity:
             tuple(x + sign * y for x, y in zip(self.dims, other.dims, strict=False)),
             vector,
         )
+
+    # !SECTION
 
 
 # !SECTION

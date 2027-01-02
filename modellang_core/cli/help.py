@@ -7,6 +7,15 @@ Describe file commands and render overview and topic help.
 # SECTION: CONSTANTS
 
 FILE_HELP = {
+    'describe': ('FILE [--json]', 'Show checked declarations and definitions as JSON.'),
+    'trace': (
+        'FILE [--json] [--max-rows N]',
+        'Show proof steps or propositional evidence as JSON.',
+    ),
+    'counterexample': (
+        'FILE [--json] [--max-rows N]',
+        'Search propositional arguments for falsifying assignments as JSON.',
+    ),
     'encode': (
         'FILE [--lang en|es] [--name NAME] [--table] [--vocab FILE] [--legacy | --semantic | --concepts | --advanced]',
         'Compile controlled text into MODEL.',
@@ -55,17 +64,17 @@ HELP_TOPICS = {
     'lsp': 'usage: model lsp\nStart the MODEL language server on standard input and output.',
     'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for signed Horn proofs or supported formula deductions.',
     'run': "usage: model run FILE\nExecute the ontology's queries, evaluations, and proofs.",
-    'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
-    'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
+    'check': 'usage: model check FILE [--json]\nValidate syntax and premises without requiring every goal to hold.',
+    'lint': 'usage: model lint FILE [--json | --toon]\nReport problems and warnings in a source file.',
     'verify': (
-        'usage: model verify PROOF [--against SOURCE]\n'
+        'usage: model verify PROOF [--against SOURCE] [--json]\n'
         '       model verify LOCK --against SOURCE\n'
         'Replay a Horn or deduction certificate or compare a module lock with its source.\n'
         'For proofs, --against requires the regenerated payload, including the proof steps.\n'
         'Use model construct SOURCE --check PROOF to check an alternative Horn derivation.'
     ),
     'explain': (
-        'usage: model explain FILE [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
+        'usage: model explain FILE [--json] [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
         'Show Horn proof steps or explain propositional arguments and counterexamples.\n'
         'LaTeX is available only for Horn proofs. --max-rows applies only to propositional arguments.\n'
         'A completed explanation exits with status 0, even for an INVALID argument.'
@@ -116,6 +125,8 @@ def show_help(
   model -h, model --help    Show this overview
   model COMMAND --help      Show command usage and options
   model --version           Print the installed version
+  model guide               Discover commands and examples offline
+  model schema              Export the checked ontology JSON Schema
 
 Proofs and exploration
   construct  explore  search  truth-table  discover  conjecture  refute  analogy
@@ -124,6 +135,7 @@ Language and data
   category  causal  fuzzy  information  infer  sdk  self-test
   dictionary  document  understand  equivalent  probability  modal  db  lean  lsp
 File commands
+  describe  trace  counterexample
   prove  run  check  lint  verify  explain  compile  format  ir
   encode  decode  translate  suggest  normalize  compare  review
   import  export  diff  graph  roundtrip  reason

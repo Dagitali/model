@@ -17,6 +17,8 @@ from ..language.diagnostics import error
 class SDKError(ValueError):
     """A request or model diagnostic with a stable machine-readable code."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: 'SDKError',
         code: str,
@@ -39,6 +41,10 @@ class SDKError(ValueError):
         self.code = code
         self.details = details
 
+    # !SECTION
+
+    # SECTION: Instance Methods
+
     def as_dict(
         self: 'SDKError',
     ) -> dict[str, object]:
@@ -51,6 +57,8 @@ class SDKError(ValueError):
             Code, message, and available context.
         """
         return {'code': self.code, 'message': str(self), **self.details}
+
+    # !SECTION
 
 
 # !SECTION

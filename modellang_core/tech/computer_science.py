@@ -31,40 +31,6 @@ INTEGER = r'[+-]?[0-9]+'
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def integers(
-    text: str,
-) -> tuple[int, ...]:
-    """
-    Read a sequence of integers in input order.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Integer elements in array order.
-    """
-    require(text.startswith('[') and text.endswith(']'), 'expected a bracketed list')
-    body = text[1:-1].strip()
-    if not body:
-        return ()
-    items = [s.strip() for s in body.split(',')]
-    require(
-        all(re.fullmatch(INTEGER, s) for s in items),
-        'expected comma-separated integers',
-    )
-    return tuple(map(int, items))
-
-
-# !SECTION
-
-
 # SECTION: DATA CLASSES
 
 
@@ -132,91 +98,63 @@ class Run:
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: FUNCTIONS
 
 
-def search(
-    values: Sequence[int],
-    target: int,
-    algorithm: str,
-    array: str,
-    trace: tuple[int, ...] | None = None,
-    expect: str | None = None,
-) -> Run:
+def evaluate(
+    args: list[str],
+    program: Program,
+) -> str:
     """
-    Replay the search and verify its expected trace and outcome.
+    Display a search summary or a step trace.
 
     Parameters
     ----------
-    values : sequence
-        Integer array in the supplied order.
-    target : int
-        Value sought in the input array.
-    algorithm : str
-        Name of the search procedure.
-    array : str
-        Identifier of the array being searched.
-    trace : object, optional
-        Intermediate steps used to explain or check the result.
-    expect : object, optional
-        Expected search outcome.
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------
-    Run
-        Verified trace, result, and step bound.
+    str
+        Requested trace or summary text.
     """
-    binary = algorithm == 'BinarySearch'
-    require(binary or algorithm == 'LinearSearch', 'unknown search algorithm')
-    n = len(values)
-    if binary:
-        for i in range(1, n):
-            require(
-                values[i - 1] <= values[i],
-                f'BinarySearch requires nondecreasing input. {array}[{i - 1}] > {array}[{i}]',
-            )
-    bound = n.bit_length() if binary else n
-    lo, hi = 0, n
-    steps: list[tuple[int, int, int, int]] = []
-    result = None
-    while lo < hi:
-        mid = (lo + hi) // 2 if binary else lo
-        i = len(steps)
-        if trace is not None:
-            require(
-                i < len(trace),
-                f'trace ends before probe {i + 1}, expected index {mid}',
-            )
-            require(
-                trace[i] == mid,
-                f'probe {i + 1} expected index {mid}, got {trace[i]}',
-            )
-        value = values[mid]
-        steps.append((lo, hi, mid, value))
-        if value == target:
-            result = mid
-            break
-        if binary and value > target:
-            hi = mid
-        else:
-            lo = mid + 1
+    runs = getattr(program[1], 'search_runs', {})
+    require(runs, 'load a file with computer_science searches')
+    if args == ['report']:
+        return '\n'.join(k + ' — ' + v.summary() for k, v in runs.items())
+    require(len(args) == 2 and args[0] == 'trace', 'expected report or trace NAME')
+    require(args[1] in runs, 'unknown search ' + args[1])
+    return runs[args[1]].trace()
+
+
+def integers(
+    text: str,
+) -> tuple[int, ...]:
+    """
+    Read a sequence of integers in input order.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Integer elements in array order.
+    """
+    require(text.startswith('[') and text.endswith(']'), 'expected a bracketed list')
+    body = text[1:-1].strip()
+    if not body:
+        return ()
+    items = [s.strip() for s in body.split(',')]
     require(
-        trace is None or len(trace) == len(steps),
-        f'unexpected probe {len(steps) + 1} after termination',
+        all(re.fullmatch(INTEGER, s) for s in items),
+        'expected comma-separated integers',
     )
-    require(len(steps) <= bound, 'probe bound exceeded')
-    require(
-        target not in values if result is None else values[result] == target,
-        'postcondition failed',
-    )
-    if expect is not None:
-        require(
-            re.fullmatch(rf'absent|index {NATURAL}', expect),
-            'expected absent or index N',
-        )
-        actual = 'absent' if result is None else f'index {result}'
-        require(actual == expect, f'expected {expect}, got {actual}')
-    return Run(algorithm, array, target, tuple(steps), result, bound, trace is not None)
+    return tuple(map(int, items))
 
 
 def read_block(
@@ -311,32 +249,88 @@ def read_block(
     return runs
 
 
-def evaluate(
-    args: list[str],
-    program: Program,
-) -> str:
+def search(
+    values: Sequence[int],
+    target: int,
+    algorithm: str,
+    array: str,
+    trace: tuple[int, ...] | None = None,
+    expect: str | None = None,
+) -> Run:
     """
-    Display a search summary or a step trace.
+    Replay the search and verify its expected trace and outcome.
 
     Parameters
     ----------
-    args : sequence
-        Operands in the order supplied by the caller.
-    program : Program
-        Parsed ontology, facts, rules, and commands.
+    values : sequence
+        Integer array in the supplied order.
+    target : int
+        Value sought in the input array.
+    algorithm : str
+        Name of the search procedure.
+    array : str
+        Identifier of the array being searched.
+    trace : object, optional
+        Intermediate steps used to explain or check the result.
+    expect : object, optional
+        Expected search outcome.
 
     Returns
     -------
-    str
-        Requested trace or summary text.
+    Run
+        Verified trace, result, and step bound.
     """
-    runs = getattr(program[1], 'search_runs', {})
-    require(runs, 'load a file with computer_science searches')
-    if args == ['report']:
-        return '\n'.join(k + ' — ' + v.summary() for k, v in runs.items())
-    require(len(args) == 2 and args[0] == 'trace', 'expected report or trace NAME')
-    require(args[1] in runs, 'unknown search ' + args[1])
-    return runs[args[1]].trace()
+    binary = algorithm == 'BinarySearch'
+    require(binary or algorithm == 'LinearSearch', 'unknown search algorithm')
+    n = len(values)
+    if binary:
+        for i in range(1, n):
+            require(
+                values[i - 1] <= values[i],
+                f'BinarySearch requires nondecreasing input. {array}[{i - 1}] > {array}[{i}]',
+            )
+    bound = n.bit_length() if binary else n
+    lo, hi = 0, n
+    steps: list[tuple[int, int, int, int]] = []
+    result = None
+    while lo < hi:
+        mid = (lo + hi) // 2 if binary else lo
+        i = len(steps)
+        if trace is not None:
+            require(
+                i < len(trace),
+                f'trace ends before probe {i + 1}, expected index {mid}',
+            )
+            require(
+                trace[i] == mid,
+                f'probe {i + 1} expected index {mid}, got {trace[i]}',
+            )
+        value = values[mid]
+        steps.append((lo, hi, mid, value))
+        if value == target:
+            result = mid
+            break
+        if binary and value > target:
+            hi = mid
+        else:
+            lo = mid + 1
+    require(
+        trace is None or len(trace) == len(steps),
+        f'unexpected probe {len(steps) + 1} after termination',
+    )
+    require(len(steps) <= bound, 'probe bound exceeded')
+    require(
+        target not in values if result is None else values[result] == target,
+        'postcondition failed',
+    )
+    if expect is not None:
+        require(
+            re.fullmatch(rf'absent|index {NATURAL}', expect),
+            'expected absent or index N',
+        )
+        actual = 'absent' if result is None else f'index {result}'
+        require(actual == expect, f'expected {expect}, got {actual}')
+    return Run(algorithm, array, target, tuple(steps), result, bound, trace is not None)
 
 
 # !SECTION

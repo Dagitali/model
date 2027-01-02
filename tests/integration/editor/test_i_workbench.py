@@ -35,7 +35,7 @@ class TestWorkbench(EditorSuite):
     filename = 'main.model'
     source = SOURCE
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def action(
         self: Self,

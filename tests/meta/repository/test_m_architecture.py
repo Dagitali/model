@@ -136,6 +136,7 @@ DOMAINS = {
         'verification': 'verify_analogy',
     },
     'cli': {
+        'agents': 'command',
         'analogy': 'command',
         'arguments': 'parse_file_arguments',
         'astronomy': 'command',

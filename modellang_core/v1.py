@@ -45,36 +45,7 @@ API_VERSION = 1
 # !SECTION
 
 
-# SECTION: PUBLIC OPERATIONS
-
-
-def check(
-    source: str | None = None,
-    *,
-    file: str | Path | None = None,
-) -> CheckResult:
-    """
-    Validate declarations and consistency without proving goals.
-
-    Parameters
-    ----------
-    source : str, optional
-        Ontology text. Supply exactly one of source and file.
-    file : str or Path, optional
-        UTF-8 ontology file. Resolve imports relative to its directory.
-
-    Returns
-    -------
-    CheckResult
-        Ontology name, validity, and counts of compiled facts and rules
-        before inference, including rules generated from declarations.
-
-    Raises
-    ------
-    SDKError
-        If input selection, file access, or MODEL validation fails.
-    """
-    return cast(CheckResult, execute_request('check', source, file))
+# SECTION: FUNCTIONS
 
 
 def ask(
@@ -109,19 +80,16 @@ def ask(
     return cast(AskResult, execute_request('ask', source, file, goal))
 
 
-def select(
-    query: str,
-    *,
+def check(
     source: str | None = None,
+    *,
     file: str | Path | None = None,
-) -> SelectResult:
+) -> CheckResult:
     """
-    Project matching bindings in deterministic order.
+    Validate declarations and consistency without proving goals.
 
     Parameters
     ----------
-    query : str
-        Variables and a where clause on a single line.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
     file : str or Path, optional
@@ -129,15 +97,16 @@ def select(
 
     Returns
     -------
-    SelectResult
-        Column names and sorted token rows, possibly empty.
+    CheckResult
+        Ontology name, validity, and counts of compiled facts and rules
+        before inference, including rules generated from declarations.
 
     Raises
     ------
     SDKError
-        If the projection or ontology cannot be processed.
+        If input selection, file access, or MODEL validation fails.
     """
-    return cast(SelectResult, execute_request('select', source, file, query))
+    return cast(CheckResult, execute_request('check', source, file))
 
 
 def infer(
@@ -179,6 +148,37 @@ def infer(
     """
     text, path = resolve_input(source, file)
     return execute(Request(operation, expression, engine, world), text, path).export()
+
+
+def select(
+    query: str,
+    *,
+    source: str | None = None,
+    file: str | Path | None = None,
+) -> SelectResult:
+    """
+    Project matching bindings in deterministic order.
+
+    Parameters
+    ----------
+    query : str
+        Variables and a where clause on a single line.
+    source : str, optional
+        Ontology text. Supply exactly one of source and file.
+    file : str or Path, optional
+        UTF-8 ontology file. Resolve imports relative to its directory.
+
+    Returns
+    -------
+    SelectResult
+        Column names and sorted token rows, possibly empty.
+
+    Raises
+    ------
+    SDKError
+        If the projection or ontology cannot be processed.
+    """
+    return cast(SelectResult, execute_request('select', source, file, query))
 
 
 # !SECTION

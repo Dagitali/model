@@ -196,12 +196,18 @@ def dictionary_kind(
 class Workspace:
     """Coordinate open documents, project files, and cross-file edits."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(self: Self) -> None:
         """Initialize the buffer and version registries."""
         self.buffers: dict[Path, str] = {}
         self.roots: list[Path] = []
         self.versions: dict[Path, int] = {}
         self.uris: dict[Path, str] = {}
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def complete(
         self: Self,
@@ -407,6 +413,53 @@ class Workspace:
                         )
         return list(options.values())
 
+    def diagnostics(
+        self: Self,
+        doc: Doc,
+    ) -> list[dict[str, Any]]:
+        """
+        Link unresolved dictionary references to each candidate declaration.
+
+        Parameters
+        ----------
+        doc : Doc
+            Document being checked.
+
+        Returns
+        -------
+        list
+            Native findings with precise ranges and related locations.
+        """
+        findings = doc.diagnostics()
+        for finding in findings:
+            message = finding['message']
+            if not any(
+                s in message
+                for s in ('ambiguous ', 'unqualified ', 'found undeclared name')
+            ):
+                continue
+            start = finding['range']['start']
+            row, line, col = doc.position(start)
+            token = re.match(r'\w+(?:\.\w+)?', code(line)[col:])
+            if not token:
+                continue
+            region = span(row, line, col, col + token.end())
+            matches = self.dictionary_at(doc, region['end'])
+            if not matches:
+                continue
+            finding['range'] = region
+            finding['relatedInformation'] = [
+                dict(location=m.location, message=f'{m.reference} · {m.detail}')
+                for m in matches
+            ]
+            if 'found undeclared name' in message:
+                reason = 'ambiguous' if len(matches) > 1 else 'unknown'
+                choices = ' or '.join(m.reference for m in matches)
+                finding['message'] = (
+                    f'{reason} dictionary term {token[0]!r}; use {choices}'
+                )
+        return findings
+
     def dictionary_at(
         self: Self,
         doc: Doc,
@@ -538,53 +591,6 @@ class Workspace:
                     ' '.join(forms),
                     self.uris.get(path, path.as_uri()),
                 )
-
-    def diagnostics(
-        self: Self,
-        doc: Doc,
-    ) -> list[dict[str, Any]]:
-        """
-        Link unresolved dictionary references to each candidate declaration.
-
-        Parameters
-        ----------
-        doc : Doc
-            Document being checked.
-
-        Returns
-        -------
-        list
-            Native findings with precise ranges and related locations.
-        """
-        findings = doc.diagnostics()
-        for finding in findings:
-            message = finding['message']
-            if not any(
-                s in message
-                for s in ('ambiguous ', 'unqualified ', 'found undeclared name')
-            ):
-                continue
-            start = finding['range']['start']
-            row, line, col = doc.position(start)
-            token = re.match(r'\w+(?:\.\w+)?', code(line)[col:])
-            if not token:
-                continue
-            region = span(row, line, col, col + token.end())
-            matches = self.dictionary_at(doc, region['end'])
-            if not matches:
-                continue
-            finding['range'] = region
-            finding['relatedInformation'] = [
-                dict(location=m.location, message=f'{m.reference} · {m.detail}')
-                for m in matches
-            ]
-            if 'found undeclared name' in message:
-                reason = 'ambiguous' if len(matches) > 1 else 'unknown'
-                choices = ' or '.join(m.reference for m in matches)
-                finding['message'] = (
-                    f'{reason} dictionary term {token[0]!r}; use {choices}'
-                )
-        return findings
 
     def doc(
         self: Self,
@@ -804,6 +810,8 @@ class Workspace:
             return None, None
         dest = self.doc(path, imported=bool(alias))
         return (dest, name) if name in dest.symbols else (None, None)
+
+    # !SECTION
 
 
 # !SECTION

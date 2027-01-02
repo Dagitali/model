@@ -18,6 +18,7 @@ can predict.  A successful proof establishes a conclusion relative to the record
 - [Install MODEL](#install-model)
 - [Build a Small Ontology](#build-a-small-ontology)
 - [Explore Without Editing](#explore-without-editing)
+- [Inspect Reasoning Offline](#inspect-reasoning-offline)
 - [Translate Controlled English](#translate-controlled-english)
 - [Choose a Reference](#choose-a-reference)
 
@@ -118,6 +119,46 @@ The question about a circle returns UNKNOWN.  To record an explicit negative, ad
 `- ¬Tile is_a Circle` under `facts` with the same indentation as the first fact.  Reload the file.
 The positive claim now returns DISPROVED.  Adding the positive claim as a fact too would introduce a
 contradiction.
+
+## Inspect Reasoning Offline
+
+From a checkout, inspect the file commands and the definitions behind an argument.
+
+```sh
+model guide --json
+model guide trace
+model schema
+model describe examples/logic/affirming-the-consequent.model
+model check examples/logic/affirming-the-consequent.model --json
+model explain examples/logic/affirming-the-consequent.model --json
+model counterexample examples/logic/affirming-the-consequent.model
+model trace examples/logic/modus-tollens.model --max-rows 2
+model lint examples/geometry.model --toon
+```
+
+The schema describes the shared fields of the checked JSON representation.  Domain extensions are
+permitted.  Source syntax remains governed by the language specification.  A successful check
+validates premises without proving the conclusion.  For example, Q and P → Q are both true when P is
+false and Q is true.  The counterexample report marks the converse `INVALID` and gives that
+assignment under fully qualified names.  A `VALID` result counts assignments satisfying the
+premises.  Trace also includes the explanation steps.
+
+The default limit is 1,024 assignments per propositional conclusion.  The last trace above needs
+four assignments and reports `INCONCLUSIVE` at two.  Read each result even when the process exits
+with zero.  Both `trace` and `counterexample` omit `results` when the limit is exceeded.  At that
+limit, `explain --json` returns `ERROR` and exits with 2.
+
+Unsupported input and source errors exit with 2.  The JSON error object for `check`, `describe`,
+`explain`, `trace`, `counterexample`, and `verify` includes `status` and `diagnostics`.  Usage
+errors go to standard error.  Lint returns an array with `--json` or a table with `--toon`.
+Diagnostics may include source text.
+
+For signed Horn proofs, trace emits a certificate on standard output.  Replay it against the
+original file to check both the steps and their connection to the source.
+
+```sh
+model trace examples/geometry.model | model verify - --against examples/geometry.model --json
+```
 
 ## Translate Controlled English
 

@@ -20,7 +20,7 @@ from .sequences import SequenceConfig, fit_polynomial
 if TYPE_CHECKING:
     import sympy as sp  # type: ignore[import-untyped]
 
-# SECTION: TYPE ALIASES
+# SECTION: PROTECTED TYPE ALIASES
 
 
 type _Fields = dict[str, str | _Node]
@@ -29,7 +29,7 @@ type _Fields = dict[str, str | _Node]
 # !SECTION
 
 
-# SECTION: PROTECTED CLASSES
+# SECTION: PROTECTED PROTOCOLS
 
 
 class _Node(Protocol):
@@ -42,6 +42,12 @@ class _Node(Protocol):
     def mapping(self: Self) -> Iterator[tuple[str, str, Self]]:
         """Iterate over field names, inline values, and child nodes."""
         ...
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED CLASSES
 
 
 class _Structure(NamedTuple):

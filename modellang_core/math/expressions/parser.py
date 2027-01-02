@@ -95,6 +95,10 @@ class Expression(TreeParser):
     precedence = LEVEL
     right_associative = frozenset({'^', '⇒'})
 
+    pop = TreeParser.take
+
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         text: str,
@@ -122,7 +126,9 @@ class Expression(TreeParser):
         self.bound = set(variables)
         super().__init__(text)
 
-    pop = TreeParser.take
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def arguments(
         self: Self,
@@ -245,6 +251,8 @@ class Expression(TreeParser):
         if self.module.symbols.get(t) == 'symbol':
             return ('symbol', t)
         return ('name', self.module.resolve(t, 'math'))
+
+    # !SECTION
 
 
 # !SECTION

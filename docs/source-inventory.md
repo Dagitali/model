@@ -102,7 +102,7 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
-| [`modellang_core.cli`][cli package] | [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [help.py][cli.help.py], [information.py][cli.information.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
+| [`modellang_core.cli`][cli package] | [agents.py][cli.agents.py], [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [help.py][cli.help.py], [information.py][cli.information.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
 | [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
@@ -202,6 +202,7 @@ built archives and test installed clients separately.
 [transfer.py]: ../modellang_core/analogy/transfer.py
 [verification.py]: ../modellang_core/analogy/verification.py
 [cli package]: ../modellang_core/cli/__init__.py
+[cli.agents.py]: ../modellang_core/cli/agents.py
 [cli.analogy.py]: ../modellang_core/cli/analogy.py
 [cli.arguments.py]: ../modellang_core/cli/arguments.py
 [cli.astronomy.py]: ../modellang_core/cli/astronomy.py

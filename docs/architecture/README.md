@@ -65,7 +65,10 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model discover`, `model conjecture`, and `model refute` | `cli.discovery.command` calls `discovery.analysis.analyze`. Refutation requests verification and filters the results to refuted goals. |
 | `model compile` | `cli.verification.dispatch` validates the source with `language.validation.checked` before writing the inspection IR and module lock. |
 | `model prove --certificate` and `model verify` | `cli.verification.dispatch` assembles or replays a certificate. With `--against`, verification also compares the payload with a fresh derivation from source. A module lock requires `--against` and is compared with the regenerated manifest without certificate replay. |
-| `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
+| `model guide` and `model schema` | `cli.agents.command` reads the help topics or emits the checked ontology schema without loading a source file. |
+| `model describe` and `model check --json` | `cli.agents.inspect_program` prepares the ontology and returns the checked representation or a validation summary. |
+| `model trace` and `model counterexample` | `cli.agents.inspect_program` calls `logic.arguments.argument_reports` for propositional evidence. A Horn trace uses `verification.certificates.certificate`. |
+| `model run`, plain `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk --rest PORT` or `model sdk --mcp` | `cli.sdk.command` selects `sdk.rest.Server` or `sdk.mcp.serve`. Both submit inline requests to `sdk.service.Service`, which runs `sdk.protocol.dispatch` in a disposable worker. |
@@ -163,11 +166,12 @@ engine through `interactive.registry.evaluate` only when requested.  The shell p
 program directly, bypassing file loading.
 
 For registered adapters, `cli.main.dispatch_registered` uses `cli.registry.command_module` to load
-the selected module.  Discovery commands, `understand`, and `equivalent` receive the original verb.
-Other handlers receive the remaining arguments.  The dispatcher passes registered names to the file
-parser so `cli.arguments` can build help without importing the registry.  Callers of `main` receive
-status 0 for help and 2 for usage errors.  The executable converts that return value to a process
-exit status.  `cli.arguments.parse_arguments` handles parser exits for command adapters.
+the selected module.  The dispatcher preserves the verb for `guide`, `schema`, `discover`,
+`conjecture`, `refute`, `understand`, and `equivalent`.  Other handlers receive the remaining
+arguments.  The dispatcher passes registered names to the file parser so `cli.arguments` can build
+help without importing the registry.  Callers of `main` receive status 0 for help and 2 for usage
+errors.  The executable converts that return value to a process exit status.
+`cli.arguments.parse_arguments` handles parser exits for command adapters.
 `cli.reporting.run_report` writes results to stdout and diagnostics to stderr.  Physics and
 chemistry use status 1 for calculation errors and status 2 for usage errors.
 

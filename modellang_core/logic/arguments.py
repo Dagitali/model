@@ -5,7 +5,7 @@ Explain propositional consequences of checked axioms and exhibit countermodels.
 """
 
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 
 from ..language.records import Facts
 from .truth_tables import DEFAULT_MAX_ROWS, assignments, compile_predicate
@@ -14,6 +14,23 @@ from .truth_tables import DEFAULT_MAX_ROWS, assignments, compile_predicate
 
 type Formula = tuple[Any, ...]
 type Premises = list[tuple[str, Formula]]
+
+# !SECTION
+
+
+# SECTION: TYPED DICTIONARIES
+
+
+class ArgumentReport(TypedDict):
+    """Record a named conclusion, its derivation, and semantic evidence."""
+
+    name: str
+    kind: str
+    status: Literal['VALID', 'INVALID']
+    steps: list[str]
+    satisfying: NotRequired[int]
+    counterexample: NotRequired[dict[str, bool]]
+
 
 # !SECTION
 
@@ -28,7 +45,9 @@ def _argument(
     max_rows: int,
     *,
     formal: bool,
-) -> list[str]:
+    kind: str,
+    name: str,
+) -> ArgumentReport:
     """
     Check one conclusion against only the assignments satisfying its premises.
 
@@ -44,11 +63,15 @@ def _argument(
         Maximum number of assignments before filtering.
     formal : bool
         Retain local qualifiers when displaying the result.
+    kind : str
+        Declaration kind.
+    name : str
+        Qualified name of the conclusion.
 
     Returns
     -------
-    list of str
-        Numbered steps or the first counterexample.
+    ArgumentReport
+        Steps with a satisfying count or the first counterexample.
 
     Raises
     ------
@@ -92,7 +115,13 @@ def _argument(
                         'out a true antecedent with a false consequent.',
                     )
                     break
-            return lines
+            return ArgumentReport(
+                kind=kind,
+                name=name,
+                status='INVALID',
+                steps=lines,
+                counterexample=values,
+            )
     if not models:
         raise ValueError('inconsistent premises')
     if goal in known:
@@ -112,7 +141,13 @@ def _argument(
                 f'{models} satisfying assignment{'s' if models != 1 else ''})',
             )
     lines.append(f'VALID: {target} follows.')
-    return lines
+    return ArgumentReport(
+        kind=kind,
+        name=name,
+        status='VALID',
+        steps=lines,
+        satisfying=models,
+    )
 
 
 def _deductions(
@@ -190,12 +225,12 @@ def _show(
 # SECTION: FUNCTIONS
 
 
-def explain_arguments(
+def argument_reports(
     facts: Facts,
     *,
     formal: bool = False,
     max_rows: int = DEFAULT_MAX_ROWS,
-) -> str:
+) -> list[ArgumentReport]:
     """
     Explain each lemma and theorem independently from the linked axioms.
 
@@ -210,7 +245,7 @@ def explain_arguments(
 
     Returns
     -------
-    str
+    list of dict
         One explanation per conclusion in declaration order.
 
     Raises
@@ -228,11 +263,49 @@ def explain_arguments(
             continue
         if kind not in ('lemma', 'theorem'):
             raise ValueError('explain requires propositional axioms and conclusions')
-        lines = _argument(premises, tree, local_prefix, max_rows, formal=formal)
-        reports.append('\n'.join([f'{kind.title()} {name}', *lines]))
+        reports.append(
+            _argument(
+                premises,
+                tree,
+                local_prefix,
+                max_rows,
+                formal=formal,
+                kind=kind,
+                name=name,
+            ),
+        )
     if not reports:
         raise ValueError('explain requires a lemma or theorem')
-    return '\n\n'.join(reports)
+    return reports
+
+
+def explain_arguments(
+    facts: Facts,
+    *,
+    formal: bool = False,
+    max_rows: int = DEFAULT_MAX_ROWS,
+) -> str:
+    """
+    Render checked propositional reports in declaration order.
+
+    Parameters
+    ----------
+    facts : Facts
+        Validated declarations.
+    formal : bool, optional
+        Keep qualified names.
+    max_rows : int, optional
+        Assignment limit per conclusion.
+
+    Returns
+    -------
+    str
+        Traditional text explanations.
+    """
+    reports = argument_reports(facts, formal=formal, max_rows=max_rows)
+    return '\n\n'.join(
+        f'{r['kind'].title()} {r['name']}\n' + '\n'.join(r['steps']) for r in reports
+    )
 
 
 # !SECTION

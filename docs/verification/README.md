@@ -34,7 +34,19 @@ model verify examples/proofs/deductions.modelproof --against examples/proofs/ded
 
 The CLI validates the source, regenerates the certificate, and compares the complete payload,
 including the source manifest digest.  Even a comment change can invalidate this comparison while
-the original certificate still replays independently.  See [Proofs] for the supported rules and
+the original certificate still replays independently.
+
+To replay a Horn proof without writing a certificate file, pipe the trace directly to the verifier.
+
+```sh
+model trace examples/proofs/squares.model | model verify - --against examples/proofs/squares.model --json
+```
+
+The JSON report gives `status` as `VERIFIED`, `claims` as 1, and `against_source` as `true`.  For
+propositional arguments, `model trace` returns explanation steps and verdicts.  Use
+`model prove FILE --certificate` for supported formula deductions.
+
+See [Proofs] for the supported rules and
 [Proof construction] for interactive sessions.
 
 [deduction example]: ../../examples/proofs/deductions.model
