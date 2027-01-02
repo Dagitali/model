@@ -15,6 +15,7 @@ from typing import Any, Self
 
 from ..language.diagnostics import error, lint
 from ..language.loading import BUFFERS
+from ..language.repairs import report, revision
 from ..language.source import document_level
 from ..language.validation import Prepared, prepare
 from ..lexical import ID
@@ -283,19 +284,28 @@ class Doc:
             Diagnostics for the current document contents.
         """
         prepared = None
+        cause: BaseException | None = None
         comparison = None
         try:
             prepared = prepare(self.text, self.path)
             comparison = getattr(prepared.program[1], 'schema', {}).get('analogy')
             findings = lint(self.text, self.path)
         except (ValueError, OSError, RecursionError) as exc:
+            cause = exc
             findings = [error(exc, self.text, self.path)]
         result = []
+        digest = revision(self.text) if findings else None
         for d in findings:
             i = max(0, min(d.line - 1, len(self.lines) - 1))
             col = d.column - 1
             msg = d.message
-            if d.path != str(self.path):
+            data = {}
+            end = len(self.lines[i].rstrip())
+            if d.path == str(self.path):
+                data = report(d, self.text, digest, cause)
+                col = data['range']['start']['column'] - 1
+                end = data['range']['end']['column'] - 1
+            else:
                 msg = f'{d.path}:{d.line}: {msg}'
                 i = next(
                     (
@@ -306,9 +316,11 @@ class Doc:
                     0,
                 )
                 col = 0
+                end = len(self.lines[i].rstrip())
             result.append(
                 dict(
-                    range=span(i, self.lines[i], col, len(self.lines[i].rstrip())),
+                    range=span(i, self.lines[i], col, end),
+                    data=data,
                     severity=1 if d.code.startswith('E') else 2,
                     source='MODEL',
                     code=d.code,

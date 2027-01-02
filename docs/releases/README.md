@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.12 Series](#012-series)
 - [0.11 Series](#011-series)
 - [0.10 Series](#010-series)
 - [0.9 Series](#09-series)
@@ -35,6 +36,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.12 Series
+
+- [MODEL v0.12.0] — 2027-01-02.  Added actionable diagnostics, revision-checked repairs, and editor
+  quick fixes.  See [changes for v0.12.0].
 
 ## 0.11 Series
 
@@ -226,6 +232,7 @@ headings and order below.
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [changes for v0.11.0]: ../../CHANGELOG.md#0110---2027-01-02
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
+[changes for v0.12.0]: ../../CHANGELOG.md#0120---2027-01-02
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
 [changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
@@ -271,6 +278,7 @@ headings and order below.
 [MODEL v0.1.4]: v0.1.4.md
 [MODEL v0.10.0]: v0.10.0.md
 [MODEL v0.11.0]: v0.11.0.md
+[MODEL v0.12.0]: v0.12.0.md
 [MODEL v0.2.0]: v0.2.0.md
 [MODEL v0.2.1]: v0.2.1.md
 [MODEL v0.2.2]: v0.2.2.md

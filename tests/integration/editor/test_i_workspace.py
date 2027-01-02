@@ -83,6 +83,15 @@ class TestWorkspace(EditorSuite):
             if item['label'].endswith('.Cell')
         }
         assert set(choices) == {'Biology.Cell', 'Spreadsheet.Cell'}
+        actions = self.request(
+            'codeAction',
+            range=finding['range'],
+            context=dict(diagnostics=[finding]),
+        )
+        assert [a['edit']['documentChanges'][0]['edits'][0] for a in actions] == [
+            choices['Biology.Cell'],
+            choices['Spreadsheet.Cell'],
+        ]
         for label, edit in choices.items():
             assert edit == {'range': finding['range'], 'newText': label}
             self.change(source.removesuffix('Cell') + label)

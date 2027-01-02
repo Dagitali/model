@@ -49,6 +49,12 @@ class TestServer(EditorSuite):
             'version: 1',
         ]
 
+    def test_format_guard(self: Self) -> None:
+        """Suppress format edits when the checked program would change."""
+        self.change('ontology:Demo   # ok  \r\nversion:  1\r\n')
+        with patch('modellang_core.language.repairs.dump_ir', side_effect=['a', 'b']):
+            assert self.request('formatting') == []
+
     def test_hover(self: Self) -> None:
         """Distinguish keyword help from an attribute declaration."""
         assert 'Membership' in self.request('hover', SQUARE_LINE, 13)['contents']

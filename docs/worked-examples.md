@@ -728,7 +728,10 @@ uv run --group test python -m pytest -v
 | `model dictionary --define NAME [--module std.NAME] [--json]` | Show one declaration and its source location. A missing or ambiguous name exits with status 2. |
 | `model dictionary --project DIR [QUERY] [--module pkg.NAME] [--define] [--json]` | Search locked dictionary labels, aliases, and inflections offline. Use `--define` for a single exact match. |
 | `model check FILE [--json]` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
-| `model lint FILE` | Parse, link, and check declarations. Choose `--json` for an array or `--toon` for a table. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
+| `model diagnose FILE [--json]` | Validate premises and report source revisions, ranges, and reviewable candidates. |
+| `model explain-error CODE [--json]` | Explain a diagnostic code such as `E103`. |
+| `model fix FILE [--dry-run] [--safe] [--format] [--operators]` | Preview by default. Use `--safe` to write whitespace and selected style changes after a resolved-program comparison. A reviewed spelling requires `--choice NAME --revision SHA256`. |
+| `model lint FILE` | Parse, link, and check declarations. Choose `--json` for an array or `--toon` for tabular diagnostics. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
 | `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
@@ -758,6 +761,11 @@ Source diagnostics use one-based Unicode columns.  E001 identifies errors.  When
 is available, the location points to the affected declaration or the start of the file for a
 global error.  W001 flags trailing whitespace, W002 an alias with no direct reference, W003
 self-inclusion, and W004 a repeated fact.  An unreferenced import can still contribute premises.
+
+Nonempty TOON lint output pairs the existing `diagnostics` table with a `repairs` table in the same
+row order.  The latter includes a reason code, start and exclusive end positions, expected kind,
+JSON-encoded candidates, source revision, and review policy.  Use the repair range for edits.  The
+original diagnostic may point to the enclosing declaration.  Clean output stays `diagnostics[0]:`.
 
 ## Design Boundaries
 

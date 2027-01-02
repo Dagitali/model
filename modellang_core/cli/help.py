@@ -78,6 +78,9 @@ HELP_TOPICS = {
     'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for signed Horn proofs or supported formula deductions.',
     'run': "usage: model run FILE\nExecute the ontology's queries, evaluations, and proofs.",
     'check': 'usage: model check FILE [--json]\nValidate syntax and premises without requiring every goal to hold.',
+    'diagnose': 'usage: model diagnose FILE [--json]\nValidate and suggest repairs.',
+    'explain-error': 'usage: model explain-error CODE [--json]\nExplain a diagnostic code.',
+    'fix': 'usage: model fix FILE [--dry-run] [--safe | --choice NAME] [--format] [--operators] [--revision SHA256] [--json]\nPreview or apply checked edits.',
     'lint': 'usage: model lint FILE [--json | --toon]\nReport problems and warnings in a source file.',
     'verify': (
         'usage: model verify PROOF [--against SOURCE] [--json]\n'
@@ -145,6 +148,9 @@ def show_help(
 """
             + '\n'.join(f'  {line}' for line in INSPECTION.values())
             + """
+  model diagnose FILE       Show diagnostics and candidate edits
+  model explain-error CODE  Explain a diagnostic
+  model fix FILE --dry-run  Preview repairs before applying them
   model schema              Export the checked ontology JSON Schema
 
 Proofs and exploration

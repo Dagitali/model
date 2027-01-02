@@ -73,6 +73,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.9.1 | Hardened dependency and container checks, pinned external hooks, and stabilized unique existence reasoning. | [MODEL v0.9.1] |
 | 0.10.0 | Added offline discovery, checked ontology descriptions, proof traces, and bounded propositional counterexamples. | [MODEL v0.10.0] |
 | 0.11.0 | Added executable language guides, ten semantic introspection commands, and offline benchmarks for human developers and AI agents. | [MODEL v0.11.0] |
+| 0.12.0 | Added actionable diagnostics, revision-checked repairs, and editor quick fixes. | [MODEL v0.12.0] |
 
 ### Capability Guide
 
@@ -186,6 +187,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
 [MODEL v0.10.0]: docs/releases/v0.10.0.md
 [MODEL v0.11.0]: docs/releases/v0.11.0.md
+[MODEL v0.12.0]: docs/releases/v0.12.0.md
 [MODEL v0.2.0]: docs/releases/v0.2.0.md
 [MODEL v0.2.1]: docs/releases/v0.2.1.md
 [MODEL v0.2.2]: docs/releases/v0.2.2.md

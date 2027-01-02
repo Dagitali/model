@@ -18,7 +18,8 @@ from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
-from ..language.diagnostics import error, lint
+from ..language.diagnostics import SourceError, error, lint
+from ..language.repairs import report, revision
 from ..language.syntax import (
     CURRENT_HEADERS,
     document_level,
@@ -96,7 +97,12 @@ def _dispatch(
     path = None if args.file == '-' else Path(args.file)
     src = ''
     try:
-        src = sys.stdin.read() if path is None else path.read_text(encoding='utf8')
+        if path is None:
+            src = sys.stdin.read()
+        elif args.action == 'lint' or args.json:
+            src = path.read_bytes().decode()
+        else:
+            src = path.read_text(encoding='utf8')
         header = source_header(src)
         level = document_level(src)
         public = header in CURRENT_HEADERS and level >= 3
@@ -232,14 +238,14 @@ def _dispatch(
             )
 
             if args.action == 'review' and args.claim is not None:
-                report = review_claim(
+                claim_report = review_claim(
                     src,
                     args.accept,
                     args.claim,
                     args.name,
                     args.vocab,
                 )
-                print(json.dumps(report, ensure_ascii=False, indent=2))
+                print(json.dumps(claim_report, ensure_ascii=False, indent=2))
             elif args.action == 'review':
                 print(review(src, args.accept, args.name, args.vocab))
             else:
@@ -308,9 +314,15 @@ def _dispatch(
             if args.toon:
                 from .agents import diagnostics
 
-                print(diagnostics(warnings))
+                print(diagnostics(warnings, src))
             elif args.json:
-                print(json.dumps([asdict(w) for w in warnings], ensure_ascii=False))
+                digest = revision(src)
+                print(
+                    json.dumps(
+                        [report(w, src, digest) for w in warnings],
+                        ensure_ascii=False,
+                    ),
+                )
             else:
                 for w in warnings:
                     print(w.render())
@@ -345,18 +357,33 @@ def _dispatch(
             or args.action in ('trace', 'describe', 'counterexample')
         ):
             cli.error('nesting exceeds supported depth')
-        diagnostic = error(ValueError('nesting exceeds supported depth'), src, path)
+        cause: Exception = ValueError('nesting exceeds supported depth')
+        diagnostic = error(cause, src, path)
     except (ValueError, OSError) as e:
+        cause = e
         diagnostic = error(e, src, path)
+        if isinstance(e, SourceError) and (
+            not path or not e.path or Path(e.path).resolve() != path.resolve()
+        ):
+            src = e.source
     if args.toon:
         from .agents import diagnostics
 
-        print(diagnostics([diagnostic]))
+        print(diagnostics([diagnostic], src, cause))
     elif args.json or args.action in ('describe', 'trace', 'counterexample'):
         if args.action != 'lint':
-            print(json.dumps(dict(status='ERROR', diagnostics=[asdict(diagnostic)])))
+            print(
+                json.dumps(
+                    dict(
+                        status='ERROR',
+                        diagnostics=[report(diagnostic, src, cause=cause)],
+                    ),
+                ),
+            )
         else:
-            print(json.dumps([asdict(diagnostic)], ensure_ascii=False))
+            print(
+                json.dumps([report(diagnostic, src, cause=cause)], ensure_ascii=False),
+            )
     else:
         print(diagnostic.render(), file=sys.stderr)
     return 2
@@ -446,6 +473,9 @@ def dispatch_registered(
     action = argv[0]
     handler: Callable[[list[str]], int] = command_module(action).command
     if action in INSPECTION or action in {
+        'diagnose',
+        'explain-error',
+        'fix',
         'guide',
         'schema',
         'understand',
