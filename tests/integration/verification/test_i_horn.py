@@ -32,27 +32,6 @@ SRC = FILE.read_text(encoding='utf-8')
 class TestProof:
     """Exercise proof certificates and source manifests."""
 
-    def test_script(self: Self) -> None:
-        """Replay an explicit proof script."""
-        cli_output('prove', FILE)
-
-    def test_shared_variable(self: Self) -> None:
-        """Preserve shared variable bindings."""
-        src = """ontology: Chain
-rules:
-  step: ?x link ?y ∧ ?y link ?z ⇒ ?x link ?z
-facts:
-  - A link B
-  - B link C
-  - D link E
-proofs:
-  - A link C"""
-        doc = certificate(checked(src, None))
-        doc['payload']['claims'][0]['steps'][0][1][1] = 2
-        doc['sha256'] = digest(doc['payload'])
-        with pytest.raises(ValueError, match='inconsistent'):
-            replay(doc)
-
     @pytest.mark.parametrize(
         ('original', 'replacement', 'diagnostic'),
         [
@@ -88,14 +67,41 @@ proofs:
         error = cli_error('prove', '-', source=SRC.replace(original, replacement))
         assert diagnostic in error
 
+    def test_script(self: Self) -> None:
+        """Replay an explicit proof script."""
+        cli_output('prove', FILE)
+
+    def test_shared_variable(self: Self) -> None:
+        """Preserve shared variable bindings."""
+        src = """ontology: Chain
+rules:
+  step: ?x link ?y ∧ ?y link ?z ⇒ ?x link ?z
+facts:
+  - A link B
+  - B link C
+  - D link E
+proofs:
+  - A link C"""
+        doc = certificate(checked(src, None))
+        doc['payload']['claims'][0]['steps'][0][1][1] = 2
+        doc['sha256'] = digest(doc['payload'])
+        with pytest.raises(ValueError, match='inconsistent'):
+            replay(doc)
+
 
 class TestStepReplay:
     """Check mutations independently against a fresh valid certificate."""
+
+    # SECTION: FIXTURES
 
     @pytest.fixture(autouse=True)
     def prepare_certificate(self: Self) -> None:
         """Generate a valid proof before each corruption attempt."""
         self.document = certificate(checked(SRC, None))
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     @pytest.mark.parametrize(
         ('field', 'value', 'diagnostic'),
@@ -142,6 +148,8 @@ class TestStepReplay:
         doc['sha256'] = digest(doc['payload'])
         with pytest.raises(ValueError, match='goal was not derived'):
             replay(doc)
+
+    # !SECTION
 
 
 # !SECTION

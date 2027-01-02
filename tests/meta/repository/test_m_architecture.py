@@ -319,8 +319,11 @@ DOMAINS = {
     },
     'sdk': {
         'contracts': 'CheckResult',
+        'mcp': 'serve',
         'protocol': 'serve',
         'requests': 'resolve_input',
+        'rest': 'Server',
+        'service': 'Service',
     },
     'storage': {
         'benchmark': 'measure',

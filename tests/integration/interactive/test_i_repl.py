@@ -188,6 +188,31 @@ class TestRepl(ReplSuite, FileSuite):
         assert 'Tile' in self.send(':select ?x where ?x is_a Rectangle')
         assert self.shell.source == src
 
+    @pytest.mark.parametrize(
+        ('turns', 'context'),
+        [(BRIDGE, ('Tile is a square.',)), (FACT, ())],
+        ids=['bridge', 'fact'],
+    )
+    def test_reopen_assumptions(
+        self: Self,
+        turns: tuple[str, ...],
+        context: tuple[str, ...],
+    ) -> None:
+        """
+        Reopen a workspace containing approved assumptions.
+
+        Parameters
+        ----------
+        turns : tuple of str
+            Conversation leading to the proposed assumption.
+        context : tuple of str
+            Additional premises needed after reopening.
+        """
+        self.send(*turns, ':learn', ':approve 1', f':save {self.path}')
+        self.shell = Repl(self.path)
+        assert 'ASSUMPTION 1' in self.send(':assumptions')
+        assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
+
     def test_replace_cancel(self: Self) -> None:
         """Cancel a pending replacement."""
         old = self.shell.source
@@ -224,31 +249,6 @@ class TestRepl(ReplSuite, FileSuite):
         self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         assert 'PROVED' in self.send(':ask Oak is_a Organism')
         assert 'Ecology.Oak' in self.send(':select ?x where ?x is_a Tree')
-
-    @pytest.mark.parametrize(
-        ('turns', 'context'),
-        [(BRIDGE, ('Tile is a square.',)), (FACT, ())],
-        ids=['bridge', 'fact'],
-    )
-    def test_reopen_assumptions(
-        self: Self,
-        turns: tuple[str, ...],
-        context: tuple[str, ...],
-    ) -> None:
-        """
-        Reopen a workspace containing approved assumptions.
-
-        Parameters
-        ----------
-        turns : tuple of str
-            Conversation leading to the proposed assumption.
-        context : tuple of str
-            Additional premises needed after reopening.
-        """
-        self.send(*turns, ':learn', ':approve 1', f':save {self.path}')
-        self.shell = Repl(self.path)
-        assert 'ASSUMPTION 1' in self.send(':assumptions')
-        assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
 
 
 class TestReplCommand:

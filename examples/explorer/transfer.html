@@ -64,6 +64,26 @@ let view,selected,scale=1,tx=0,ty=0,width,height,drag;
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const trees=data.views.find(v=>v.title==='Proof trees');
 const dependencies=data.views.find(v=>v.title==='Dependencies');
+const proofParents=trees?.nodes.map(()=>[]);
+for(const edge of trees?.edges??[])proofParents[edge.target].push(edge.source);
+function showPremises(root){
+ const visited=new Set([root]),premises=[];
+ for(const id of visited){
+  const parents=proofParents[id],node=trees.nodes[id];
+  if(id!==root&&!parents.length&&node.kind!=='Step')premises.push(node);
+  for(const parent of parents)visited.add(parent);
+ }
+ if(!premises.length)return;
+ make('h3',panel,'Premises · '+premises.length);
+ const list=make('div',panel,'');list.className='links';list.id='premises';
+ for(const premise of premises){
+  const b=make('button',list,'');
+  const origins=premise.sources?.map(id=>dependencies.nodes[id].label)??[];
+  make('span',b,[premise.kind,...origins].join(' · '));
+  b.append(premise.label);
+  b.onclick=()=>{remember();tab(trees,premise.id)};
+ }
+}
 const trail=[];
 function remember(){
  trail.push([view,selected,mode.value,query.value,scope.value]);
@@ -134,6 +154,8 @@ function inspect(n){
    b.append(other.label);b.onclick=()=>choose(other.id,true);
   }
  }
+ if(n.tree!==undefined)showPremises(n.tree);
+ else if(view===trees&&(n.status==='PROVED'||n.kind==='Step'))showPremises(n.id);
 }
 function draw(refit=true){
  const q=query.value.trim().toLowerCase();

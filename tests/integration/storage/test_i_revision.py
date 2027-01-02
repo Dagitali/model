@@ -37,6 +37,24 @@ class TestRevision(routes.RouteStoreSuite, SubtestSuite):
         with pytest.raises(ValueError, match='unknown ontology or revision: Routes 99'):
             self.db.revert('Routes', 99)
 
+    @pytest.mark.parametrize('report', ['search', 'analogy', 'citations', 'induction'])
+    def test_missing_report(
+        self: Self,
+        report: str,
+    ) -> None:
+        """
+        Diagnose reports unavailable in the route snapshot.
+
+        Parameters
+        ----------
+        report : str
+            Database command for the requested report.
+        """
+        code, output, error = invoke('db', report, self.file, 'Routes')
+        assert (code, output) == (2, '')
+        assert error.startswith(f'model db {report}: no ')
+        assert 'Routes' in error
+
     def test_rollback_invalid_offset(self: Self) -> None:
         """Reject a malformed historical selector before appending a revert."""
         before = self.db.history()
@@ -75,24 +93,6 @@ class TestRevision(routes.RouteStoreSuite, SubtestSuite):
             *args,
             '2026-12-21T03:17:27.440635Z',
         )
-
-    @pytest.mark.parametrize('report', ['search', 'analogy', 'citations', 'induction'])
-    def test_missing_report(
-        self: Self,
-        report: str,
-    ) -> None:
-        """
-        Diagnose reports unavailable in the route snapshot.
-
-        Parameters
-        ----------
-        report : str
-            Database command for the requested report.
-        """
-        code, output, error = invoke('db', report, self.file, 'Routes')
-        assert (code, output) == (2, '')
-        assert error.startswith(f'model db {report}: no ')
-        assert 'Routes' in error
 
 
 # !SECTION

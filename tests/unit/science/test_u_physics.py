@@ -58,6 +58,16 @@ class TestInvalidQuantityExpressions(InvalidInputSuite):
 class TestDimensionalAnalysis:
     """Check dimensional reasoning and equations of motion."""
 
+    def test_force(self: Self) -> None:
+        """Preserve force dimensions through unary negation and scaling."""
+        force = check('F=m*a')
+        assert force.dims == parse_unit('kg*m/s^2').dimensions
+        assert check('F=-m*a') == force
+        assert check('F=2*m*a') == force
+        assert check('F=a*m').vector
+        assert check('p=F*t').vector
+        assert not check('K=m*speed^2/2').vector
+
     @pytest.mark.parametrize('law', sorted(physics.LAWS))
     def test_laws(
         self: Self,
@@ -75,16 +85,6 @@ class TestDimensionalAnalysis:
         assert conditions
         target = physics.SYMBOLS[formula.split()[0]][1]
         assert check(formula).dims == parse_unit(target).dimensions
-
-    def test_force(self: Self) -> None:
-        """Preserve force dimensions through unary negation and scaling."""
-        force = check('F=m*a')
-        assert force.dims == parse_unit('kg*m/s^2').dimensions
-        assert check('F=-m*a') == force
-        assert check('F=2*m*a') == force
-        assert check('F=a*m').vector
-        assert check('p=F*t').vector
-        assert not check('K=m*speed^2/2').vector
 
     def test_products(self: Self) -> None:
         """Combine quantities in products."""

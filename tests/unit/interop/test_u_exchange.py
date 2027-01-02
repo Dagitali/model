@@ -39,13 +39,11 @@ BOOLEAN = ATTRIBUTE + '<http://www.w3.org/2001/XMLSchema#boolean>'
 class TestGraphImport:
     """Exercise graph import without consulting remote resources."""
 
-    def test_toon_diagnostic(self: Self) -> None:
-        """Preserve the exchange format prefix on TOON decoding failures."""
-        with pytest.raises(
-            ValueError,
-            match='^invalid TOON: invalid TOON table terms$',
-        ):
-            read_graph('', 'toon')
+    def test_identifiers(self: Self) -> None:
+        """Keep numeric and colliding URI suffixes distinct on import."""
+        source = restore(read_graph('<urn:1> a <urn:A>. <urn:b:1> a <urn:A>.', 'ttl'))
+        assert 'N1: <urn:1>' in source
+        assert 'N1_2: <urn:b:1>' in source
 
     @pytest.mark.parametrize(
         ('rdf_format', 'source', 'diagnostic'),
@@ -89,6 +87,27 @@ class TestGraphImport:
         """
         with pytest.raises(ValueError, match=diagnostic):
             read_graph(source, rdf_format)
+
+    def test_named_restrictions(self: Self) -> None:
+        """Group two named value restrictions under one class on import."""
+        declarations = BOOLEAN + '. ' + BOOLEAN.replace('e:p ', 'e:q ')
+        graph = read_graph(
+            PREFIXES
+            + declarations
+            + """. e:A rdfs:subClassOf e:z, e:y .
+e:z a owl:Restriction; owl:onProperty e:p; owl:hasValue true .
+e:y a owl:Restriction; owl:onProperty e:q; owl:hasValue false .""",
+            'ttl',
+        )
+        assert 'has_a:\n  A:\n    p: true\n    q: false' in restore(graph)
+
+    def test_toon_diagnostic(self: Self) -> None:
+        """Preserve the exchange format prefix on TOON decoding failures."""
+        with pytest.raises(
+            ValueError,
+            match='^invalid TOON: invalid TOON table terms$',
+        ):
+            read_graph('', 'toon')
 
     @pytest.mark.parametrize(
         ('statement', 'reason'),
@@ -169,25 +188,6 @@ class TestGraphImport:
         graph = read_graph(PREFIXES + statement, 'ttl')
         with pytest.raises(ValueError, match=reason):
             restore(graph)
-
-    def test_identifiers(self: Self) -> None:
-        """Keep numeric and colliding URI suffixes distinct on import."""
-        source = restore(read_graph('<urn:1> a <urn:A>. <urn:b:1> a <urn:A>.', 'ttl'))
-        assert 'N1: <urn:1>' in source
-        assert 'N1_2: <urn:b:1>' in source
-
-    def test_named_restrictions(self: Self) -> None:
-        """Group two named value restrictions under one class on import."""
-        declarations = BOOLEAN + '. ' + BOOLEAN.replace('e:p ', 'e:q ')
-        graph = read_graph(
-            PREFIXES
-            + declarations
-            + """. e:A rdfs:subClassOf e:z, e:y .
-e:z a owl:Restriction; owl:onProperty e:p; owl:hasValue true .
-e:y a owl:Restriction; owl:onProperty e:q; owl:hasValue false .""",
-            'ttl',
-        )
-        assert 'has_a:\n  A:\n    p: true\n    q: false' in restore(graph)
 
 
 # !SECTION

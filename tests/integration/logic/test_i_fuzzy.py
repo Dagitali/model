@@ -60,6 +60,8 @@ class TestFuzzy:
     data: ClassVar[dict[str, Any]]
     sets: ClassVar[dict[str, Spec]]
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
     def prepare_examples(cls: type[Self]) -> None:
@@ -69,6 +71,10 @@ class TestFuzzy:
         cls.schema = facts.schema
         cls.data = cls.schema['fuzzy']['Comfort']
         cls.sets = cls.data['sets']
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_boundaries(self: Self) -> None:
         """Include exact cut boundaries."""
@@ -237,6 +243,8 @@ class TestFuzzy:
         assert degree(self.sets, 'Quiet', 'Library', []) == F(9, 10)
         with pytest.raises(ValueError, match='unlisted'):
             degree(self.sets, 'Quiet', 'Office', [])
+
+    # !SECTION
 
 
 @InvalidInputSuite.cases(

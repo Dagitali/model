@@ -35,6 +35,8 @@ class TestWorkbench(EditorSuite):
     filename = 'main.model'
     source = SOURCE
 
+    # SECTION: INSTANCE METHODS
+
     def action(
         self: Self,
         op: str = 'open',
@@ -67,6 +69,10 @@ class TestWorkbench(EditorSuite):
         )
         assert isinstance(response, dict)
         return response
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_cannot_export_early(self: Self) -> None:
         """Prevent export before the proof is complete."""
@@ -176,6 +182,8 @@ class TestWorkbench(EditorSuite):
         )
         self.change(SOURCE)
         assert self.diagnostics == []
+
+    # !SECTION
 
 
 # !SECTION

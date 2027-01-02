@@ -128,6 +128,42 @@ class TestWorkspace(EditorSuite):
         self.change(IMPORT + '\ninstances:\n  Tom: g.Mouse # mice')
         assert self.request('definition', 5, 19) is None
 
+    @pytest.mark.parametrize(
+        ('suffix', 'included', 'excluded'),
+        [
+            ('', 'ontology', 'Square'),
+            ('imports:\n  geo: std.geometry\nfacts:\n  - ', 'geo', 'automatic'),
+            ('strategies:\n  demo: ', 'automatic', 'degree'),
+            ('fuzzy:\nproofs:\n  - ', 'degree', 'automatic'),
+            ('facts:\n  - S has_a ', 'sides', 'Square'),
+            ('proofs:\n  apply: ', 'square_is_rectangle', 'Square'),
+        ],
+    )
+    def test_filtered_completions(
+        self: Self,
+        suffix: str,
+        included: str,
+        excluded: str,
+    ) -> None:
+        """
+        Filter suggestions by the declaration or proof step under edit.
+
+        Parameters
+        ----------
+        suffix : str
+            Partial declaration or proof step ending at the cursor.
+        included : str
+            Expected completion label.
+        excluded : str
+            Label that belongs to another context.
+        """
+        text = SOURCE + ATTRIBUTES + suffix
+        self.change(text)
+        cursor = text.count('\n'), len(text.rpartition('\n')[2])
+        labels = {row['label'] for row in self.request('completion', *cursor)}
+        assert included in labels
+        assert excluded not in labels
+
     def test_import_buffers(self: Self) -> None:
         """Resolve imports against unsaved buffers."""
         dep = self.root / 'lib.model'
@@ -322,42 +358,6 @@ class TestWorkspace(EditorSuite):
         assert self.request('prepareRename', 5, 8) is None
         with pytest.raises(ValueError, match='editable class'):
             self.request('rename', 5, 8, newName='Box')
-
-    @pytest.mark.parametrize(
-        ('suffix', 'included', 'excluded'),
-        [
-            ('', 'ontology', 'Square'),
-            ('imports:\n  geo: std.geometry\nfacts:\n  - ', 'geo', 'automatic'),
-            ('strategies:\n  demo: ', 'automatic', 'degree'),
-            ('fuzzy:\nproofs:\n  - ', 'degree', 'automatic'),
-            ('facts:\n  - S has_a ', 'sides', 'Square'),
-            ('proofs:\n  apply: ', 'square_is_rectangle', 'Square'),
-        ],
-    )
-    def test_filtered_completions(
-        self: Self,
-        suffix: str,
-        included: str,
-        excluded: str,
-    ) -> None:
-        """
-        Filter suggestions by the declaration or proof step under edit.
-
-        Parameters
-        ----------
-        suffix : str
-            Partial declaration or proof step ending at the cursor.
-        included : str
-            Expected completion label.
-        excluded : str
-            Label that belongs to another context.
-        """
-        text = SOURCE + ATTRIBUTES + suffix
-        self.change(text)
-        cursor = text.count('\n'), len(text.rpartition('\n')[2])
-        labels = {row['label'] for row in self.request('completion', *cursor)}
-        assert included in labels
-        assert excluded not in labels
 
 
 # !SECTION

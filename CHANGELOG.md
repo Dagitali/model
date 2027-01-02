@@ -57,6 +57,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Expose inline SDK reasoning through authenticated loopback REST and local MCP tools with bounded
+  requests, deadlines, and cancellation.
+- Jump from a proved conclusion or intermediate step to its premises in the offline explorer.
+  Premise links show the versions of referenced dictionary packages.
+
 ## [0.8.0] - 2027-01-02
 
 [MODEL v0.8.0] — Added interactive proof trees, ontology comparisons that explain lost support, and
