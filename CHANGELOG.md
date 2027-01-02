@@ -60,6 +60,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Added seven executable guide topics and ten offline queries for declarations, expressions, proof
+  dependencies, engines, Boolean operators, and source grammar.
+
 ## [0.10.0] - 2027-01-02
 
 [MODEL v0.10.0] — Added offline discovery, checked ontology descriptions, proof traces, and bounded

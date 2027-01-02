@@ -113,22 +113,23 @@ establish that every swan is white.  An agent must preserve the quantifier and s
 
 ### Semantic Introspection
 
-The proposed queries should reuse the editor's symbol resolution and the checked representation.  A
-guide entry should include the grammar, semantics, a working example, a failing example, expected
-results, related constructs, and supported engines.  Run the examples in continuous integration.
+The [offline inspection guide] describes ten offline queries.  Symbol inspection uses the editor
+index and checked declarations.  The editor and guide share grammar productions and Boolean operator
+metadata.  CI executes both examples for each language topic and compares the results with text and
+JSON.  The EBNF describes source syntax.  `model schema` describes checked JSON.
 
-| Proposed command | Purpose | Question it answers |
-| --- | --- | --- |
-| `model map` | List namespaces and modules. | Which geometry modules are available? |
-| `model show` | Display a resolved definition and its origin. | Where is Square defined? |
-| `model find` | Search by name, alias, or meaning. | Which terms describe four-sided figures? |
-| `model type` | Determine an expression's type. | Is this a length or an area? |
-| `model signature` | List inputs, outputs, and constraints. | Which dimensions does the area calculation accept? |
-| `model dependencies` | Trace required definitions and premises. | Which rules support the tile claim? |
-| `model references` | Find uses of a symbol. | Which claims mention Rectangle? |
-| `model capabilities` | Report installed engines and limits. | Can this installation check the goal? |
-| `model operators` | Enumerate operators, aliases, and arity. | How is implication written? |
-| `model grammar` | Export grammar for a supported header. | Which forms can this parser read? |
+| Command | Supported scope |
+| --- | --- |
+| `model map [FILE]` | Standard modules or the entry namespace and direct imports. |
+| `model show [FILE] NAME` | One declaration and its origin. Ambiguous names require qualification. |
+| `model find [FILE] TEXT` | Standard terms or local names, labels, and declaration text. |
+| `model type [FILE] EXPR` | SI dimensions or checked formulas and mathematical expressions. |
+| `model signature [FILE] NAME` | Boolean operators, declared predicates, and finite functions. |
+| `model dependencies FILE [CLAIM]` | Certificate premises and steps for replayable claims. |
+| `model references FILE NAME` | Editor locations for a resolved symbol. |
+| `model capabilities` | Routing engines, solver availability, and the default truth-table limit. |
+| `model operators [NAME]` | Boolean connectives, aliases, arity, and precedence. |
+| `model grammar [--header VERSION]` | Source EBNF for a supported header. |
 
 ### Correction Policies
 

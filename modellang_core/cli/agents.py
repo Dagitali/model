@@ -19,7 +19,8 @@ from ..logic.truth_tables import DEFAULT_MAX_ROWS, RowLimit
 from ..verification.certificates import certificate
 from ..version import runtime_version
 from .arguments import parse_arguments
-from .help import HELP_TOPICS
+from .guide import TOPICS, topic
+from .help import HELP_TOPICS, INSPECTION
 
 # SECTION: FUNCTIONS
 
@@ -43,7 +44,11 @@ def command(
     action = argv[0]
     parser = argparse.ArgumentParser(prog='model ' + action)
     if action == 'guide':
-        parser.add_argument('topic', nargs='?', choices=sorted(HELP_TOPICS))
+        parser.add_argument(
+            'topic',
+            nargs='?',
+            choices=sorted({*HELP_TOPICS, *TOPICS, *INSPECTION}),
+        )
         parser.add_argument('--json', action='store_true')
     args = parse_arguments(parser, argv[1:])
     if isinstance(args, int):
@@ -76,7 +81,33 @@ def command(
             ),
         )
         return 0
-    topics = {args.topic: HELP_TOPICS[args.topic]} if args.topic else HELP_TOPICS
+    if args.topic in TOPICS:
+        record = topic(args.topic)
+        if args.json:
+            print(json.dumps(record, ensure_ascii=False))
+        else:
+            print(record['topic'], record['semantics'], record['grammar'], sep='\n')
+            if signature := record.get('signature'):
+                print(
+                    signature['symbol'],
+                    ', '.join(signature['inputs']),
+                    '→',
+                    signature['output'],
+                )
+                print('Aliases', ', '.join(signature['aliases']))
+            print('Related', ', '.join(record['related']))
+            print('Inference engines', ', '.join(record['engines']) or 'none required')
+            for example in record['examples']:
+                print(example['command'], example['source'], sep='\n', end='')
+                print(
+                    'Expected',
+                    example['expected']['status'],
+                    'exit',
+                    example['expected']['exit_code'],
+                )
+        return 0
+    commands = HELP_TOPICS | INSPECTION
+    topics = {args.topic: commands[args.topic]} if args.topic else commands
     sample = """ontology: Converse
 version: 1
 propositions:
@@ -103,6 +134,8 @@ theorems:
                     version=runtime_version(),
                     headers=CURRENT_HEADERS,
                     commands=topics,
+                    topics=list(TOPICS),
+                    queries=list(INSPECTION),
                     sample=sample,
                     examples=examples,
                     max_rows=DEFAULT_MAX_ROWS,
@@ -112,6 +145,8 @@ theorems:
     else:
         print(*topics.values(), sep='\n\n')
         if not args.topic:
+            print('Topics', *TOPICS)
+            print('Queries', *INSPECTION)
             print('\nExamples', *examples, sep='\n')
             print('\nSample FILE', sample, sep='\n')
     return 0

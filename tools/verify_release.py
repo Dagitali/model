@@ -139,6 +139,10 @@ with ZipFile(wheel) as whl:
         assert whl.read(f'modellang_core/stdlib/{name}.model')
     assert whl.read('modellang_core/vocabulary.model')
     assert (
+        whl.read('modellang_core/language/model.ebnf')
+        == (root / 'spec/model.ebnf').read_bytes()
+    )
+    assert (
         whl.read('modellang_core/elements.csv')
         == (root / 'modellang_core/elements.csv').read_bytes()
     )
@@ -155,6 +159,7 @@ with ZipFile(wheel) as whl:
         'sdk/rest',
         'sdk/service',
         'cli/__init__',
+        'cli/agents',
         'cli/analogy',
         'cli/arguments',
         'cli/astronomy',
@@ -168,7 +173,9 @@ with ZipFile(wheel) as whl:
         'cli/documents',
         'cli/fuzzy',
         'cli/geology',
+        'cli/guide',
         'cli/help',
+        'cli/inspection',
         'cli/information',
         'cli/main',
         'cli/meteorology',
@@ -207,6 +214,7 @@ with ZipFile(wheel) as whl:
         'language/declarations',
         'language/diagnostics',
         'language/domains',
+        'language/introspection',
         'language/loading',
         'language/module_syntax',
         'language/native',
