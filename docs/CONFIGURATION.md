@@ -45,6 +45,7 @@ In that file, `[profiles.guardrails]` corresponds to `[tool.popo.profiles.guardr
 | Ontology package and dependency requirements | [model.toml] | `model sync projects/lesson --frozen --offline` |
 | Resolved ontology dependencies | [model.lock] | After synchronization, run `model tree projects/lesson`. |
 | Dictionary publisher approvals | `MODEL_TRUST_FILE` points to a consumer-controlled [trust policy]. | After syncing the tutorial, run `model verify-dictionaries projects/jerry --trust projects/jerry/trust.toml`. |
+| Local REST access | Set `MODEL_SERVICE_TOKEN` to a random secret of 32–256 visible ASCII characters. | Follow the [local REST example] to send an authenticated request over loopback. |
 | VS Code command path | `model.serverPath` in the [extension settings] | Check the editor output and `model --version` |
 | Source policies and quality gates | [Makefile] and [guardrail guide] | `make check` |
 
@@ -201,6 +202,7 @@ link and style checks.
 [configurable PR routing]: ../CONTRIBUTING.md#configurable-pr-routing
 [Makefile]: ../Makefile
 [configuration overview]: ../README.md#configuration
+[local REST example]: ../SDK.md#local-rest
 [extension settings]: ../editors/vscode/package.json
 [model.lock]: ../projects/lesson/model.lock
 [model.toml]: ../projects/lesson/model.toml

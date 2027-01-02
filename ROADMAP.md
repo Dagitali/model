@@ -101,7 +101,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | Celestial bodies, orbital systems, astronomical distances, and light travel time | [Astronomy] |
 | Computer science, binary and linear search traces, preconditions, outcomes, and probe bounds | [Computer science] |
 | Finite categories, composition, identity, and associativity checks, and isomorphisms | [Category theory] |
-| Public Python SDK v1, JSON Lines protocol, and Node.js client with shared conformance tests | [SDK] |
+| Python SDK v1, Node.js client, JSON Lines, and bounded REST and MCP services | [SDK] |
 | Causal inference on binary graphs, conditioning, interventions, and parent adjustment | [Causal inference] |
 | Epistemic and doxastic logic, nested knowledge and belief, and agent-specific alternatives | [Knowledge and belief] |
 | Fuzzy sets, graded membership, logical connectives, and inclusive alpha cuts | [Fuzzy logic] |
