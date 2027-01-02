@@ -46,6 +46,11 @@ the checkout.  Both `model sdk` and `python -m modellang_core sdk` replay the sh
 cases.  Each installation must resolve the root and SDK exports, match discovery results across
 clients, regenerate the saved Horn and deduction certificates, and replay them with `python -IS`.
 
+Each installation also runs `model guide --run` and compares the logic topic with the implication
+signature and exported grammar.  Keep `modellang_core/language/model.ebnf` in sync with
+`spec/model.ebnf`.  The release check compares the wheel resource byte for byte with the
+specification.
+
 Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
 and `make test-meta` for the [architecture checks] and [unit suite inventory].
 

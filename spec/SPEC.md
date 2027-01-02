@@ -57,6 +57,11 @@ execution.  The linked feature references below give operator tables, examples, 
 The grammar is descriptive EBNF, not an executable parser generator.  Context determines the type of
 a map entry, table cell, or predicate argument.
 
+Use `model grammar --header 1` to read the bundled EBNF offline.  The compatible header `0.1.0`
+selects the same grammar with a different version literal.  Adding `--json` wraps the EBNF text in a
+JSON object.  For the common fields of a checked ontology, use `model schema`.  The [SDK v1]
+[JSON Schema] covers request and response envelopes separately.
+
 ## Source and Compatibility
 
 Files use UTF-8 and the .model suffix.  Remove comments from # outside angle-bracketed URIs to end

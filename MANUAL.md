@@ -122,7 +122,11 @@ contradiction.
 
 ## Inspect Reasoning Offline
 
-From a checkout, inspect the file commands and the definitions behind an argument.
+MODEL puts the idea of a **self-describing language** into practice with built-in executable guides.
+Run `model guide logic` to see how implication works, then `model guide logic --run` to check both
+examples.  The guides work without a network connection or a source checkout.
+
+Run the commands that use `examples/` from the repository root.
 
 ```sh
 model guide --json
