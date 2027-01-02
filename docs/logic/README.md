@@ -104,8 +104,15 @@ argument.  The limit counts all distinct propositions in the axioms and the curr
 before filtering assignments.
 
 A completed explanation returns exit code 0 even when it shows a counterexample.  Invalid input or
-an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations
-require Horn proofs.  The [proof guide] covers portable Horn proofs and selected formula deductions.
+an exceeded limit returns 2.  Use `model explain FILE --json` to receive the explanation text in the
+`explanation` field.  LaTeX explanations require Horn proofs.
+
+For structured results, use `model counterexample FILE` or `model trace FILE`.  Both report a
+falsifying assignment for an invalid argument.  The trace also includes the steps.  If the row limit
+is exceeded, both exit with 0 and return `INCONCLUSIVE` without partial results.  Look for that
+top-level status before reading the individual verdicts in `results`.
+
+The [proof guide] covers portable Horn proofs and selected formula deductions.
 
 ## Truth Tables
 
