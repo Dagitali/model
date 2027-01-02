@@ -96,7 +96,7 @@ def failure(
 class Service:
     """Reserve bounded worker slots before accepting asynchronous calls."""
 
-    # SECTION: MAGIC METHODS (OBJECT LIFECYCLE)
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(self: Self) -> None:
         """
@@ -107,7 +107,7 @@ class Service:
 
     # !SECTION
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def cancel(
         self: Self,

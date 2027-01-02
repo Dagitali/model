@@ -130,6 +130,8 @@ def local(
 class Theory:
     """Index a theory's symbols and formulas for structural comparison."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         path: str | Path,
@@ -207,6 +209,10 @@ class Theory:
             else:
                 self.goals[local(name)] = t
 
+    # !SECTION
+
+    # SECTION: Instance Methods
+
     def qualify(
         self: Self,
         k: str,
@@ -227,6 +233,8 @@ class Theory:
         full = self.ns + '.' + k
         require(full in self.types, 'unknown symbol ' + full)
         return full
+
+    # !SECTION
 
 
 # !SECTION

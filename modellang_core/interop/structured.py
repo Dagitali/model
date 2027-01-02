@@ -28,6 +28,14 @@ from ..ontology.identity import uri
 
 
 FORMATS = {'csv', 'json', 'sql', 'sparql'}
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED CONSTANTS
+
+
 _XSD = 'http://www.w3.org/2001/XMLSchema#'
 
 
@@ -39,6 +47,8 @@ _XSD = 'http://www.w3.org/2001/XMLSchema#'
 
 class Cursor(Protocol):
     """Describe the result metadata and iteration used by DB-API clients."""
+
+    # SECTION: Properties
 
     @property
     def description(self: Self) -> Sequence[Sequence[object]] | None:
@@ -52,6 +62,10 @@ class Cursor(Protocol):
         """
         ...
 
+    # !SECTION
+
+    # SECTION: Magic Methods (Iteration)
+
     def __iter__(self: Self) -> Iterator[Sequence[object]]:
         """
         Iterate over already selected records.
@@ -62,6 +76,8 @@ class Cursor(Protocol):
             Positional values in result order.
         """
         ...
+
+    # !SECTION
 
 
 # !SECTION

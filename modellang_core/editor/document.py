@@ -89,6 +89,8 @@ def overlay(
 class Doc:
     """Index a source buffer for navigation, diagnostics, and proof results."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         path: Path,
@@ -224,6 +226,10 @@ class Doc:
                         start,
                         start + len(term.symbol),
                     )
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def can_rename(
         self: Self,
@@ -472,6 +478,10 @@ class Doc:
                 return prev[1] if prev else None, m[0]
         return None, None
 
+    # !SECTION
+
+    # SECTION: Protected Instance Methods
+
     def _proofs(
         self: Self,
         prepared: Prepared,
@@ -558,6 +568,8 @@ class Doc:
             except ValueError:
                 pass  # Formula goals have the native solver trace instead.
         return sorted(results, key=lambda x: x['line'])
+
+    # !SECTION
 
 
 # !SECTION

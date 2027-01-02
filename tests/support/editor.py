@@ -32,7 +32,7 @@ LIBRARY = 'ontology: Geo\nversion: 1\nclasses:\n  - Box'
 # !SECTION
 
 
-# SECTION: TYPES
+# SECTION: PROTOCOLS
 
 
 class ProofDocument(Protocol):
@@ -51,6 +51,12 @@ class ProofDocument(Protocol):
 
 
 proof_document: Callable[[Path, str], ProofDocument] = Doc
+
+
+# !SECTION
+
+
+# SECTION: TYPED DICTIONARIES
 
 
 class DocumentRef(TypedDict):
@@ -98,6 +104,8 @@ class EditorSuite(FileSuite):
     notes: list[dict[str, Any]]
     doc: DocumentRef
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(autouse=True)
     def prepare_editor(
         self: Self,
@@ -117,6 +125,10 @@ class EditorSuite(FileSuite):
         self.server.handle('initialize', {'rootUri': self.root.as_uri()})
         self.doc = self.open(self.source)
 
+    # !SECTION
+
+    # SECTION: Properties
+
     @property
     def diagnostics(self: Self) -> list[dict[str, Any]]:
         """
@@ -133,6 +145,10 @@ class EditorSuite(FileSuite):
                 assert params['version'] == self.doc['version']
                 return checked_field(params, 'diagnostics', list)
         pytest.fail(f'No diagnostics for {self.doc}')
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def change(
         self: Self,
@@ -219,6 +235,8 @@ class EditorSuite(FileSuite):
             method = 'textDocument/' + method
             params['position'] = dict(line=line, character=col)
         return self.server.handle(method, params)
+
+    # !SECTION
 
 
 # !SECTION

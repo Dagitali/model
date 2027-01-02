@@ -39,7 +39,7 @@ class Server(ThreadingHTTPServer):
 
     daemon_threads = False
 
-    # SECTION: MAGIC METHODS (OBJECT LIFECYCLE)
+    # SECTION: Magic Methods (Object Lifecycle)
 
     def __init__(
         self: Self,
@@ -72,7 +72,7 @@ class Server(ThreadingHTTPServer):
 
     # !SECTION
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def process_request(
         self: Self,
@@ -131,7 +131,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     server: Server
 
-    # SECTION: INSTANCE METHODS
+    # SECTION: Instance Methods
 
     def do_DELETE(self: Self) -> None:
         """
@@ -206,7 +206,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     # !SECTION
 
-    # SECTION: PROTECTED INSTANCE METHODS
+    # SECTION: Protected Instance Methods
 
     def _authorized(self: Self) -> bool:
         """

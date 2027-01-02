@@ -57,6 +57,8 @@ class _InvalidRequest(ValueError):
 class Server(Workspace):
     """Dispatch editor requests while retaining open document state."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         send: Callable[[dict[str, object]], None],
@@ -73,6 +75,10 @@ class Server(Workspace):
         self.send = send
         self.stopping = False
         self.workbench = Workbench()
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def handle(
         self: Self,
@@ -260,6 +266,8 @@ class Server(Workspace):
                     diagnostics=findings,
                 )
                 self.send(dict(method='textDocument/publishDiagnostics', params=params))
+
+    # !SECTION
 
 
 # !SECTION

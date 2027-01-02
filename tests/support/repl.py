@@ -52,6 +52,8 @@ def run_script(
 class ReplSuite:
     """Share session setup across interactive command suites."""
 
+    # SECTION: Properties
+
     @cached_property
     def shell(self: Self) -> Repl:
         """
@@ -63,6 +65,10 @@ class ReplSuite:
             Fresh facts and revision history for this test instance.
         """
         return Repl()
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def assert_rejected(
         self: Self,
@@ -104,6 +110,8 @@ class ReplSuite:
             for line in lines:
                 self.shell.feed(line)
         return output.getvalue()
+
+    # !SECTION
 
 
 # !SECTION

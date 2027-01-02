@@ -77,6 +77,8 @@ class ExpressionParser[T](ABC):
     precedence: Mapping[str, int] = LOGICAL_PRECEDENCE
     right_associative = frozenset({'⇒'})
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         text: str,
@@ -110,6 +112,61 @@ class ExpressionParser[T](ABC):
             token = match[0]
             self.tokens.append(self.token_aliases.get(token, token))
             start = match.end()
+
+    # !SECTION
+
+    # SECTION: Instance Methods
+
+    def expr(
+        self: Self,
+        minimum: int = 1,
+    ) -> T:
+        """
+        Parse operators at or above the requested precedence.
+
+        Parameters
+        ----------
+        minimum : int, optional
+            Lowest precedence allowed in this subexpression.
+
+        Returns
+        -------
+        T
+            Expression grouped according to operator associativity.
+        """
+        left = self.primary()
+        while token := self.peek():
+            op = self.operators.get(token, token)
+            level = self.precedence.get(op)
+            if level is None or level < minimum:
+                break
+            self.take()
+            right = self.expr(
+                level if op in self.right_associative else level + 1,
+            )
+            left = self.combine(op, left, right)
+        return left
+
+    def parse(self: Self) -> T:
+        """
+        Parse a complete expression.
+
+        Returns
+        -------
+        T
+            Complete expression in the target representation.
+
+        Raises
+        ------
+        ValueError
+            If a token remains after the expression.
+        """
+        result = self.expr()
+        if token := self.peek():
+            raise ValueError(
+                self.trailing_token.format(token=token, text=self.text),
+            )
+        return result
 
     def peek(
         self: Self,
@@ -163,9 +220,9 @@ class ExpressionParser[T](ABC):
         self.pos += 1
         return token
 
-    @abstractmethod
-    def primary(self: Self) -> T:
-        """Read one operand, including any prefix operators or grouping."""
+    # !SECTION
+
+    # SECTION: Abstract Instance Methods
 
     @abstractmethod
     def combine(
@@ -185,56 +242,11 @@ class ExpressionParser[T](ABC):
             Operands in source order.
         """
 
-    def expr(
-        self: Self,
-        minimum: int = 1,
-    ) -> T:
-        """
-        Parse operators at or above the requested precedence.
+    @abstractmethod
+    def primary(self: Self) -> T:
+        """Read one operand, including any prefix operators or grouping."""
 
-        Parameters
-        ----------
-        minimum : int, optional
-            Lowest precedence allowed in this subexpression.
-
-        Returns
-        -------
-        T
-            Expression grouped according to operator associativity.
-        """
-        left = self.primary()
-        while token := self.peek():
-            op = self.operators.get(token, token)
-            level = self.precedence.get(op)
-            if level is None or level < minimum:
-                break
-            self.take()
-            right = self.expr(
-                level if op in self.right_associative else level + 1,
-            )
-            left = self.combine(op, left, right)
-        return left
-
-    def parse(self: Self) -> T:
-        """
-        Parse a complete expression.
-
-        Returns
-        -------
-        T
-            Complete expression in the target representation.
-
-        Raises
-        ------
-        ValueError
-            If a token remains after the expression.
-        """
-        result = self.expr()
-        if token := self.peek():
-            raise ValueError(
-                self.trailing_token.format(token=token, text=self.text),
-            )
-        return result
+    # !SECTION
 
 
 class TreeParser(ExpressionParser[tuple[Any, ...]]):

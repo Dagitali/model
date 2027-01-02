@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ..science.physics import Quantity
     from ..tech.computer_science import Run
 
-# SECTION: TYPED DICTIONARIES
+# SECTION: PROTECTED TYPED DICTIONARIES
 
 
 class _Trace(TypedDict):
@@ -35,6 +35,12 @@ class _Trace(TypedDict):
     method: str
     expression: str
     trace: list[dict[str, object]]
+
+
+# !SECTION
+
+
+# SECTION: TYPED DICTIONARIES
 
 
 class Evaluation(_Trace, total=False):

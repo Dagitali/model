@@ -387,7 +387,7 @@ class Checker:
 
     # !SECTION
 
-    # SECTION: PROTECTED INSTANCE METHODS
+    # SECTION: Protected Instance Methods
 
     def _translate(
         self: Self,

@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.10 Series](#010-series)
 - [0.9 Series](#09-series)
 - [0.8 Series](#08-series)
 - [0.7 Series](#07-series)
@@ -33,6 +34,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.10 Series
+
+- [MODEL v0.10.0] — 2027-01-02.  Added offline discovery, checked ontology descriptions, proof
+  traces, and bounded propositional counterexamples.  See [changes for v0.10.0].
 
 ## 0.9 Series
 
@@ -210,6 +216,7 @@ headings and order below.
 [changelog]: ../../CHANGELOG.md
 [initial changelog entry]: ../../CHANGELOG.md#000---2026-12-21
 [dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
+[changes for v0.10.0]: ../../CHANGELOG.md#0100---2027-01-02
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
@@ -255,6 +262,7 @@ headings and order below.
 [MODEL v0.1.2]: v0.1.2.md
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
+[MODEL v0.10.0]: v0.10.0.md
 [MODEL v0.2.0]: v0.2.0.md
 [MODEL v0.2.1]: v0.2.1.md
 [MODEL v0.2.2]: v0.2.2.md

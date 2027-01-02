@@ -70,6 +70,8 @@ class AmbiguousLabelError(ValueError):
 class Lexicon:
     """Resolve multilingual labels and render statements for one module."""
 
+    # SECTION: Magic Methods (Object Lifecycle)
+
     def __init__(
         self: Self,
         module: Module,
@@ -104,6 +106,10 @@ class Lexicon:
             for label in entry.get(lang, []):
                 lookup = kind, key(label, lang, kind)
                 self.index.setdefault(lookup, set()).add(symbol)
+
+    # !SECTION
+
+    # SECTION: Instance Methods
 
     def label(
         self: Self,
@@ -401,6 +407,8 @@ class Lexicon:
                     self.resolve(rel[3], 'individual'),
                 )
         raise ValueError('unsupported sentence')
+
+    # !SECTION
 
 
 # !SECTION
