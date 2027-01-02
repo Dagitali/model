@@ -70,6 +70,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.7.4 | Fixed embedded CLI exits on help and usage errors, separated shell commands from CLI startup, and isolated SDK requests and JSON Lines transport. | [MODEL v0.7.4] |
 | 0.8.0 | Added interactive proof trees, ontology comparisons that explain lost support, and offline dictionary navigation in VS Code. | [MODEL v0.8.0] |
 | 0.9.0 | Added bounded REST and MCP reasoning, review of AI-generated claims, and matching Python and Node.js examples for business rules. | [MODEL v0.9.0] |
+| 0.9.1 | Hardened dependency and container checks, pinned external hooks, and stabilized unique existence reasoning. | [MODEL v0.9.1] |
 
 ### Capability Guide
 
@@ -196,6 +197,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
 [MODEL v0.8.0]: docs/releases/v0.8.0.md
 [MODEL v0.9.0]: docs/releases/v0.9.0.md
+[MODEL v0.9.1]: docs/releases/v0.9.1.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md
