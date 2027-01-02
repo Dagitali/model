@@ -208,9 +208,18 @@ class Prover:
             return self.z.And(defined(subject), value(subject) == self.term(y, env))
         return self.roles[p](subject, self.term(y, env))
 
-    def class_conflicts(self: Self) -> list[str]:
+    def class_conflicts(
+        self: Self,
+        *,
+        locations: bool = True,
+    ) -> list[str]:
         """
         Test whether a consistent theory permits each class to have a member.
+
+        Parameters
+        ----------
+        locations : bool, optional
+            Include source paths in evidence for local diagnostics.
 
         Returns
         -------
@@ -224,7 +233,12 @@ class Prover:
                 self.solver.add(predicate(self.z.FreshConst(self.obj)))
                 result = self.solver.check()
                 if result == self.z.unsat:
-                    support = ', '.join(core_labels(self.solver, self.origins))
+                    support = ', '.join(
+                        core_labels(
+                            self.solver,
+                            self.origins if locations else self.names,
+                        ),
+                    )
                     messages.append(f'EMPTY {name}: {support}')
                 elif result == self.z.unknown:
                     messages.append(

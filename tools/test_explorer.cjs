@@ -1,4 +1,4 @@
-// Run against a locally generated MODEL analogy or Jerry example with jsdom installed.
+// Run against a locally generated MODEL explorer example with jsdom installed.
 const {JSDOM}=require('jsdom');
 const assert=require('node:assert/strict');
 const html=require('node:fs').readFileSync(process.argv[2],'utf8');
@@ -13,7 +13,19 @@ function change(el,value,event='change'){el.value=value;el.dispatchEvent(new dom
 const nodes=()=>Array.from(doc.querySelectorAll('g[role=button]'));
 const tabs=doc.querySelectorAll('nav button');
 const tab=title=>Array.from(tabs).find(t=>t.textContent===title);
-if(!tab('Analogies')){
+if(tab('Comparison')){
+ assert.equal($('aside h2').textContent,'3 lost support');
+ const follow=text=>click(Array.from(doc.querySelectorAll('.links button')).find(b=>b.textContent.includes(text)));
+ follow('Lesson.all_mice');
+ assert.match($('#detail').textContent,/PROVED → UNKNOWN/);
+ follow('mouse_mammal');
+ assert.match($('aside b').textContent,/REMOVED OR MODIFIED/);
+ follow('declares');
+ assert.equal($('aside h2').textContent,'Animals');
+ assert.equal($('#detail').textContent.match(/sha256: [a-f0-9]{64}/g).length,2);
+ click($('#back'));
+ assert.match($('aside h2').textContent,/mouse_mammal/);
+}else if(!tab('Analogies')){
  click(tab('Proofs'));
  click($('#trace'));
  assert.equal(tab('Proof trees').getAttribute('aria-pressed'),'true');

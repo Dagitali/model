@@ -194,6 +194,7 @@ DOMAINS = {
         'workspace': 'Workspace',
     },
     'interactive': {
+        'comparison': 'compare_versions',
         'construct': 'ProofSession',
         'discourse': 'Context',
         'explorer': 'explore',
