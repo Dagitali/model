@@ -59,7 +59,8 @@ Use the [reading guide] to check the evidence for a particular release.
 ## Unreleased
 
 - Raised minimum versions for cryptography, RDFLib, SymPy, and Z3 while retaining the RDFLib 8 upper
-  bound.  Pinned external pre-commit hooks and the enterprise example base image.
+  bound.  Pinned external pre-commit hooks and the enterprise example base image.  Hook installation
+  and configuration changes now require full commit IDs for external repositories.
 - Added cross-platform dependency audits, redacted Git history checks, Python security checks, and
   an inventory and vulnerability scan for the enterprise image.  Container builds now require the
   hashed runtime export described in `SDK.md`.  The pinned Trixie base supports the locked Z3 wheel

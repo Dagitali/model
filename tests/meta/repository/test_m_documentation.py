@@ -162,42 +162,6 @@ def tracked_markdown() -> list[Path]:
 
 
 @pytest.mark.skipif(
-    not ((ROOT / '.git').exists()),
-    reason='Tracked documents require a Git checkout',
-)
-class TestMarkdownHeader(SubtestSuite):
-    """Check the required metadata at the start of Markdown files."""
-
-    def test_headers(self: Self) -> None:
-        """
-        Check maintained guides while preserving the file policy exceptions.
-        """
-        exceptions = {
-            '.github/PULL_REQUEST_TEMPLATE.md',
-            'editors/vscode/THIRD_PARTY.md',
-            'examples/documents/geometry.md',
-            'projects/artifacts/ontology.md',
-        }
-        for path in tracked_markdown():
-            if path.as_posix() in exceptions:
-                continue
-            with self.subtests.test(file=path):
-                text = (ROOT / path).read_text(encoding='utf8')
-                if text.startswith('---\n'):
-                    text = text.partition('\n---\n')[2].lstrip('\n')
-                header, closing, _ = text.partition('\n-->')
-                assert closing
-                directory = (Path('model') / path.parent).as_posix()
-                prefix = f'<!--\n{path.name}\n{directory}\n\n'
-                assert header.startswith(prefix)
-                assert re.search(
-                    r'^Copyright © \d{4} Dagitali LLC\.  All rights reserved\.\n\n\S',
-                    header.removeprefix(prefix),
-                )
-                assert re.search(r'\n\nMaintainer Notes\n- \S', header)
-
-
-@pytest.mark.skipif(
     not find_spec('popo'),
     reason='Heading checks require the quality group',
 )
@@ -652,6 +616,42 @@ class TestDocumentation(SubtestSuite):
         ]
         core = ROOT / 'modellang_core'
         assert sorted(stems) == sorted(path.stem for path in core.glob('*.py'))
+
+
+@pytest.mark.skipif(
+    not ((ROOT / '.git').exists()),
+    reason='Tracked documents require a Git checkout',
+)
+class TestMarkdownHeader(SubtestSuite):
+    """Check the required metadata at the start of Markdown files."""
+
+    def test_headers(self: Self) -> None:
+        """
+        Check maintained guides while preserving the file policy exceptions.
+        """
+        exceptions = {
+            '.github/PULL_REQUEST_TEMPLATE.md',
+            'editors/vscode/THIRD_PARTY.md',
+            'examples/documents/geometry.md',
+            'projects/artifacts/ontology.md',
+        }
+        for path in tracked_markdown():
+            if path.as_posix() in exceptions:
+                continue
+            with self.subtests.test(file=path):
+                text = (ROOT / path).read_text(encoding='utf8')
+                if text.startswith('---\n'):
+                    text = text.partition('\n---\n')[2].lstrip('\n')
+                header, closing, _ = text.partition('\n-->')
+                assert closing
+                directory = (Path('model') / path.parent).as_posix()
+                prefix = f'<!--\n{path.name}\n{directory}\n\n'
+                assert header.startswith(prefix)
+                assert re.search(
+                    r'^Copyright © \d{4} Dagitali LLC\.  All rights reserved\.\n\n\S',
+                    header.removeprefix(prefix),
+                )
+                assert re.search(r'\n\nMaintainer Notes\n- \S', header)
 
 
 # !SECTION

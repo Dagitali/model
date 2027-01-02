@@ -143,6 +143,14 @@ audit-secrets: ## Scan staged changes and reachable Git history with Gitleaks
 	gitleaks git --staged --redact=100 --no-banner .
 	gitleaks git --log-opts="--all -m" --redact=100 --no-banner .
 
+# Check the configuration before installing hooks or running them manually.
+hooks: check-hook-pins
+
+.PHONY: check-hook-pins
+check-hook-pins: ## Validate pre-commit configuration and immutable revisions
+	$(PYTHON) -m pre_commit validate-config
+	$(PYTEST) -q tests/meta/repository/test_m_automation.py::TestAutomation::test_hook_pins
+
 .PHONY: check-model-headers
 check-model-headers: ## Check the format version in tracked MODEL files
 	$(PYTEST) tests/meta/repository/test_m_conformance.py::TestConformance::test_public_headers
