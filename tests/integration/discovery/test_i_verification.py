@@ -26,11 +26,17 @@ class TestDiscovery:
 
     rows: ClassVar[list[dict[str, Any]]]
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
     def prepare_examples(cls: type[Self]) -> None:
         """Load the shared discovery fixture."""
         cls.rows = discover(GEOMETRY, prove=True)
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_inconsistent(self: Self) -> None:
         """Detect an inconsistent discovery theory."""
@@ -98,6 +104,8 @@ class TestDiscovery:
         assert ['Geometry.width', 'Geometry.Panel', '4'] in r['counterexample']['facts']
         assert 'equal_sides' in r['dependencies']
         assert len({r['statement'] for r in self.rows}) == len(self.rows)
+
+    # !SECTION
 
 
 # !SECTION

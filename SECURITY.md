@@ -49,6 +49,11 @@ Treat third-party projects, adapters, solver inputs, and editor workspaces as un
 dependencies before installation.  Run unfamiliar inputs with limited permissions and resource
 limits.
 
+Keep [reasoning services] local.  A REST token authorizes all operations on one listener.  Use
+separate servers for different trust groups.  Keep MCP pipes private to the launching client.  Do
+not proxy these interfaces to the public Internet.  Worker deadlines and input limits leave memory
+isolation to the host.
+
 For third-party dictionaries, obtain approved digests or publisher keys independently.  Keep your
 [dictionary policy] outside the project you are checking.  Set `MODEL_TRUST_FILE` before
 synchronizing dependencies or verifying a certificate against source.  A successful standalone
@@ -65,6 +70,7 @@ reporting issues.  See [compatibility] for interface guarantees and the [release
 [compatibility]: COMPATIBILITY.md
 [community standards]: CONTRIBUTING.md#community-standards
 [release policy]: CONTRIBUTING.md#release-policy
+[reasoning services]: SDK.md#bounded-reasoning-services
 [support guide]: SUPPORT.md
 [dictionary policy]: docs/distribution/README.md#verify-dictionary-provenance
 [publication controls]: docs/publishing.md

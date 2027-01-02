@@ -67,14 +67,14 @@ mirrored suites by full path, and compare runtime cycles with
 | Parse and render programs | [syntax.py] selects the source parser. [native.py] compiles native bodies and checks serialized output. [records.py] holds program data and [results.py] describes domain results. [serialization.py] renders source and inspection JSON. |
 | Execute a program | [execution.py][runtime.execution.py] implements `modellang_core.run`. It prepares the program, checks goals, and runs commands. [reporting.py][runtime.reporting.py] prints the results. |
 | Bind questions and project rows | [composition.py] builds temporary source without changing premises. [binding.py][reasoning.binding.py] binds requests and projects distinct rows for selections. |
-| Report source errors | [diagnostics.py] locates errors and lint warnings. [validation.py][reasoning.validation.py] preserves their fields across clients. [requests.py][sdk.requests.py] validates SDK inputs. |
+| Report source errors | [diagnostics.py] locates errors and lint warnings. [validation.py][reasoning.validation.py] preserves their fields across clients. [requests.py][sdk.requests.py] validates SDK inputs. [rest.py][sdk.rest.py] and [mcp.py][sdk.mcp.py] share bounded workers in [service.py][sdk.service.py]. |
 | Identify sources | [provenance.py] reads the linked modules for certificate manifests and database snapshots. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
 | Discover conjectures | [discovery.py][cli.discovery.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
 | Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] checks both `SELECT` and `DISCOVER` with [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py][presentation.rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
-| Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
+| Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation, proposal review, and separate claim checks. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, and frame inspection for [modal.py][cli.modal.py] and the REPL. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py][cli.repl.py] starts the shell. [registry.py][interactive.registry.py] resolves domain engines on demand, and [inference.py][interactive.inference.py] handles `:infer`. [repl.py][interactive.repl.py] handles commands and edits. [discourse.py][interactive.discourse.py] resolves pronouns and asks for clarification. [conversation.py][natural_language.conversation.py] translates controlled English. [binding.py][reasoning.binding.py] binds temporary questions and [answers.py][reasoning.answers.py] explains verdicts. [repl_help.py][interactive.repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. Both use [solver.py][logic.proofs.solver.py] for universal instantiation and countermodels. [search.py][cli.search.py] handles arguments, JSON, and exit codes. It shares [search.py][presentation.search.py] with [reporting.py][runtime.reporting.py] for terminal output. |
@@ -120,7 +120,7 @@ math and logic together, run
 | [`modellang_core.reasoning`][reasoning package] | [answers.py][reasoning.answers.py], [binding.py][reasoning.binding.py], [evidence.py][reasoning.evidence.py], [execution.py][reasoning.execution.py], [results.py][reasoning.results.py], [routing.py][reasoning.routing.py], [validation.py][reasoning.validation.py] |
 | [`modellang_core.runtime`][runtime package] | [execution.py][runtime.execution.py], [reporting.py][runtime.reporting.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py], [si.py] |
-| [`modellang_core.sdk`][sdk package] | [contracts.py][sdk.contracts.py], [protocol.py][sdk.protocol.py], [requests.py][sdk.requests.py] |
+| [`modellang_core.sdk`][sdk package] | [contracts.py][sdk.contracts.py], [mcp.py][sdk.mcp.py], [protocol.py][sdk.protocol.py], [requests.py][sdk.requests.py], [rest.py][sdk.rest.py], [service.py][sdk.service.py] |
 | [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.verification`][verification package] | [certificates.py][verification.certificates.py], [deduction.py][verification.deduction.py], [horn.py][verification.horn.py], [serialization.py][verification.serialization.py] |
@@ -375,8 +375,11 @@ built archives and test installed clients separately.
 [si.py]: ../modellang_core/science/si.py
 [sdk package]: ../modellang_core/sdk/__init__.py
 [sdk.contracts.py]: ../modellang_core/sdk/contracts.py
+[sdk.mcp.py]: ../modellang_core/sdk/mcp.py
 [sdk.protocol.py]: ../modellang_core/sdk/protocol.py
 [sdk.requests.py]: ../modellang_core/sdk/requests.py
+[sdk.rest.py]: ../modellang_core/sdk/rest.py
+[sdk.service.py]: ../modellang_core/sdk/service.py
 [standard ontologies]: ../modellang_core/stdlib
 [storage package]: ../modellang_core/storage/__init__.py
 [storage.benchmark.py]: ../modellang_core/storage/benchmark.py

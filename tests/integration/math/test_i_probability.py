@@ -449,6 +449,27 @@ worlds:
                 db.modal('Weather', 'Sunny', 'possibly Raining')['status'] == 'PROVED'
             )
 
+    def test_query(self: Self) -> None:
+        """Query a stored probability expression."""
+        facts = 'facts:\n      - Clear\n      - Warm\n      - not Snow'
+        with Database(':memory:') as db:
+            db.load(WEATHER.replace('facts: [Clear, Warm]', facts))
+            events = db.query(EVENT_QUERY.replace('0.50', '0.00'))
+            assert checked_field(events, 'probabilities', dict)['Snow'] == '0'
+            assert db.query(EVENT_QUERY)['rows'] == [['Warm'], ['Clear'], ['Overcast']]
+            conditional = db.query(
+                EVENT_QUERY.replace('?event)', '?event given Overcast)'),
+            )
+            mixed = EVENT_QUERY.replace('?event)', '?event given Overcast)').replace(
+                ' given ',
+                ' GIVEN ',
+                1,
+            )
+            assert db.query(mixed) == conditional
+            assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
+            assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
+            assert 'plan' in db.query(EVENT_QUERY, plan=True)
+
     @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
     def test_query_incomplete_condition(
         self: Self,
@@ -489,27 +510,6 @@ worlds:
             ):
                 db.query(EVENT_QUERY.replace('Weather', 'Dice'), plan=plan)
 
-    def test_query(self: Self) -> None:
-        """Query a stored probability expression."""
-        facts = 'facts:\n      - Clear\n      - Warm\n      - not Snow'
-        with Database(':memory:') as db:
-            db.load(WEATHER.replace('facts: [Clear, Warm]', facts))
-            events = db.query(EVENT_QUERY.replace('0.50', '0.00'))
-            assert checked_field(events, 'probabilities', dict)['Snow'] == '0'
-            assert db.query(EVENT_QUERY)['rows'] == [['Warm'], ['Clear'], ['Overcast']]
-            conditional = db.query(
-                EVENT_QUERY.replace('?event)', '?event given Overcast)'),
-            )
-            mixed = EVENT_QUERY.replace('?event)', '?event given Overcast)').replace(
-                ' given ',
-                ' GIVEN ',
-                1,
-            )
-            assert db.query(mixed) == conditional
-            assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
-            assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
-            assert 'plan' in db.query(EVENT_QUERY, plan=True)
-
     def test_query_without_events(self: Self) -> None:
         """Reject zero-mass evidence even when no candidates exist."""
         source = """ontology: Weather
@@ -542,6 +542,15 @@ modal:
             assert result['version'] == 1
             assert len([sql for sql in statements if 'FROM revisions' in sql]) == 1
 
+    @pytest.mark.usefixtures('solver_timeout')
+    def test_solver_timeout(self: Self) -> None:
+        """Keep an inconclusive symbolic proof and its solver diagnostic."""
+        source = 'ontology: Law\nversion: 1\nprove:\n  - probability(A) >= 0'
+        data = probability_engine(source).data
+        (claim,) = checked_field(data, 'proofs', list)
+        assert claim['status'] == 'UNKNOWN'
+        assert claim['trace'][-1] == {'reason': 'timeout'}
+
     def test_symbolic(self: Self) -> None:
         """Check symbolic probability identities."""
         items = checked_field(probability_engine(IDENTITIES).data, 'proofs', list)
@@ -561,15 +570,6 @@ modal:
         assert engine.value('probability(not Raining)') == F(4, 5)
         assert engine.value('(probability(Warm) - probability(Raining)) * 2') == F(6, 5)
         assert engine.result('independent(Warm, Raining)', True)['status'] == 'REFUTED'
-
-    @pytest.mark.usefixtures('solver_timeout')
-    def test_solver_timeout(self: Self) -> None:
-        """Keep an inconclusive symbolic proof and its solver diagnostic."""
-        source = 'ontology: Law\nversion: 1\nprove:\n  - probability(A) >= 0'
-        data = probability_engine(source).data
-        (claim,) = checked_field(data, 'proofs', list)
-        assert claim['status'] == 'UNKNOWN'
-        assert claim['trace'][-1] == {'reason': 'timeout'}
 
 
 class TestStoredProbability(FileSuite):

@@ -10,16 +10,21 @@ Resolution precedes deduplication and sorting.
 
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 from copy import copy
 from functools import partial
+from pathlib import Path
+from typing import TypeGuard
 
 from ..ontology.vocabulary import clean, key
 from .lexicon import (
+    LANGS,
     AmbiguousLabelError,
     Lexicon,
     Statement,
+    dictionary,
     local_name,
 )
 
@@ -47,6 +52,75 @@ PAIRS = {
 
 
 # SECTION: FUNCTIONS
+
+
+def approved_proposals(
+    src: str,
+    accept: str,
+    vocab: str | Path | None,
+) -> tuple[Lexicon, dict[int, str]]:
+    """
+    Reparse selected rows without trusting decisions in the report.
+
+    Parameters
+    ----------
+    src : str
+        Review report as JSON.
+    accept : str
+        Reviewer-selected row numbers.
+    vocab : str or Path or None
+        Vocabulary for checking candidate meanings.
+
+    Returns
+    -------
+    tuple
+        Active lexicon and rechecked candidate text by selected row.
+
+    Raises
+    ------
+    ValueError
+        If the report, selection, or any selected meaning is invalid.
+    """
+    doc = json.loads(src)
+    if (
+        not isinstance(doc, dict)
+        or doc.get('status') != 'review_required'
+        or not isinstance(doc.get('language'), str)
+        or doc.get('language') not in LANGS
+        or not isinstance(doc.get('items'), list)
+    ):
+        raise ValueError('expected a review_required proposal')
+    if not isinstance(accept, str) or not re.fullmatch(
+        r'[1-9][0-9]*(?:,[1-9][0-9]*)*',
+        accept,
+    ):
+        raise ValueError('select proposal numbers with --accept 1,2')
+    picks = list(map(int, accept.split(',')))
+    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
+        raise ValueError('invalid selection')
+    lang = doc['language']
+    lex = dictionary(vocab, lang)
+    selected: dict[int, str] = {}
+    for n in sorted(picks):
+        row = doc['items'][n - 1]
+        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
+            raise ValueError('invalid review row')
+        if 'number' in row and (type(row['number']) is not int or row['number'] != n):
+            raise ValueError('proposal number does not match its position')
+        original, proposal = row['original'], row.get('proposal')
+        if not isinstance(proposal, str):
+            raise ValueError('invalid review row')
+        if not is_sentence_line(proposal):
+            raise ValueError('proposal meaning changed')
+        parsed = parse_sentence(proposal, lex)
+        if list(parsed) != row.get('normalized'):
+            raise ValueError('proposal meaning changed')
+        try:
+            check_proposal(clean(original), proposal, parsed, lex)
+        except ValueError as exc:
+            raise ValueError(f'line {n}: {exc}') from None
+        selected[n] = proposal
+    return lex, selected
 
 
 def canonical(
@@ -126,6 +200,27 @@ def check_proposal(
     numbers = re.findall(r'\b[0-9]+\b', old)
     if numbers and numbers != re.findall(r'\b[0-9]+\b', new):
         raise ValueError('changed explicit numeric literals')
+
+
+def is_sentence_line(
+    value: object,
+) -> TypeGuard[str]:
+    """
+    Check that an adapter field contains text without line breaks.
+
+    Parameters
+    ----------
+    value : object
+        Untrusted field from a proposal or review.
+
+    Returns
+    -------
+    bool
+        Whether the field is one nonblank line with no terminator.
+    """
+    return (
+        isinstance(value, str) and bool(value.strip()) and value.splitlines() == [value]
+    )
 
 
 def parse_sentence(

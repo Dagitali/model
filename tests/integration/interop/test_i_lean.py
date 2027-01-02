@@ -303,6 +303,8 @@ class TestPortableProofs(WorkspaceSuite):
 
     evidence: ClassVar[str]
 
+    # SECTION: FIXTURES
+
     @pytest.fixture(
         scope='class',
         autouse=True,
@@ -324,10 +326,9 @@ class TestPortableProofs(WorkspaceSuite):
         path = EXAMPLES / request.param
         cls.evidence = cli_output('export', path, '--format', 'lean')
 
-    def test_evidence(self: Self) -> None:
-        """Inspect generated Lean evidence for unfinished proofs."""
-        assert 'exact h' in self.evidence
-        assert 'sorry' not in self.evidence
+    # !SECTION
+
+    # SECTION: TESTS
 
     @requires_lean
     def test_compile_lean(self: Self) -> None:
@@ -335,6 +336,13 @@ class TestPortableProofs(WorkspaceSuite):
         path = self.root / 'Proof.lean'
         path.write_text(self.evidence, encoding='utf-8')
         subprocess.run(['lean', path], check=True, capture_output=True, timeout=45)
+
+    def test_evidence(self: Self) -> None:
+        """Inspect generated Lean evidence for unfinished proofs."""
+        assert 'exact h' in self.evidence
+        assert 'sorry' not in self.evidence
+
+    # !SECTION
 
 
 @requires_lean

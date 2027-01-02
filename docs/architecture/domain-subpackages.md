@@ -337,7 +337,7 @@ files require separate checks.
 | `modellang_core.cli.registry` | `command_module` | — | `cli.main` |
 | `modellang_core.cli.repl` | `command` | `cli.arguments`, `interactive.repl`, `interactive.repl_help` | `cli.main` |
 | `modellang_core.cli.reporting` | `run_report` | `cli.arguments` | `cli.astronomy`, `cli.biology`, `cli.category`, `cli.causal`, `cli.chemistry`, `cli.computer_science`, `cli.fuzzy`, `cli.geology`, `cli.information`, `cli.meteorology`, `cli.modal`, `cli.physics`, `cli.truth_tables` |
-| `modellang_core.cli.sdk` | `command` | `cli.arguments`, `sdk.protocol` | — |
+| `modellang_core.cli.sdk` | `command` | `cli.arguments`, `sdk.mcp`, `sdk.protocol`, `sdk.rest` | — |
 | `modellang_core.cli.search` | `command` | `cli.arguments`, `logic.proofs.search`, `presentation.search` | — |
 | `modellang_core.cli.selftest` | `command` | `cli.arguments`, `reasoning.execution`, `reasoning.routing`, `science.si`, `v1` | — |
 | `modellang_core.cli.si` | `command` | `cli.arguments`, `science.si` | — |
@@ -459,8 +459,11 @@ files require separate checks.
 | `modellang_core.science.geology` | `KINDS` | `kernel`, `language.records`, `language.source`, `lexical`, `logic.horn`, `ontology`, `science.si` | `language.constraints`, `language.domains` |
 | `modellang_core.science.meteorology` | `Reading` | `kernel`, `language.records`, `language.source`, `lexical`, `logic.horn`, `ontology`, `science.si` | `language.domains`, `language.results` |
 | `modellang_core.sdk.contracts` | `CheckResult` | `language.results`, `reasoning.results`, `reasoning.validation` | `contracts`, `sdk.requests`, `v1` |
-| `modellang_core.sdk.protocol` | `serve` | `v1` | `cli.sdk` |
+| `modellang_core.sdk.mcp` | `serve` | `sdk.protocol`, `sdk.service`, `version` | `cli.sdk` |
+| `modellang_core.sdk.protocol` | `serve` | `v1` | `cli.sdk`, `sdk.mcp`, `sdk.rest`, `sdk.service` |
 | `modellang_core.sdk.requests` | `resolve_input` | `language.validation`, `reasoning.execution`, `reasoning.validation`, `sdk.contracts` | `v1` |
+| `modellang_core.sdk.rest` | `Server` | `sdk.protocol`, `sdk.service` | `cli.sdk` |
+| `modellang_core.sdk.service` | `Service` | `sdk.protocol` | `sdk.mcp`, `sdk.rest` |
 | `modellang_core.storage.benchmark` | `measure` | `kernel`, `storage.database` | `cli.database` |
 | `modellang_core.storage.database` | `Database` | `discovery.analysis`, `kernel`, `language.constraints`, `language.provenance`, `language.syntax`, `logic.horn`, `logic.inference`, `logic.modal`, `logic.proofs.prover`, `logic.proofs.search`, `math.probability`, `storage.migration`, `storage.query`, `storage.revision` | `cli.database`, `storage.benchmark` |
 | `modellang_core.storage.limits` | `row_limit` | `kernel` | `storage.query` |
@@ -533,15 +536,16 @@ suites by suffix.  A dash means there is no same-name integration suite.
 | Token patterns and shared expression parsing serve multiple languages. | `lexical`, `numeric_syntax`, `parsing` | — |
 | Replay certificates independently of the installed package. | `kernel` | — |
 | Preserve the package entry points and documented Python SDK imports. | `__init__`, `__main__`, `contracts`, `v1` | — |
-| The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
+| The CLI, MCP server, and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 
 The `cli` package exposes `main` and loads command adapters on demand.  Unit suites mirror the
 modules under `tests/unit/cli/`.  Integration tests cover dispatch, discovery, and document commands in
 `tests/integration/cli/` and exercise domain operations in their respective suites.
 
-The SDK unit suites mirror `sdk.contracts`, `sdk.requests`, and `sdk.protocol` under
+The SDK unit suites mirror the contracts, requests, protocol, worker, and transport modules under
 `tests/unit/sdk/`.  Under `tests/integration/sdk/`, `test_i_sdk.py` checks the public operations and
-shared wire cases, and `test_i_protocol.py` checks empty projections across the transport.
+shared wire cases, and `test_i_protocol.py` checks empty projections across the transport.  The
+service, REST, and MCP suites check access, cancellation, and SDK parity.
 
 Four suites remain at the integration root.  `agents` covers modal agents, and `invariants`,
 `negation`, and `release` cover multiple domains.

@@ -10,7 +10,14 @@ from typing import Self
 
 from modellang_core.science import geology
 
+# SECTION: TYPE ALIASES
+
+
 type Bounds = tuple[Fraction, Fraction]
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 

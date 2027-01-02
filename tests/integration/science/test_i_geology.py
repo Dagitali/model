@@ -23,11 +23,19 @@ from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidDeclarationSuite
 from tests.support.repl import run_script
 
-# SECTION: CONSTANTS
+# SECTION: TYPE ALIASES
 
 
 type Point = Fraction | int
 type Bounds = tuple[Point, Point]
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS
+
+
 measurement: Callable[[str], Bounds] = geology.measurement
 compare: Callable[[Bounds, Bounds], str] = geology.compare
 report: Callable[[Bounds], str] = geology.report

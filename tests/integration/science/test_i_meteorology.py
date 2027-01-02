@@ -42,7 +42,7 @@ SRC = FILE.read_text(encoding='utf-8')
 # !SECTION
 
 
-# SECTION: FIXTURES
+# SECTION: FUNCTIONS
 
 
 def observations(program: Program) -> dict[str, Reading]:

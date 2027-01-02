@@ -19,28 +19,6 @@ from tests import ROOT
 class TestDispatch:
     """Resolve commands without loading unrelated CLI adapters."""
 
-    def test_domain_imports(self: Self) -> None:
-        """Load domain engines and evaluate a request without CLI modules."""
-        script = """
-import importlib
-import pkgutil
-import sys
-
-for domain in ('logic', 'math', 'natural_language', 'science', 'tech'):
-    package = importlib.import_module('modellang_core.' + domain)
-    for item in pkgutil.walk_packages(package.__path__, package.__name__ + '.'):
-        importlib.import_module(item.name)
-from modellang_core.science.chemistry import evaluate
-assert evaluate('count', 'H2O') == 'H=2, O=1'
-from io import StringIO
-from modellang_core.sdk.protocol import serve
-output = StringIO()
-serve(StringIO('{}\\n'), output)
-assert output.getvalue()
-assert 'modellang_core.cli' not in sys.modules
-"""
-        subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
-
     @pytest.mark.parametrize(
         'verb',
         [
@@ -88,6 +66,28 @@ assert 'modellang_core.cli' not in sys.modules
         assert dispatch_registered([verb]) == 2
         error = capsys.readouterr()
         assert usage in error.err and not error.out
+
+    def test_domain_imports(self: Self) -> None:
+        """Load domain engines and evaluate a request without CLI modules."""
+        script = """
+import importlib
+import pkgutil
+import sys
+
+for domain in ('logic', 'math', 'natural_language', 'science', 'tech'):
+    package = importlib.import_module('modellang_core.' + domain)
+    for item in pkgutil.walk_packages(package.__path__, package.__name__ + '.'):
+        importlib.import_module(item.name)
+from modellang_core.science.chemistry import evaluate
+assert evaluate('count', 'H2O') == 'H=2, O=1'
+from io import StringIO
+from modellang_core.sdk.protocol import serve
+output = StringIO()
+serve(StringIO('{}\\n'), output)
+assert output.getvalue()
+assert 'modellang_core.cli' not in sys.modules
+"""
+        subprocess.run([sys.executable, '-c', script], cwd=ROOT, check=True)
 
     def test_lazy_adapters(self: Self) -> None:
         """Import each adapter only when the registry selects it."""

@@ -647,8 +647,8 @@ This is an output format only.
 ### Public SDK
 
 Use `from modellang_core import v1` in Python or install the bundled Node.js client.  Both expose
-`check`, `ask`, and `select`.  See the [SDK guide] for examples, the `model sdk` JSON Lines
-protocol, and conformance tests.
+`check`, `ask`, `select`, and `infer`.  See the [SDK guide] for the order policy example, JSON Lines
+protocol, local REST and MCP services, and conformance tests.
 
 ### Typed Modules
 
@@ -716,12 +716,18 @@ uv run --group test python -m pytest -v
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
 | `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
 | `model translate FILE --lang en --to es` | Validate, translate, and verify statement recovery. |
+| `model sdk` | Process trusted JSON Lines requests on standard streams. |
+| `model sdk --rest PORT` | Serve inline requests on loopback. Set `MODEL_SERVICE_TOKEN` first. |
+| `model sdk --mcp` | Serve inline requests over private standard streams. |
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
+| `model review claims.json --accept 1,2,3 --claim 3` | Test approved translation 3 against premises 1 and 2. |
 | `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
 Use `-` for standard input without imports where supported.  `model construct` requires a source
 path.  Exit codes are 0 for success, 1 for lint warnings or unproved goals, and 2 for invalid
 input, missing dependencies, or consistency failures.
+A completed `review --claim` exits with 0.  Read `proof_status` for the verdict, even when
+`translation_status` is `APPROVED`.
 A completed `explain` or `truth-table` report exits with 0 even when it shows a counterexample.
 In the [affirming the consequent example](#propositional-logic), `explain` reports `INVALID`,
 while `prove` reports `UNKNOWN` and exits with 1.

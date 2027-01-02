@@ -206,27 +206,6 @@ class TestLearning(ReplSuite):
         out = run_script('learning')
         assert 'PROVED Tile is_a Rhombus [ASSUMPTION 1]' in out
 
-    def test_unbound_premise(self: Self) -> None:
-        """Do not invent a witness for an unresolved relation."""
-        self.send(':rule chain: ?x parent ?y ⇒ ?x is_a Adult', 'Is Ada an Adult?')
-        assert 'unresolved conditions' in self.send(':learn')
-        assert not self.shell.proposals
-
-    def test_undo(self: Self) -> None:
-        """Undo an approved change."""
-        self.send(*BRIDGE)
-        before = self.shell.source
-        self.send(':learn', ':approve 1', ':undo')
-        assert before == self.shell.source
-        assert 'UNKNOWN' in self.send('Is it a rhombus?')
-        assert 'No approved' in self.send(':assumptions')
-
-    def test_unsupported(self: Self) -> None:
-        """Handle unsupported theories."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        self.send('Is every organism a tree?')
-        self.assert_rejected(':learn', 'signed Horn')
-
     @pytest.mark.parametrize(
         'change',
         [
@@ -251,6 +230,27 @@ class TestLearning(ReplSuite):
         """
         self.send(*BRIDGE, ':learn', change)
         self.assert_rejected(':approve 1', 'select a listed number')
+
+    def test_unbound_premise(self: Self) -> None:
+        """Do not invent a witness for an unresolved relation."""
+        self.send(':rule chain: ?x parent ?y ⇒ ?x is_a Adult', 'Is Ada an Adult?')
+        assert 'unresolved conditions' in self.send(':learn')
+        assert not self.shell.proposals
+
+    def test_undo(self: Self) -> None:
+        """Undo an approved change."""
+        self.send(*BRIDGE)
+        before = self.shell.source
+        self.send(':learn', ':approve 1', ':undo')
+        assert before == self.shell.source
+        assert 'UNKNOWN' in self.send('Is it a rhombus?')
+        assert 'No approved' in self.send(':assumptions')
+
+    def test_unsupported(self: Self) -> None:
+        """Handle unsupported theories."""
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
+        self.send('Is every organism a tree?')
+        self.assert_rejected(':learn', 'signed Horn')
 
 
 # !SECTION

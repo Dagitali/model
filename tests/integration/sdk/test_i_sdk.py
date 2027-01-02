@@ -10,6 +10,10 @@ Run shared cases and check framing, error envelopes, and request isolation.
 
 import io
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Self
 
@@ -168,6 +172,58 @@ class TestSDK:
         )
         assert (status, output) == (2, '')
         assert diagnostic.splitlines()[0] == f'{origin}:4:{column}: E001 {message}'
+
+    @pytest.mark.skipif(shutil.which('node') is None, reason='Requires Node.js')
+    def test_enterprise_clients(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Compare both clients' complete decisions on the synthetic orders.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated client project without a registry or live business data.
+        """
+        example = EXAMPLES / 'enterprise'
+        for suffix in ('py', 'mjs', 'model'):
+            shutil.copyfile(example / f'orders.{suffix}', tmp_path / f'orders.{suffix}')
+        package = tmp_path / 'node_modules/@dagitali/model'
+        package.mkdir(parents=True)
+        for name in ('package.json', 'index.mjs'):
+            shutil.copyfile(ROOT / 'sdk/node' / name, package / name)
+
+        env = os.environ.copy()
+        env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env['PATH']
+        env['MODEL_SERVICE_TOKEN'] = 'synthetic-test-marker'
+        answers = []
+        for cmd in ([sys.executable, 'orders.py'], ['node', 'orders.mjs']):
+            run = subprocess.run(
+                cmd,
+                cwd=tmp_path,
+                env=env,
+                capture_output=True,
+                check=True,
+                encoding='utf8',
+                timeout=60,
+            )
+            assert not run.stderr
+            assert env['MODEL_SERVICE_TOKEN'] not in run.stdout
+            assert str(tmp_path) not in run.stdout
+            answers.append(json.loads(run.stdout))
+        python, node = answers
+        assert python == node
+        assert [row['status'] for row in python] == ['PROVED', 'UNKNOWN', 'DISPROVED']
+        for row, order in zip(python, ('Alpha', 'Beta', 'Gamma'), strict=True):
+            assert row['expression'] == f'{order} is_a ReleaseCandidate'
+            assert row['engines'] == ['logic']
+            assert row['evidence'][0]['explanation']
+            assert 'source' not in row and 'file' not in row
+        proof = python[0]['evidence'][0]['explanation']
+        assert all(
+            term in proof for term in ('paid order', 'inspected order', 'by release')
+        )
 
     def test_envelope(self: Self) -> None:
         """Validate the request and response envelopes."""

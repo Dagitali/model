@@ -122,6 +122,40 @@ class TestAdvanced(SubtestSuite):
         assert checked_field(report, 'derived', list)[0]['atom'][2] == 'Example.Mortal'
         cli_output('prove', '-', source=checked_field(report, 'model', str))
 
+    @pytest.mark.parametrize(
+        ('left', 'right', 'verdict'),
+        [
+            ('Every A is B.', 'Not every A is B.', 'CONTRADICTORY'),
+            ('No A is B.', 'Some B is A.', 'CONTRADICTORY'),
+            ('Ada is a student.', 'Ada is not a student.', 'CONTRADICTORY'),
+            ('Every A is B.', 'No A is B.', 'INDEPENDENT'),
+            ('Every A is B.', 'Some A is B.', 'INDEPENDENT'),
+            ('A if B.', 'A only if B.', 'INDEPENDENT'),
+            ('A if and only if B.', 'A only if B. B only if A.', 'EQUIVALENT'),
+            ('Something is A if it is B.', 'Every B is A.', 'EQUIVALENT'),
+            ('x is an even integer.', 'x is divisible by 2.', 'EQUIVALENT'),
+            ('x belongs to A.', 'x is an element of A.', 'EQUIVALENT'),
+            ('x is greater than y.', 'y is less than x.', 'EQUIVALENT'),
+            ('3 divides x.', 'x is divisible by 3.', 'EQUIVALENT'),
+            ('x is divisible by 6.', 'x is divisible by 3.', 'IMPLIES'),
+        ],
+    )
+    def test_entailment(
+        self: Self,
+        left: str,
+        right: str,
+        verdict: str,
+    ) -> None:
+        """
+        Check quantifier scope, implication direction, and mathematical claims.
+
+        Parameters
+        ----------
+        left, right, verdict : str
+            Ordered passages and their expected logical relationship.
+        """
+        assert equivalent(left, right)['result'] == verdict
+
     def test_examples(self: Self) -> None:
         """Compile the advanced English examples."""
         examples = sorted(ROOT.glob('*.model'))
@@ -263,40 +297,6 @@ class TestAdvanced(SubtestSuite):
         assert checks['left_without_right']['status'] == 'unsat'
         assert 'True' in checks['right_without_left']['witness']
         assert equivalent(weak, strong)['result'] == 'IMPLIED_BY'
-
-    @pytest.mark.parametrize(
-        ('left', 'right', 'verdict'),
-        [
-            ('Every A is B.', 'Not every A is B.', 'CONTRADICTORY'),
-            ('No A is B.', 'Some B is A.', 'CONTRADICTORY'),
-            ('Ada is a student.', 'Ada is not a student.', 'CONTRADICTORY'),
-            ('Every A is B.', 'No A is B.', 'INDEPENDENT'),
-            ('Every A is B.', 'Some A is B.', 'INDEPENDENT'),
-            ('A if B.', 'A only if B.', 'INDEPENDENT'),
-            ('A if and only if B.', 'A only if B. B only if A.', 'EQUIVALENT'),
-            ('Something is A if it is B.', 'Every B is A.', 'EQUIVALENT'),
-            ('x is an even integer.', 'x is divisible by 2.', 'EQUIVALENT'),
-            ('x belongs to A.', 'x is an element of A.', 'EQUIVALENT'),
-            ('x is greater than y.', 'y is less than x.', 'EQUIVALENT'),
-            ('3 divides x.', 'x is divisible by 3.', 'EQUIVALENT'),
-            ('x is divisible by 6.', 'x is divisible by 3.', 'IMPLIES'),
-        ],
-    )
-    def test_entailment(
-        self: Self,
-        left: str,
-        right: str,
-        verdict: str,
-    ) -> None:
-        """
-        Check quantifier scope, implication direction, and mathematical claims.
-
-        Parameters
-        ----------
-        left, right, verdict : str
-            Ordered passages and their expected logical relationship.
-        """
-        assert equivalent(left, right)['result'] == verdict
 
 
 @InvalidInputSuite.cases(

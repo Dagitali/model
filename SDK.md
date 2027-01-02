@@ -20,9 +20,14 @@ MODEL source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
 - [Ask the Same Question in Two Languages](#ask-the-same-question-in-two-languages)
+- [Check an Order Release](#check-an-order-release)
+  - [Run the SDK in a Container](#run-the-sdk-in-a-container)
 - [Unified Reasoning](#unified-reasoning)
 - [Interface Guarantees](#interface-guarantees)
 - [Local Protocol](#local-protocol)
+- [Bounded Reasoning Services](#bounded-reasoning-services)
+  - [Local REST](#local-rest)
+  - [MCP Over Standard Streams](#mcp-over-standard-streams)
 - [Check Interoperability](#check-interoperability)
 
 ## Install from the Extracted Project
@@ -83,6 +88,62 @@ For an in-memory model, use `v1.check(source=text)` or `model.check({source: tex
 input is required.  Use `file` for imports so that the engine can resolve dependencies relative to
 the entry file.  Relative paths use the MODEL process working directory.  In Node.js, set
 `new Client({cwd: projectRoot})` to resolve paths from a different directory.  Data files use UTF-8.
+
+## Check an Order Release
+
+The [order policy] contains only fictional orders.  A paid order that passed inspection is a release
+candidate.  A blocked order is explicitly excluded.  Both clients read the same UTF-8 file beside
+the script and call `infer` with the logic engine.  The [Python example] runs in process.  The
+[Node.js example] sends three inline requests in one local batch.
+
+After installing both clients, run the examples from the source root.  Compare the parsed JSON so
+differences in whitespace and Unicode escaping do not affect the check.
+
+```sh
+python examples/enterprise/orders.py > python-orders.json
+node examples/enterprise/orders.mjs > node-orders.json
+python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("node-orders.json")))'
+```
+
+| Order | Status | Evidence |
+| --- | --- | --- |
+| Alpha | `PROVED` | Payment and inspection facts satisfy the `release` rule. |
+| Beta | `UNKNOWN` | Payment is recorded. Neither inspection nor a block is established. |
+| Gamma | `DISPROVED` | The `block` rule establishes the opposite of the claim. |
+
+The comparison exits with zero when the complete arrays match, including `evidence`.  Inspect
+`evidence[0].explanation` to trace the result.  Use `status` for branching.  Explanations can change
+between releases.  Route missing evidence, conflicting premises, and failed requests to review.
+These scripts report eligibility and never release an order.
+
+Keep real identifiers and the mapping to internal records outside the ontology.  Send only the
+predicates required for the decision.  Explanations and errors can repeat input values.  Restrict
+access to evidence and keep raw requests, responses, and credentials out of application logs.
+
+### Run the SDK in a Container
+
+The [Dockerfile] packages the Python CLI.  Node.js runs on the host and exchanges JSON Lines with
+`model sdk` over standard streams.  This example uses a trusted local Docker engine, the source
+tree, and one verified wheel in `dist/` from the same release as the Node.js client.
+
+```sh
+context=$(mktemp -d)
+cp examples/enterprise/Dockerfile dist/modellang_core-*.whl "$context/"
+docker build --tag model-orders:local "$context"
+node examples/enterprise/orders.mjs --container > container-orders.json
+python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("container-orders.json")))'
+```
+
+Only the wheel and Dockerfile enter the [build context].  Building downloads the base image and
+runtime dependencies.  For deployment, pin the reviewed base image digest and install audited
+dependency versions from an approved source.  The runtime uses a non-root user, a read-only
+filesystem, no network, and explicit memory, CPU, and process limits.  The [container options]
+publish no ports and mount no host files.  The client supplies `sdk` after the image name and keeps
+stdin open with `-i`.  A local container exits after the batch.
+
+Keep Docker access with the trusted operator.  Do not accept a caller-supplied image, command, or
+path.  The JSON Lines interface also accepts file requests.  For inline-only access with deadlines
+and cancellation, see [Bounded Reasoning Services](#bounded-reasoning-services).
 
 ## Unified Reasoning
 
@@ -211,6 +272,69 @@ sequenceDiagram
     Note over P: Exit on EOF
 ```
 
+## Bounded Reasoning Services
+
+Use an installed or editable copy of MODEL.  Both transports expose only `check`, `ask`, `select`,
+and `infer` with the arguments in [Interface Guarantees](#interface-guarantees).  Supply inline
+`source` on every call.  Files, imports, shell commands, and changes to stored ontologies are
+unavailable.  Plain `model sdk` retains its trusted JSON Lines interface.
+
+Each server admits two concurrent calls.  Each call runs in a disposable interpreter with a
+10-second deadline including startup.  Both the incoming message (HTTP body or MCP line) and the
+encoded SDK request must fit in 65,536 UTF-8 bytes.  The serialized SDK result or error is limited
+to 1 MiB before transport wrapping.  A busy server rejects excess work.  Cancellation and
+`DEADLINE_EXCEEDED` stop the worker and establish no verdict.  A completed inference can still
+report an inconclusive result.  Apply OS memory limits for expensive or unfamiliar inputs.
+
+### Local REST
+
+Generate a random secret for each session.  Keep the server on loopback and share its token only
+with trusted local clients.  This POSIX shell example starts the server in the background.  Wait for
+startup before sending the request.
+
+```sh
+export MODEL_SERVICE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+model sdk --rest 8765 &
+server_pid=$!
+```
+
+```sh
+printf 'Authorization: Bearer %s\n' "$MODEL_SERVICE_TOKEN" | curl -sS --header @- \
+  --header 'Content-Type: application/json' --header 'X-Request-Id: q1' \
+  --data '{"source":"ontology: Sample\nclasses:\n  - Shape\n"}' \
+  http://127.0.0.1:8765/v1/check
+kill "$server_pid"
+unset MODEL_SERVICE_TOKEN
+```
+
+POST the arguments as a JSON object to `/v1/check`, `/v1/ask`, `/v1/select`, or `/v1/infer`.  Use a
+unique active `X-Request-Id` of 1–64 ASCII letters, digits, underscores, or hyphens.  The response
+uses the SDK envelope.  Send an authenticated `DELETE /v1/requests/q1` on another connection to
+cancel an active call (202 accepted, 404 absent).  Any holder of the token can cancel a call on this
+server.  Requests require the numeric loopback host and port, a bearer token, and no browser Origin
+header.  POST requires a Content-Length and uncompressed JSON.  Access failures return 403,
+oversized requests 413, busy workers 429, and deadlines 504.
+
+### MCP Over Standard Streams
+
+Configure a local MCP client to launch the installed executable with private pipes.
+
+```json
+{"mcpServers":{"model":{"command":"model","args":["sdk","--mcp"]}}}
+```
+
+The parent process controls access.  The server negotiates MCP `2025-11-25` using `initialize` and
+`notifications/initialized`.  Use `tools/list` to inspect input schemas.  After initialization, a
+`tools/call` request looks like this.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"check","arguments":{"source":"ontology: Sample\nclasses:\n  - Shape\n"}}}
+```
+
+Read `structuredContent.result` or `structuredContent.error` in the tool result.  Match replies by
+request ID because concurrent calls can finish out of order.  Send `notifications/cancelled` with
+`params.requestId` equal to the active call ID to stop work without a tool response.
+
 ## Check Interoperability
 
 From a checkout or extracted source distribution, use uv to install the test group and put the local
@@ -233,7 +357,13 @@ RDF workflows.
 [graph exchange]: docs/interop/README.md
 [Unified reasoning]: docs/reasoning/README.md
 [release archive]: docs/releases/README.md
+[Dockerfile]: examples/enterprise/Dockerfile
+[Node.js example]: examples/enterprise/orders.mjs
+[order policy]: examples/enterprise/orders.model
+[Python example]: examples/enterprise/orders.py
 [example file]: examples/negation.model
+[build context]: https://docs.docker.com/build/concepts/context/
+[container options]: https://docs.docker.com/reference/cli/docker/container/run/
 [GitHub release]: https://github.com/Dagitali/model/releases
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json

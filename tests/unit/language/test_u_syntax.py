@@ -29,6 +29,25 @@ from tests.unit import serialization_layouts
 class TestNativeSyntax(SubtestSuite):
     """Exercise native block and table syntax."""
 
+    @serialization_layouts
+    def test_english(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Translate English to native syntax.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
+        src = (EXAMPLES / 'geometry.txt').read_text(encoding='utf-8')
+        native = serialize(parse(model.encode(src, 'Geometry')), table_layout)
+        geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf-8')
+        assert model.decode(native) == model.decode(geometry)
+        assert execute(native)[0]
+
     def test_equivalence(self: Self) -> None:
         """Compare block and table semantics."""
         blocks = (EXAMPLES / 'shapes.model').read_text(encoding='utf-8')
@@ -40,6 +59,37 @@ class TestNativeSyntax(SubtestSuite):
             assert 'R | 4\nS | 4' in out
             assert 'is_a(Square,Rhombus)' in out
             assert 'is_a(Square,Rectangle)' in out
+
+    @pytest.mark.parametrize(
+        'path',
+        sorted(EXAMPLES.rglob('*.model')),
+        ids=lambda path: path.relative_to(EXAMPLES).as_posix(),
+    )
+    def test_formats(
+        self: Self,
+        path: Path,
+    ) -> None:
+        """
+        Round-trip supported source layouts.
+
+        Parameters
+        ----------
+        path : Path
+            Example shared by both layout checks.
+        """
+        source = path.read_text(encoding='utf-8')
+        before = parse(source, path)
+        success, _ = execute(source, path)
+        facts = model.close(*before[1:3])[0].keys()
+        for table in (True, False):
+            with self.subtests.test(table=table):
+                formatted = serialize(before, table)
+                after = parse(formatted, path)
+                assert execute(formatted, path)[0] == success
+                assert model.close(*after[1:3])[0].keys() == facts
+                assert serialize(after, table) == formatted
+                if path.parent.name != 'legacy':
+                    assert dump_ir(before) == dump_ir(after)
 
     def test_generated_rule_names(self: Self) -> None:
         """Keep both values when a generated rule label is already in use."""
@@ -113,56 +163,6 @@ proofs:
         assert '    given: ?x is_a A' in structured
         for source in (src, structured):
             assert execute(source)[1].count('UNKNOWN') == 2
-
-    @pytest.mark.parametrize(
-        'path',
-        sorted(EXAMPLES.rglob('*.model')),
-        ids=lambda path: path.relative_to(EXAMPLES).as_posix(),
-    )
-    def test_formats(
-        self: Self,
-        path: Path,
-    ) -> None:
-        """
-        Round-trip supported source layouts.
-
-        Parameters
-        ----------
-        path : Path
-            Example shared by both layout checks.
-        """
-        source = path.read_text(encoding='utf-8')
-        before = parse(source, path)
-        success, _ = execute(source, path)
-        facts = model.close(*before[1:3])[0].keys()
-        for table in (True, False):
-            with self.subtests.test(table=table):
-                formatted = serialize(before, table)
-                after = parse(formatted, path)
-                assert execute(formatted, path)[0] == success
-                assert model.close(*after[1:3])[0].keys() == facts
-                assert serialize(after, table) == formatted
-                if path.parent.name != 'legacy':
-                    assert dump_ir(before) == dump_ir(after)
-
-    @serialization_layouts
-    def test_english(
-        self: Self,
-        table_layout: bool,
-    ) -> None:
-        """
-        Translate English to native syntax.
-
-        Parameters
-        ----------
-        table_layout : bool
-            Serialize tables when true and blocks otherwise.
-        """
-        src = (EXAMPLES / 'geometry.txt').read_text(encoding='utf-8')
-        native = serialize(parse(model.encode(src, 'Geometry')), table_layout)
-        geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf-8')
-        assert model.decode(native) == model.decode(geometry)
-        assert execute(native)[0]
 
 
 @InvalidInputSuite.cases(

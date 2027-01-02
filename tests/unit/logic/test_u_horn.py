@@ -39,15 +39,6 @@ class TestLogicSyntax:
 class TestProofReplay:
     """Exercise typed Horn proof replay."""
 
-    def test_shared_premise(self: Self) -> None:
-        """Keep shared evidence once and omit unrelated derivations."""
-        premise = ('isa', 'A', 'Square')
-        facts = {premise: 'given', ('isa', 'B', 'Circle'): 'other'}
-        goals = [('isa', 'A', 'Rectangle'), ('isa', 'A', 'Rhombus')]
-        rules = [Rule(goal[2], (premise,), goal) for goal in goals]
-        proof, _ = close(facts, rules)
-        assert trace(proof, reversed(goals)) == [premise, *goals]
-
     def test_forged_premise(self: Self) -> None:
         """Reject a premise attributed to a different source."""
         premise = ('isa', 'A', 'Square')
@@ -66,6 +57,15 @@ class TestProofReplay:
         proof[opposite(result)] = proof[result]
         with pytest.raises(ValueError, match='invalid rule instance'):
             verify(proof, facts, rules)
+
+    def test_shared_premise(self: Self) -> None:
+        """Keep shared evidence once and omit unrelated derivations."""
+        premise = ('isa', 'A', 'Square')
+        facts = {premise: 'given', ('isa', 'B', 'Circle'): 'other'}
+        goals = [('isa', 'A', 'Rectangle'), ('isa', 'A', 'Rhombus')]
+        rules = [Rule(goal[2], (premise,), goal) for goal in goals]
+        proof, _ = close(facts, rules)
+        assert trace(proof, reversed(goals)) == [premise, *goals]
 
 
 @InvalidInputSuite.cases(

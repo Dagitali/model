@@ -132,6 +132,22 @@ prove:
         assert 'UNKNOWN goal Team / Invited' in out
         assert 'UNKNOWN goal Base / Admitted' in out
 
+    def test_sibling_isolation(self: Self) -> None:
+        """Isolate sibling contexts."""
+
+        s = GEOMETRY.replace(
+            '  Euclidean:\n    - TriangleAngleSum = 180',
+            '  Euclidean:\n    - PositiveCurvature',
+        )
+        out = cli_output('prove', '-', source=s, expected=1)
+        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
+        s = s.replace(
+            '    - PositiveCurvature\nprove:',
+            '    - PositiveCurvature\n      - Globe\nprove:',
+        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
+        out = cli_output('prove', '-', source=s, expected=1)
+        assert 'UNKNOWN goal Euclidean / Globe' in out
+
     def test_sibling_local_types(self: Self) -> None:
         """Allow siblings to give a fresh name different local types."""
         source = """ontology: Access
@@ -160,22 +176,6 @@ prove:
         assert 'PROVED goal Flag / Active' in report
         assert 'PROVED goal Count / Active > 1' in report
         assert 'UNKNOWN goal Base / Active' in report
-
-    def test_sibling_isolation(self: Self) -> None:
-        """Isolate sibling contexts."""
-
-        s = GEOMETRY.replace(
-            '  Euclidean:\n    - TriangleAngleSum = 180',
-            '  Euclidean:\n    - PositiveCurvature',
-        )
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
-        s = s.replace(
-            '    - PositiveCurvature\nprove:',
-            '    - PositiveCurvature\n      - Globe\nprove:',
-        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'UNKNOWN goal Euclidean / Globe' in out
 
 
 @InvalidParseSuite.cases(

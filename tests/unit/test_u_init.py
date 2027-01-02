@@ -51,6 +51,26 @@ class TestPackageAPI:
             with pytest.raises(ValueError, match=reason):
                 model.decode(source)
 
+    @pytest.mark.parametrize(
+        'path',
+        sorted(LEGACY.glob('*.model')),
+        ids=lambda p: p.stem,
+    )
+    def test_examples(
+        self: Self,
+        path: Path,
+    ) -> None:
+        """
+        Run each period-terminated example independently.
+
+        Parameters
+        ----------
+        path : Path
+            Example file. Only the unknown goal should fail.
+        """
+        success, _ = execute(path.read_text(encoding='utf-8'))
+        assert success == (path.stem != 'unknown')
+
     def test_forged_step(self: Self) -> None:
         """Reject a forged proof step."""
         _, facts, rules, _ = model.parse(
@@ -119,26 +139,6 @@ class TestPackageAPI:
         )
         assert ok
         assert '(0 rows)' in out
-
-    @pytest.mark.parametrize(
-        'path',
-        sorted(LEGACY.glob('*.model')),
-        ids=lambda p: p.stem,
-    )
-    def test_examples(
-        self: Self,
-        path: Path,
-    ) -> None:
-        """
-        Run each period-terminated example independently.
-
-        Parameters
-        ----------
-        path : Path
-            Example file. Only the unknown goal should fail.
-        """
-        success, _ = execute(path.read_text(encoding='utf-8'))
-        assert success == (path.stem != 'unknown')
 
 
 @InvalidInputSuite.cases(

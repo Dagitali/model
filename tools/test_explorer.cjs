@@ -27,7 +27,29 @@ if(tab('Comparison')){
  assert.match($('aside h2').textContent,/mouse_mammal/);
 }else if(!tab('Analogies')){
  click(tab('Proofs'));
+ const premises=()=>Array.from(doc.querySelectorAll('#premises button'));
+ assert.equal(premises().length,3);
+ for(const [label,line,names] of [
+  ['mouse_mammal',9,['Rodents']],
+  ['mammal_animal',10,['Fauna','Rodents']],
+  ['fact line',6,['Rodents']],
+ ]){
+  const premise=premises().find(b=>b.textContent.includes(label));
+  for(const name of names)assert.ok(premise.textContent.includes(name+' 1.0.0'));
+  click(premise);
+  assert.equal(tab('Proof trees').getAttribute('aria-pressed'),'true');
+  assert.ok($('#sources button').textContent.includes('line '+line));
+  for(const name of names){
+   click(Array.from(doc.querySelectorAll('#sources button')).find(b=>b.textContent.includes(name)));
+   assert.equal($('aside h2').textContent,name+' 1.0.0');
+   assert.match($('#detail').textContent,/Source SHA-256: [a-f0-9]{64}/);
+   click($('#back'));
+  }
+  click($('#back'));
+  assert.equal(tab('Proofs').getAttribute('aria-pressed'),'true');
+ }
  click($('#trace'));
+ assert.equal(premises().length,3);
  assert.equal(tab('Proof trees').getAttribute('aria-pressed'),'true');
  assert.equal($('#mode').value,'in');
  assert.equal(nodes().length,6);

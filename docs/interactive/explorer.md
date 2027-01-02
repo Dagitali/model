@@ -110,8 +110,10 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 | Dependencies | Arrows point from an imported module or dictionary to its importer and show the local alias. |
 | Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A `checked in` link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
 
-In [Jerry], choose the conclusion in Proofs and select **View proof tree**.  Follow the incoming
-step to `mammal_animal`.  Use the Sources buttons to inspect the Lesson module and its Rodents and
+In [Jerry], select the conclusion in Proofs.  Under **Premises**, choose the mouse fact or either
+rule to jump directly to it in Proof trees.  The list shows each distinct leaf once, including local
+assumptions when used.  To follow the intermediate steps instead, select **View proof tree** on the
+conclusion.  On `mammal_animal`, use **Sources** to inspect the Lesson module and its Rodents and
 Fauna dictionaries in Dependencies.  Check the version and digest of each dictionary.  Return to the
 proof tree with **Back** and trace Jerry’s mammal membership to the mouse fact.  From a derived fact
 in Inferences, **View proof tree** traces its Horn parents directly.

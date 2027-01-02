@@ -5,7 +5,7 @@ Provide an offline example of the document adapter protocol.
 
 Notes
 -----
-The scripted response is specific to ``review.txt``.
+Recognize the review and claim-checking examples without a network service.
 """
 
 import json
@@ -15,12 +15,21 @@ import sys
 
 
 request = json.load(sys.stdin)
-if request['language'] != 'en' or request['sentences'] != [
-    'Ada works as an instructor.',
-    'Bea might be a pupil.',
-]:
-    sys.exit('Expected the English review.txt example')
-print(json.dumps({'sentences': ['Ada is a teacher.', 'Bea might be a student.']}))
+examples = {
+    ('Ada works as an instructor.', 'Bea might be a pupil.'): [
+        'Ada is a teacher.',
+        'Bea might be a student.',
+    ],
+    ('Squares count as rectangles.', 'S is square.', 'S is rectangular.'): [
+        'Every square is a rectangle.',
+        'S is a square.',
+        'S is a rectangle.',
+    ],
+}
+sentences = examples.get(tuple(request['sentences']))
+if request['language'] != 'en' or not sentences:
+    sys.exit('Expected the English review.txt or claims.txt example')
+print(json.dumps({'sentences': sentences}))
 
 
 # !SECTION

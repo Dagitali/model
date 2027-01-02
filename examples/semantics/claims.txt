@@ -1,0 +1,3 @@
+Squares count as rectangles.
+S is square.
+S is rectangular.
