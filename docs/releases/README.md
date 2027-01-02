@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.8 Series](#08-series)
 - [0.7 Series](#07-series)
 - [0.6 Series](#06-series)
 - [0.5 Series](#05-series)
@@ -31,6 +32,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.8 Series
+
+- [MODEL v0.8.0] — 2027-01-02.  Added interactive proof trees, ontology comparisons that explain
+  lost support, and offline dictionary navigation in VS Code.  See [changes for v0.8.0].
 
 ## 0.7 Series
 
@@ -220,6 +226,7 @@ headings and order below.
 [changes for v0.7.2]: ../../CHANGELOG.md#072---2027-01-01
 [changes for v0.7.3]: ../../CHANGELOG.md#073---2027-01-01
 [changes for v0.7.4]: ../../CHANGELOG.md#074---2027-01-01
+[changes for v0.8.0]: ../../CHANGELOG.md#080---2027-01-02
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -258,3 +265,4 @@ headings and order below.
 [MODEL v0.7.2]: v0.7.2.md
 [MODEL v0.7.3]: v0.7.3.md
 [MODEL v0.7.4]: v0.7.4.md
+[MODEL v0.8.0]: v0.8.0.md

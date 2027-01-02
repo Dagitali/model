@@ -105,7 +105,7 @@ Only the four operations have JSON Lines methods.
 | Run an ontology or edit it interactively | `run`, `Repl` |
 | Construct or search for proofs | `ProofSession`, `search_proofs` |
 | Store and query ontologies | `Database` |
-| Build graph views and HTML | `explore`, `explorer_html` |
+| Build graph views, compare ontology versions, and render HTML | `explore`, `explorer_html` |
 | Evaluate discovery requests | `discover` |
 | Rank, check, and transfer analogies | `suggest_analogies`, `verify_analogy`, `transfer_analogy` |
 | Review documents and trace citations | `review_document`, `build_document`, `trace_document` |

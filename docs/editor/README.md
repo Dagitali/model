@@ -88,10 +88,10 @@ proof preview is an unsaved snapshot.
 | Action | Behavior |
 | --- | --- |
 | Problems | Current syntax, type, import, consistency, and lint diagnostics. `DISPROVED` and `REFUTED` are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
-| Trigger Suggest | Section names, keywords, and declarations from the current file. A period after an import alias lists symbols in the imported file. |
+| Trigger Suggest | Section names, keywords, local declarations, and qualified dictionary terms matched by label, alias, or inflection. A period after an import alias lists symbols in the imported file. |
 | Type a backslash | Complete mathematical symbols such as `\forall`, `\exists`, `\implies`, `\iff`, `\xor`, `\in`, `\subseteq`, `\nat`, `\real`, and `\divides`. |
 | Hover | See a declaration, property signature, or keyword description. |
-| Go to Definition | Navigate to a declaration or open the file behind an import. |
+| Go to Definition | Open a declaration, a locked dictionary definition, or an imported file. Ambiguous terms offer multiple destinations. |
 | Find All References | Inspect references by source file and import alias. |
 | Rename Symbol | Preview coordinated edits to classes, individuals, and properties. The server parses the affected sources with proposed edits before returning a workspace edit. |
 | Go to Symbol in Editor | List hierarchical declarations and named claims. |
@@ -175,9 +175,10 @@ underscores for spaces when searching a multiword label.  If a spelling matches 
 dictionaries, F12 lists the matching declarations and the Problems panel links to the candidates for
 an ambiguous reference.  Choose the intended alias explicitly.
 
-The server checks locked imports against the installed package contents.  A missing or modified
-package needs a fresh sync from its configured source.  The editor never substitutes a publisher
-working copy for the locked version.
+The server checks locked imports against the installed package contents.  For a missing package, run
+`model sync PROJECT --frozen` with the pinned source available.  If installed contents have changed,
+investigate the discrepancy and sync from the reviewed lock in a clean workspace.  The editor never
+substitutes a publisher working copy for the locked version.
 
 For the project example, run `model sync projects/lesson --frozen --offline` from the source root
 before opening `projects/lesson/src/main.model`.  Use `model lock projects/lesson` after intentional

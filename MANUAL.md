@@ -131,6 +131,7 @@ statements before treating a translation as knowledge.  See [controlled language
 | Task | Reference |
 | --- | --- |
 | Search bundled terms without importing them | [Standard dictionary lookup] |
+| Trace proofs and compare ontology versions | [Graph explorer] |
 | Import CSV, JSON, SQL, or SPARQL results with row citations | [Structured results] |
 | Exchange RDF graphs and check for lost information | [Vocabulary mappings] |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
@@ -159,6 +160,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [SDK]: SDK.md
 [document review]: docs/documents/README.md
 [editor]: docs/editor/README.md
+[Graph explorer]: docs/interactive/explorer.md
 [Structured results]: docs/interop/README.md#structured-results
 [Vocabulary mappings]: docs/interop/README.md#vocabulary-mappings-and-losses
 [Lean]: docs/interop/lean.md
