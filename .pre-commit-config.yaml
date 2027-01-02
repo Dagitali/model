@@ -63,6 +63,16 @@ repos:
 
   ### Pre-commit ###
 
+  # Validate configuration changes without updating remote repositories.
+  - repo: local
+    hooks:
+      - id: check-hook-pins
+        name: Check external hook revisions
+        entry: make check-hook-pins
+        language: system
+        files: ^\.pre-commit-config\.yaml$
+        pass_filenames: false
+
   # Internal meta checks
   - repo: meta
     hooks:
@@ -163,12 +173,12 @@ repos:
         args: [--py313-plus]
 
   # - repo: https://github.com/asottile/reorder_python_imports
-  #   rev: v3.16.0
+  #   rev: 7885866bd38c852b5e042c4aeef0285d715ffeee  # frozen: v3.16.0
   #   hooks:
   #     - id: reorder-python-imports
   #       args: [--py3-plus]
   # - repo: https://github.com/asottile/setup-cfg-fmt
-  #   rev: v2.8.0
+  #   rev: 79cc0ae5abfa1ba092b5938cd811a6069710ad77  # frozen: v2.8.0
   #   hooks:
   #     - id: setup-cfg-fmt
 

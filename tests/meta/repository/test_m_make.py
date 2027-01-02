@@ -112,62 +112,6 @@ class TestMakeEnvironment(SubtestSuite):
                     assert result.returncode != 0
                     assert error in result.stderr
 
-    def test_venv_reuse(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Reject unrelated directories and reuse an environment offline.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test environment.
-        """
-        directory = tmp_path / "O'Brien's quality tools"
-        directory.mkdir()
-        marker = directory / 'keep.txt'
-        marker.write_text('keep', encoding='utf8')
-        command = [
-            'make',
-            'venv',
-            f'VENV_DIR={directory.as_posix()}',
-            'UV=false',
-        ]
-        invalid = run_command(command)
-        assert invalid.returncode != 0
-        assert 'not a usable virtual environment' in invalid.stderr
-        assert marker.read_text(encoding='utf8') == 'keep'
-
-        venv.EnvBuilder(with_pip=False).create(directory)
-        # Reuse and version checks need only the supplied Python executable.
-        executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
-        reused = run_command(
-            [
-                *command,
-                'check-python-runtime',
-                'show-venv',
-                f'PY={(directory / executable).as_posix()}',
-            ],
-            check=True,
-        )
-        assert 'Using existing environment' in reused.stdout
-        assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
-        assert marker.read_text(encoding='utf8') == 'keep'
-
-    def test_windows_uv_path(self: Self) -> None:
-        """
-        Keep the executable inherited from uv run intact in shell recipes.
-        """
-        plan = run_command(
-            ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
-            env=dict(os.environ, UV=r'C:\Program Files\uv\uv.exe'),
-            check=True,
-        ).stdout
-        for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
-            with self.subtests.test(command=command):
-                assert f'"C:/Program Files/uv/uv.exe" {command} ' in plan
-
     @pytest.mark.skipif(
         not shutil.which('uv'),
         reason='uv required for fresh environments',
@@ -229,6 +173,62 @@ class TestMakeEnvironment(SubtestSuite):
         result = run_command(['make', 'venv', f'VENV_DIR={directory}', 'UV=false'])
         assert result.returncode != 0
         assert 'dedicated environment directory' in result.stderr
+
+    def test_venv_reuse(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject unrelated directories and reuse an environment offline.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test environment.
+        """
+        directory = tmp_path / "O'Brien's quality tools"
+        directory.mkdir()
+        marker = directory / 'keep.txt'
+        marker.write_text('keep', encoding='utf8')
+        command = [
+            'make',
+            'venv',
+            f'VENV_DIR={directory.as_posix()}',
+            'UV=false',
+        ]
+        invalid = run_command(command)
+        assert invalid.returncode != 0
+        assert 'not a usable virtual environment' in invalid.stderr
+        assert marker.read_text(encoding='utf8') == 'keep'
+
+        venv.EnvBuilder(with_pip=False).create(directory)
+        # Reuse and version checks need only the supplied Python executable.
+        executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
+        reused = run_command(
+            [
+                *command,
+                'check-python-runtime',
+                'show-venv',
+                f'PY={(directory / executable).as_posix()}',
+            ],
+            check=True,
+        )
+        assert 'Using existing environment' in reused.stdout
+        assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
+        assert marker.read_text(encoding='utf8') == 'keep'
+
+    def test_windows_uv_path(self: Self) -> None:
+        """
+        Keep the executable inherited from uv run intact in shell recipes.
+        """
+        plan = run_command(
+            ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
+            env=dict(os.environ, UV=r'C:\Program Files\uv\uv.exe'),
+            check=True,
+        ).stdout
+        for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
+            with self.subtests.test(command=command):
+                assert f'"C:/Program Files/uv/uv.exe" {command} ' in plan
 
 
 # !SECTION

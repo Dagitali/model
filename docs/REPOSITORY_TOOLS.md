@@ -172,7 +172,8 @@ read-only Popo profile alone.
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
 Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks.  MODEL
-uses `make hooks` to install the pre-commit and pre-push stages explicitly.  Run
+runs `make check-hook-pins` before installing the pre-commit and pre-push stages with `make hooks`.
+Changes to `.pre-commit-config.yaml` also trigger this check at commit time.  Run
 `pre-commit install` in the activated environment to install all three stages listed in the
 [local hooks], including Commitizen at `commit-msg`.  The following commands exercise only the
 pre-commit and pre-push stages on a feature branch.  Some hooks rewrite files, so review the

@@ -236,16 +236,10 @@ class TestWorkflow(SubtestSuite):
             assert steps[-1]['uses'].startswith('actions/upload-artifact@')
 
     def test_dependency_pins(self: Self) -> None:
-        """Check dependency parity and immutable hook revisions."""
-        import yaml  # type: ignore[import-untyped]
-
+        """Keep runtime requirement ranges equal across manifests."""
         project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
         requirements = (ROOT / 'requirements.txt').read_text(encoding='utf8')
         assert requirements.splitlines() == project['project']['dependencies']
-        config = (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
-        for hook in yaml.safe_load(config)['repos']:
-            if hook['repo'] not in ('local', 'meta'):
-                assert re.fullmatch('[0-9a-f]{40}', hook['rev']), hook['repo']
 
     def test_disposable_installation(self: Self) -> None:
         """
@@ -521,6 +515,37 @@ class TestWorkflow(SubtestSuite):
         assert export < install < run
         assert 'uv sync' not in commands[install:run]
 
+    @pytest.mark.parametrize(
+        'name, job, command',
+        (
+            ('pr', 'check', 'make lint'),
+            ('ci', 'guardrails', 'make guardrails'),
+            ('ci', 'artifacts', 'make build'),
+            ('cd', 'build', 'make check'),
+        ),
+    )
+    def test_quality_setup(
+        self: Self,
+        name: str,
+        job: str,
+        command: str,
+    ) -> None:
+        """
+        Require verified quality tools before source checks and builds.
+
+        Parameters
+        ----------
+        name, job, command : str
+            Workflow, job identifier, and expected command.
+        """
+        steps = workflow(name)['jobs'][job]['steps']
+        commands = [
+            step['run']
+            for step in steps
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        ]
+        assert commands.index('make setup') < commands.index(command)
+
     def test_release_bundle(self: Self) -> None:
         """
         Check the wheel environment before inventory and limit upload scope.
@@ -727,37 +752,6 @@ class TestWorkflow(SubtestSuite):
             './*.whl ./*.tar.gz ./*.vsix ./*.tgz editor-sbom.json python-sbom.json SHA256SUMS'
             in publish
         )
-
-    @pytest.mark.parametrize(
-        'name, job, command',
-        (
-            ('pr', 'check', 'make lint'),
-            ('ci', 'guardrails', 'make guardrails'),
-            ('ci', 'artifacts', 'make build'),
-            ('cd', 'build', 'make check'),
-        ),
-    )
-    def test_quality_setup(
-        self: Self,
-        name: str,
-        job: str,
-        command: str,
-    ) -> None:
-        """
-        Require verified quality tools before source checks and builds.
-
-        Parameters
-        ----------
-        name, job, command : str
-            Workflow, job identifier, and expected command.
-        """
-        steps = workflow(name)['jobs'][job]['steps']
-        commands = [
-            step['run']
-            for step in steps
-            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
-        ]
-        assert commands.index('make setup') < commands.index(command)
 
 
 # !SECTION

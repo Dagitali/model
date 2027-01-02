@@ -18,6 +18,8 @@ from tools.benchmark_sdk import compare
 class TestBenchmark:
     """Verify the comparison rule without timing CI machines."""
 
+    # SECTION: FIXTURES
+
     @pytest.fixture
     def reports(
         self: Self,
@@ -57,6 +59,10 @@ class TestBenchmark:
                 path.write_text(json.dumps(run), encoding='utf8')
             pairs.append(paths)
         return pairs
+
+    # !SECTION
+
+    # SECTION: TESTS
 
     def test_compare(
         self: Self,
@@ -100,6 +106,8 @@ class TestBenchmark:
         path.write_text(json.dumps(run), encoding='utf8')
         with pytest.raises(ValueError, match='Inconsistent|Unmatched'):
             compare(reports)
+
+    # !SECTION
 
 
 # !SECTION
