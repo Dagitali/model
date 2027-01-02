@@ -42,7 +42,12 @@ flowchart LR
     request --> execute["reasoning.execution.execute"]
     execute --> evidence["reasoning.evidence.Result"]
     execute --> engine["Native language and reasoning engines"]
-    node["Node.js SDK"] --> terminalSDK["cli.sdk"] --> protocol["sdk.protocol"] --> api["Python SDK v1"]
+    node["Node.js SDK"] -->|model sdk| cli
+    registry -->|sdk| terminalSDK["cli.sdk"] -->|JSON Lines| protocol["sdk.protocol"]
+    protocol --> api["Python SDK v1"]
+    terminalSDK -->|--rest| rest["sdk.rest"] --> service["sdk.service"]
+    terminalSDK -->|--mcp| mcp["sdk.mcp"] --> service
+    service -->|disposable worker| protocol
     python["Python client"] --> api
     python -->|run| runner["runtime.execution.run"]
     cli -->|run, check, prove| runner
@@ -135,7 +140,12 @@ Compare these results with [the release tests].  For changes spanning interfaces
 
 The [Node SDK] calls the local `model sdk` command over JSON Lines.  The [protocol] routes requests
 to [Python v1].  The [VS Code extension][extension] uses the language server for diagnostics and
-navigation.  Both clients depend on a local MODEL installation.
+navigation.  Both clients need access to a MODEL executable.  The Node.js client can also launch the
+executable inside a local container.
+
+The [bounded reasoning services] accept inline source only.  REST authenticates loopback requests
+with a bearer token.  MCP relies on private standard streams.  Both use the same worker limits,
+deadlines, and cancellation logic before dispatching to the SDK.
 
 For [Lean interchange], translation runs in Python.  Verification and round trips also need the
 `lean` executable on PATH.
@@ -169,6 +179,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [compatibility policy]: COMPATIBILITY.md
 [contribution guide]: CONTRIBUTING.md#documentation-synchronization
 [design guidance]: DESIGN.md
+[bounded reasoning services]: SDK.md#bounded-reasoning-services
 [security policy]: SECURITY.md
 [configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md

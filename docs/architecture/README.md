@@ -68,6 +68,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model run`, `model check`, and `model prove` | `cli.main` calls `runtime.execution.run`, also exported as `modellang_core.run`. The runner prints results through `runtime.reporting`. The CLI maps the Boolean result to exit status 0 or 1. |
 | `model truth-table` | `cli.truth_tables.command` validates the ontology and calls `logic.truth_tables` to enumerate assignments independently of the axioms. |
 | `model explain` | `cli.verification.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
+| `model sdk --rest PORT` or `model sdk --mcp` | `cli.sdk.command` selects `sdk.rest.Server` or `sdk.mcp.serve`. Both submit inline requests to `sdk.service.Service`, which runs `sdk.protocol.dispatch` in a disposable worker. |
 | `model sdk` | `cli.sdk.command` passes the terminal streams to `sdk.protocol.serve`, which reads JSON Lines. `sdk.protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | `model infer` and `:infer` | `cli.reasoning.command` reads a file or stdin. The shell uses its live program. Both use `interactive.inference` for argument parsing and evidence output. Shared binding and projection helpers live in `reasoning.binding`. |
 | Python SDK | `v1.check` uses `language.validation.checked`. `v1.ask` and `v1.select` use `reasoning.execution._logic` and `reasoning.binding.bind`. `v1.infer` passes a `Request` to `reasoning.execution.execute`. |
@@ -479,7 +480,10 @@ flowchart TD
     D --> Module
     M --> C["cli.main"]
     Module["python -m modellang_core"] --> C
-    A -->|sdk| Transport["cli.sdk"] --> Protocol["sdk.protocol"]
+    A -->|sdk| Transport["cli.sdk"] -->|JSON Lines| Protocol["sdk.protocol"]
+    Transport -->|--rest| HTTP["sdk.rest"] --> Service["sdk.service"]
+    Transport -->|--mcp| MCP["sdk.mcp"] --> Service
+    Service -->|disposable worker| Protocol
     Protocol --> API["Python SDK v1"]
     P --> API
     API --> Requests["sdk.requests"]

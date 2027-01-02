@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.9.0\] - 2027-01-02](#090---2027-01-02)
 - [\[0.8.0\] - 2027-01-02](#080---2027-01-02)
 - [\[0.7.4\] - 2027-01-01](#074---2027-01-01)
 - [\[0.7.3\] - 2027-01-01](#073---2027-01-01)
@@ -57,14 +58,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Compare Python and Node.js decisions and evidence for a synthetic order policy, with an optional
-  container for the local SDK process.
-- Preview numbered AI translations before reasoning.  Use `model review --claim` to test an approved
-  translation against selected premises and report the proof outcome separately.
-- Expose inline SDK reasoning through authenticated loopback REST and local MCP tools with bounded
-  requests, deadlines, and cancellation.
-- Jump from a proved conclusion or intermediate step to its premises in the offline explorer.
-  Premise links show the versions of referenced dictionary packages.
+## [0.9.0] - 2027-01-02
+
+[MODEL v0.9.0] — Added bounded REST and MCP reasoning, review of AI-generated claims, and matching
+Python and Node.js examples for business rules.
 
 ## [0.8.0] - 2027-01-02
 
@@ -508,4 +505,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.7.3]: docs/releases/v0.7.3.md
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
 [MODEL v0.8.0]: docs/releases/v0.8.0.md
+[MODEL v0.9.0]: docs/releases/v0.9.0.md
 [tests overview]: tests/README.md

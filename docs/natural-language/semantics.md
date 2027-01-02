@@ -183,12 +183,15 @@ approved premises, run `uv run model review claims.json --accept 1,2 > premises.
 
 ## Compatibility and Python API
 
-Use --semantic on encode, translate, and suggest.  Normalize, compare, and review already use the
-new grammar.  Decode reads the source header.  Existing controlled encodings without the flag retain
-their older output versions.  Python callers can use compile_text(text, semantic=True),
-translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es"), and
-review(report_json, "2", "Example").  To check a claim directly in Python, use the same saved report
-and explicit selections.
+Use `--semantic` with `encode`, `translate`, or `suggest` for discourse resolution and semantic
+templates.  The adapter rewrites “Squares count as rectangles” as “Every square is a rectangle.” The
+proposed sentence needs no flag.  Both encoding modes write `version: 1`.  The `normalize`,
+`compare`, and `review` commands already use semantic parsing.
+
+Python callers can use `compile_text(text, semantic=True)`,
+`translate(text, "en", "es", semantic=True)`, `normalize(text)`, `compare(left, right, "en", "es")`,
+and `review(report_json, "2", "Example")` from `modellang_core.natural_language.translation`.  To
+check a claim directly in Python, use the same saved report and explicit selections.
 
 ```python
 from pathlib import Path

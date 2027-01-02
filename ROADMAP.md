@@ -69,6 +69,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.7.3 | Patched minimatch in the VS Code extension, required dependency audits for pull requests and merge queues, and added a verified editor inventory to release assets. | [MODEL v0.7.3] |
 | 0.7.4 | Fixed embedded CLI exits on help and usage errors, separated shell commands from CLI startup, and isolated SDK requests and JSON Lines transport. | [MODEL v0.7.4] |
 | 0.8.0 | Added interactive proof trees, ontology comparisons that explain lost support, and offline dictionary navigation in VS Code. | [MODEL v0.8.0] |
+| 0.9.0 | Added bounded REST and MCP reasoning, review of AI-generated claims, and matching Python and Node.js examples for business rules. | [MODEL v0.9.0] |
 
 ### Capability Guide
 
@@ -100,7 +101,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | Celestial bodies, orbital systems, astronomical distances, and light travel time | [Astronomy] |
 | Computer science, binary and linear search traces, preconditions, outcomes, and probe bounds | [Computer science] |
 | Finite categories, composition, identity, and associativity checks, and isomorphisms | [Category theory] |
-| Public Python SDK v1, JSON Lines protocol, and Node.js client with shared conformance tests | [SDK] |
+| Python SDK v1, Node.js client, JSON Lines, and bounded REST and MCP services | [SDK] |
 | Causal inference on binary graphs, conditioning, interventions, and parent adjustment | [Causal inference] |
 | Epistemic and doxastic logic, nested knowledge and belief, and agent-specific alternatives | [Knowledge and belief] |
 | Fuzzy sets, graded membership, logical connectives, and inclusive alpha cuts | [Fuzzy logic] |
@@ -194,6 +195,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.7.3]: docs/releases/v0.7.3.md
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
 [MODEL v0.8.0]: docs/releases/v0.8.0.md
+[MODEL v0.9.0]: docs/releases/v0.9.0.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md
