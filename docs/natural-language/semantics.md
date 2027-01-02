@@ -23,6 +23,7 @@ sides of a comparison.
 - [Time and Space](#time-and-space)
 - [Uncertainty](#uncertainty)
 - [Review Machine Suggestions](#review-machine-suggestions)
+- [Check an AI-Generated Claim](#check-an-ai-generated-claim)
 - [Compatibility and Python API](#compatibility-and-python-api)
 
 ## Compare Two Accounts
@@ -148,12 +149,55 @@ never runs the provider.  The report is editable and carries no authentication. 
 original materials.  For prose the parser cannot recognize, a human must check whether the proposed
 paraphrase is faithful.  Proposals should be self-contained and use explicit names.
 
+## Check an AI-Generated Claim
+
+Use the offline adapter to preview a rule, a fact, and a proposed conclusion.  Inspect the saved
+report before deciding which translations preserve the original wording.
+
+```sh
+uv run model suggest examples/semantics/claims.txt --adapter examples/semantics/demo_adapter.py > claims.json
+cat claims.json
+```
+
+The report shows `translation_status` as `PENDING` and `proof_status` as `NOT_RUN`.  The rule says
+every square is a rectangle.  The fact says S is a square.  Row 3 proposes that S is a rectangle.
+
+```sh
+uv run model review claims.json --accept 2,3 --claim 3
+uv run model review claims.json --accept 1,2,3 --claim 3
+```
+
+Both calls report `APPROVED` for the selected translations.  The first returns `UNKNOWN` because the
+rule is absent.  The second returns `PROVED` with rows 1 and 2 as premises.  `REFUTED` means the
+premises establish the opposite.  `INCONCLUSIVE` means the solver could not decide in its budget.
+Read `proof_status` to determine the outcome.  A successful command means the check ran.
+
+Include the target in `--accept`.  With `--claim`, MODEL checks that row as a separate obligation in
+a temporary theory and returns JSON.  A duplicate premise cannot supply the claim itself.  Questions
+and uncertain statements cannot serve as supporting premises.  Decisions and verdicts written into
+the input report grant no approval.  Use the exact report you inspected and keep the adapter
+separate from the decision about which rows to trust.
+
+Without `--claim`, review compiles all selected rows in their original roles.  To save just the two
+approved premises, run `uv run model review claims.json --accept 1,2 > premises.model`.
+
 ## Compatibility and Python API
 
 Use --semantic on encode, translate, and suggest.  Normalize, compare, and review already use the
 new grammar.  Decode reads the source header.  Existing controlled encodings without the flag retain
 their older output versions.  Python callers can use compile_text(text, semantic=True),
 translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es"), and
-review(report_json, "2", "Example").
+review(report_json, "2", "Example").  To check a claim directly in Python, use the same saved report
+and explicit selections.
+
+```python
+from pathlib import Path
+
+from modellang_core.natural_language.translation import review_claim
+
+report = Path("claims.json").read_text(encoding="utf-8")
+result = review_claim(report, "1,2,3", claim=3)
+print(result["translation_status"], result["proof_status"])
+```
 
 [the local adapter instructions]: README.md

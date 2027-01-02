@@ -217,9 +217,23 @@ def _dispatch(
                 print(exchange.encode(graph, fmt))
             return 0
         if args.action in ('normalize', 'compare', 'review'):
-            from ..natural_language.translation import compare, normalize, review
+            from ..natural_language.translation import (
+                compare,
+                normalize,
+                review,
+                review_claim,
+            )
 
-            if args.action == 'review':
+            if args.action == 'review' and args.claim is not None:
+                report = review_claim(
+                    src,
+                    args.accept,
+                    args.claim,
+                    args.name,
+                    args.vocab,
+                )
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            elif args.action == 'review':
                 print(review(src, args.accept, args.name, args.vocab))
             else:
                 result = (

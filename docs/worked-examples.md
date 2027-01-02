@@ -717,6 +717,7 @@ uv run --group test python -m pytest -v
 | `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
 | `model translate FILE --lang en --to es` | Validate, translate, and verify statement recovery. |
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
+| `model review claims.json --accept 1,2,3 --claim 3` | Test approved translation 3 against premises 1 and 2. |
 | `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
 Use `-` for standard input without imports where supported.  `model construct` requires a source

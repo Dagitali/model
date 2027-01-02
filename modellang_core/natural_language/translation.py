@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, TypeGuard
+from typing import TYPE_CHECKING, TypedDict
 
 from ..language.source import CURRENT_HEADERS, tree
 from ..language.syntax import Facts, append_section, parse, serialize
@@ -19,8 +19,16 @@ from ..language.validation import validated_closure
 from ..lexical import ID
 from ..logic.proofs.prover import Prover
 from ..ontology.vocabulary import clean
-from .lexicon import LANGS, Lexicon, Statement, dictionary, local_name
-from .semantics import canonical, check_proposal, parse_sentence, read, say
+from .lexicon import Lexicon, Statement, dictionary, local_name
+from .semantics import (
+    approved_proposals,
+    canonical,
+    check_proposal,
+    parse_sentence,
+    read,
+    say,
+)
+from .semantics import is_sentence_line as is_sentence_line
 
 if TYPE_CHECKING:
     from ..language.records import Module
@@ -68,9 +76,158 @@ _TEMPLATES = {
 class _Proposal(TypedDict):
     """Keep the original wording beside its checked interpretation."""
 
+    number: int
     original: str
     proposal: str
     normalized: list[str]
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _render(
+    items: list[Statement],
+    lex: Lexicon,
+    name: str,
+    semantic: bool,
+    claim: Statement | None = None,
+) -> str:
+    """
+    Render resolved statements with an optional separate proof obligation.
+
+    Parameters
+    ----------
+    items : list of Statement
+        Resolved statements for the ontology.
+    lex : Lexicon
+        Vocabulary supplying labels and signatures.
+    name : str
+        Ontology identifier.
+    semantic : bool
+        Enable the semantic temporal profile.
+    claim : Statement or None, optional
+        Translation to emit only as a proof request or theorem.
+
+    Returns
+    -------
+    str
+        Generated source awaiting parsing and consistency checks.
+
+    Raises
+    ------
+    ValueError
+        If the ontology or proof obligation is invalid.
+    """
+    if not re.fullmatch(ID, name):
+        raise ValueError('invalid ontology name')
+    m = lex.module
+    people: set[str] = set()
+    classes: set[str] = set()
+    roles: set[str] = set()
+    pending: list[str] = []
+    rules: list[str] = []
+    facts: list[str] = []
+    axioms: list[str] = []
+    goals: list[str] = []
+    proofs: list[str] = []
+    rows = items if claim is None else [*items, claim]
+    for index, (mode, x, p, y) in enumerate(rows):
+        is_goal = index == len(items)
+        # Axioms and the withheld theorem share a formula namespace.
+        ordinal = len(axioms) + 1
+        formulas = goals if is_goal else axioms
+        if is_goal:
+            if mode == 'all' and p != 'isa':
+                raise ValueError('expected a class inclusion claim')
+            mode = {'fact': 'ask', 'all': 'ask_all'}.get(mode, mode)
+        universal = mode in (
+            'all',
+            'none',
+            'some',
+            'ask_all',
+            'some_not',
+        ) or mode.startswith('except:')
+        if mode == 'distinct':
+            people.update((x, y))
+            formulas.append(f'distinct_{ordinal}: {x} ≠ {y}')
+            continue
+        (classes if universal else people).add(x)
+        if p == 'isa':
+            classes.add(y)
+            value = 'is_a ' + y
+        else:
+            roles.add(p)
+            value = f'has_a {p} {y}'
+            sig = m.signatures[m.namespace + '.' + p]
+            classes.add(local_name(sig.domain))
+            if sig.kind == 'relation':
+                classes.add(local_name(sig.range))
+                people.add(y)
+        if mode in ('possible', 'likely'):
+            pending.append(f'claim_{len(pending) + 1}: {mode} {x} is_a {y}')
+        elif mode.startswith('except:'):
+            excluded = mode.split(':')[1]
+            people.add(excluded)
+            formulas.append(
+                f'exception_{ordinal}: ∀ ?x. ({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)',
+            )
+        elif mode == 'deny_rel':
+            formulas.append(f'denial_{ordinal}: ¬{p}({x},{y})')
+        elif mode == 'some_not':
+            formulas.append(f'counterexample_{ordinal}: ∃ ?x. {x}(?x) ∧ ¬{y}(?x)')
+        elif mode == 'some':
+            formulas.append(f'witness_{ordinal}: ∃ ?x. {x}(?x) ∧ {y}(?x)')
+        elif mode == 'ask_all':
+            goals.append(f'question_{len(goals) + 1}: ∀ ?x. {x}(?x) ⇒ {y}(?x)')
+        elif mode in ('none', 'deny'):
+            atom = f'∀ ?x. {x}(?x) ⇒ ¬{y}(?x)' if universal else f'¬{y}({x})'
+            formulas.append(f'negative_{ordinal}: {atom}')
+        elif universal:
+            rules.append(f'english_{len(rules) + 1}: ?x is_a {x} ⇒ ?x {value}')
+        else:
+            (proofs if mode == 'ask' else facts).append(f'- {x} {value}')
+    if semantic and 'before' in roles and lex.kinds.get('before') == 'relation':
+        rules.append('temporal_order: ?x before ?y ∧ ?y before ?z ⇒ ?x before ?z')
+        axioms.append('strict_time: ∀ ?x. ¬before(?x,?x)')
+    out = [f'ontology: {name}', 'version: 1']
+
+    section = partial(append_section, out)
+    section('classes', ['- ' + c for c in sorted(classes)])
+    section('individuals', ['- ' + x for x in sorted(people)])
+    for kind in ('attribute', 'relation'):
+        lines = []
+        for role in sorted(roles):
+            sig = m.signatures[m.namespace + '.' + role]
+            if sig.kind != kind:
+                continue
+            hi = '*' if sig.maximum is None else str(sig.maximum)
+            lines.extend(
+                [
+                    role + ':',
+                    '  domain: ' + local_name(sig.domain),
+                    '  range: ' + local_name(sig.range),
+                    f'  cardinality: {sig.minimum}..{hi}',
+                ],
+            )
+        section(kind + 's', lines)
+    labels = []
+    for symbol in sorted((classes | people | roles) & m.labels.keys()):
+        labels.append(symbol + ':')
+        labels.extend(
+            f'  {locale}: {' | '.join(words)}'
+            for locale, words in sorted(m.labels[symbol].items())
+        )
+    section('vocabulary', labels)
+    section('uncertain', pending)
+    section('rules', rules)
+    section('facts', facts)
+    section('axioms', axioms)
+    section('theorems', goals)
+    section('proofs', proofs)
+    return '\n'.join(out)
 
 
 # !SECTION
@@ -224,106 +381,8 @@ def compile_passage(
     ValueError
         If the name, passage, or generated ontology is invalid.
     """
-    if not re.fullmatch(ID, name):
-        raise ValueError('invalid ontology name')
     items = read(source, lex) if semantic else statements(source, lex)
-    m = lex.module
-    people: set[str] = set()
-    classes: set[str] = set()
-    roles: set[str] = set()
-    pending: list[str] = []
-    rules: list[str] = []
-    facts: list[str] = []
-    axioms: list[str] = []
-    goals: list[str] = []
-    proofs: list[str] = []
-    for mode, x, p, y in items:
-        universal = mode in (
-            'all',
-            'none',
-            'some',
-            'ask_all',
-            'some_not',
-        ) or mode.startswith('except:')
-        if mode == 'distinct':
-            people.update((x, y))
-            axioms.append(f'distinct_{len(axioms) + 1}: {x} ≠ {y}')
-            continue
-        (classes if universal else people).add(x)
-        if p == 'isa':
-            classes.add(y)
-            value = 'is_a ' + y
-        else:
-            roles.add(p)
-            value = f'has_a {p} {y}'
-            sig = m.signatures[m.namespace + '.' + p]
-            classes.add(local_name(sig.domain))
-            if sig.kind == 'relation':
-                classes.add(local_name(sig.range))
-                people.add(y)
-        if mode in ('possible', 'likely'):
-            pending.append(f'claim_{len(pending) + 1}: {mode} {x} is_a {y}')
-        elif mode.startswith('except:'):
-            excluded = mode.split(':')[1]
-            people.add(excluded)
-            axioms.append(
-                f'exception_{len(axioms) + 1}: ∀ ?x. '
-                f'({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)',
-            )
-        elif mode == 'deny_rel':
-            axioms.append(f'denial_{len(axioms) + 1}: ¬{p}({x},{y})')
-        elif mode == 'some_not':
-            axioms.append(f'counterexample_{len(axioms) + 1}: ∃ ?x. {x}(?x) ∧ ¬{y}(?x)')
-        elif mode == 'some':
-            axioms.append(f'witness_{len(axioms) + 1}: ∃ ?x. {x}(?x) ∧ {y}(?x)')
-        elif mode == 'ask_all':
-            goals.append(f'question_{len(goals) + 1}: ∀ ?x. {x}(?x) ⇒ {y}(?x)')
-        elif mode in ('none', 'deny'):
-            atom = f'∀ ?x. {x}(?x) ⇒ ¬{y}(?x)' if universal else f'¬{y}({x})'
-            axioms.append(f'negative_{len(axioms) + 1}: {atom}')
-        elif universal:
-            rules.append(f'english_{len(rules) + 1}: ?x is_a {x} ⇒ ?x {value}')
-        else:
-            (proofs if mode == 'ask' else facts).append(f'- {x} {value}')
-    if semantic and 'before' in roles and lex.kinds.get('before') == 'relation':
-        rules.append('temporal_order: ?x before ?y ∧ ?y before ?z ⇒ ?x before ?z')
-        axioms.append('strict_time: ∀ ?x. ¬before(?x,?x)')
-    out = [f'ontology: {name}', 'version: 1']
-
-    section = partial(append_section, out)
-    section('classes', ['- ' + c for c in sorted(classes)])
-    section('individuals', ['- ' + x for x in sorted(people)])
-    for kind in ('attribute', 'relation'):
-        lines = []
-        for role in sorted(roles):
-            sig = m.signatures[m.namespace + '.' + role]
-            if sig.kind != kind:
-                continue
-            hi = '*' if sig.maximum is None else str(sig.maximum)
-            lines.extend(
-                [
-                    role + ':',
-                    '  domain: ' + local_name(sig.domain),
-                    '  range: ' + local_name(sig.range),
-                    f'  cardinality: {sig.minimum}..{hi}',
-                ],
-            )
-        section(kind + 's', lines)
-    labels = []
-    for symbol in sorted((classes | people | roles) & m.labels.keys()):
-        labels.append(symbol + ':')
-        labels.extend(
-            f'  {locale}: {' | '.join(words)}'
-            for locale, words in sorted(m.labels[symbol].items())
-        )
-    section('vocabulary', labels)
-    section('uncertain', pending)
-    section('rules', rules)
-    section('facts', facts)
-    section('axioms', axioms)
-    section('theorems', goals)
-    section('proofs', proofs)
-    formatted = '\n'.join(out)
+    formatted = _render(items, lex, name, semantic)
     try:
         formatted = serialize(parse(formatted), table)
         validate_program(parse(formatted))
@@ -379,27 +438,6 @@ def compile_text(
         semantic=semantic,
     )
     return ontology
-
-
-def is_sentence_line(
-    value: object,
-) -> TypeGuard[str]:
-    """
-    Check that an adapter field contains text without line breaks.
-
-    Parameters
-    ----------
-    value : object
-        Untrusted field from a proposal or review.
-
-    Returns
-    -------
-    bool
-        Whether the field is one nonblank line with no terminator.
-    """
-    return (
-        isinstance(value, str) and bool(value.strip()) and value.splitlines() == [value]
-    )
 
 
 def normalize(
@@ -592,7 +630,7 @@ def render_text(
     path: Path | None = None,
 ) -> str:
     """
-    Render checked statements in the selected language.
+    Render resolved statements in the selected language.
 
     Parameters
     ----------
@@ -675,41 +713,84 @@ def review(
     ValueError
         If the proposal document or selection is invalid.
     """
-    doc = json.loads(src)
-    if (
-        not isinstance(doc, dict)
-        or doc.get('status') != 'review_required'
-        or doc.get('language') not in LANGS
-        or not isinstance(doc.get('items'), list)
-    ):
-        raise ValueError('expected a review_required proposal')
-    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
-        raise ValueError('select proposal numbers with --accept 1,2')
-    picks = list(map(int, accept.split(',')))
-    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
-        raise ValueError('invalid selection')
-    lang = doc['language']
-    lex = dictionary(vocab, lang)
-    selected = []
-    for line, n in enumerate(sorted(picks), 1):
-        row = doc['items'][n - 1]
-        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
-            raise ValueError('invalid review row')
-        original, proposal = row['original'], row.get('proposal')
-        if not isinstance(proposal, str):
-            raise ValueError('invalid review row')
-        if not is_sentence_line(proposal):
-            raise ValueError('proposal meaning changed')
-        parsed = parse_sentence(proposal, lex)
-        if list(parsed) != row.get('normalized'):
-            raise ValueError('proposal meaning changed')
-        try:
-            check_proposal(clean(original), proposal, parsed, lex)
-        except ValueError as exc:
-            raise ValueError(f'line {line}: {exc}') from None
-        selected.append(proposal)
-    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
+    lex, approved = approved_proposals(src, accept, vocab)
+    ontology, _ = compile_passage(
+        '\n'.join(approved.values()),
+        lex,
+        name,
+        semantic=True,
+    )
     return ontology
+
+
+def review_claim(
+    src: str,
+    accept: str,
+    claim: int,
+    name: str = 'Example',
+    vocab: str | Path | None = None,
+) -> dict[str, object]:
+    """
+    Test one approved translation without asserting it as a premise.
+
+    Parameters
+    ----------
+    src : str
+        Candidate report from suggest.
+    accept : str
+        Explicit one-based selections, including the target.
+    claim : int
+        Approved row to withhold and test.
+    name : str, optional
+        Temporary ontology name.
+    vocab : str or Path, optional
+        Vocabulary used to recheck the translation.
+
+    Returns
+    -------
+    dict
+        Translation decisions, premise IDs, and independent solver outcome.
+
+    Raises
+    ------
+    ValueError
+        If the target or the selected premises are invalid.
+    """
+    lex, approved = approved_proposals(src, accept, vocab)
+    if type(claim) is not int or claim not in approved:
+        raise ValueError('claim must be an explicitly accepted translation')
+    target = canonical(parse_sentence(approved[claim], lex))
+    premises = {i: row for i, row in approved.items() if i != claim}
+    items = read('\n'.join(premises.values()), lex) if premises else []
+    if target[0] in ('possible', 'likely'):
+        raise ValueError('uncertain wording is not a classical claim')
+    if any(row[0] in ('ask', 'ask_all', 'possible', 'likely') for row in items):
+        raise ValueError('questions and uncertain statements cannot be premises')
+    if (
+        dict(ask='fact', ask_all='all').get(target[0], target[0]),
+        *target[1:],
+    ) in items:
+        raise ValueError('claim repeated as a premise')
+    program = parse(_render(items, lex, name, True, target))
+    prover = validate_program(program)
+    commands = program[3]
+    if commands:
+        (command,) = commands
+        if command[0] != 'prove':
+            raise ValueError('expected a ground claim')
+        expression = prover.atom(command[1], {})
+    else:
+        ((_, _, expression),) = prover.goals
+    status, reason = prover.verdict(expression)
+    return {
+        'translation_status': 'APPROVED',
+        'accepted': list(approved),
+        'claim': claim,
+        'normalized': list(target),
+        'premises': list(premises),
+        'proof_status': status,
+        'reason': reason,
+    }
 
 
 def statements(
@@ -824,12 +905,22 @@ def suggest(
             )
             check_proposal(old, new, parsed, lex)
             rows.append(
-                {'original': old, 'proposal': proposal, 'normalized': list(parsed)},
+                {
+                    'number': i,
+                    'original': old,
+                    'proposal': proposal,
+                    'normalized': list(parsed),
+                },
             )
         except ValueError as exc:
             raise ValueError(f'line {i}: {exc}') from None
-    compile_passage('\n'.join(r['proposal'] for r in rows), lex, semantic=semantic)
-    return {'status': 'review_required', 'language': lang, 'items': rows}
+    return {
+        'status': 'review_required',
+        'translation_status': 'PENDING',
+        'proof_status': 'NOT_RUN',
+        'language': lang,
+        'items': rows,
+    }
 
 
 def translate(
@@ -881,7 +972,7 @@ def translate(
 
 def validate_program(
     program: Program,
-) -> None:
+) -> Prover:
     """
     Check that the compiled program fits the translation fragment.
 
@@ -889,10 +980,17 @@ def validate_program(
     ----------
     program : Program
         Parsed ontology, facts, rules, and commands.
+
+    Returns
+    -------
+    Prover
+        Consistent theory ready for a separate claim check.
     """
     _, facts, rules, _ = program
     validated_closure(facts, rules)
-    Prover(facts, rules).consistent()
+    prover = Prover(facts, rules)
+    prover.consistent()
+    return prover
 
 
 # !SECTION

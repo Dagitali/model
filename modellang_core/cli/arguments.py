@@ -158,6 +158,11 @@ def parse_file_arguments(
     cli.add_argument('--level', choices=['beginner', 'formal'])
     flag('--semantic', help='enable contextual translation')
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
+    cli.add_argument(
+        '--claim',
+        type=int,
+        help='test an accepted row without asserting it',
+    )
     flag('--concepts', help='encode or decode controlled English class descriptions')
     flag(
         '--advanced',
@@ -180,6 +185,8 @@ def parse_file_arguments(
         cli.error('--semantic requires encode, translate or suggest')
     if bool(args.accept) != (args.action == 'review'):
         cli.error('review requires --accept 1,2 and only review accepts this option')
+    if args.claim is not None and args.action != 'review':
+        cli.error('--claim requires review')
     if args.certificate and args.action != 'prove':
         cli.error('--certificate requires prove')
     if args.against and args.action != 'verify':
