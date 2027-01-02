@@ -155,6 +155,9 @@ the npm editor client.  Security updates target the default branch, `main`.  Fol
 the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
 requirements and the [client checks] cover changes under `tools/client/`.
 
+Keep remote pre-commit hooks pinned to full commit hashes.  For intentional upgrades, run
+`pre-commit autoupdate --freeze` and review each commit against its annotated version.
+
 For workflow changes, compare triggers, job permissions, and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
 installation matrices, and publisher permissions locally.  For pull requests and merge groups, use

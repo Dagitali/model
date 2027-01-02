@@ -127,16 +127,20 @@ The [Dockerfile] packages the Python CLI.  Node.js runs on the host and exchange
 tree, and one verified wheel in `dist/` from the same release as the Node.js client.
 
 ```sh
+uv lock --check
 context=$(mktemp -d)
+uv export --frozen --no-default-groups --no-emit-project --no-annotate > "$context/runtime.txt"
 cp examples/enterprise/Dockerfile dist/modellang_core-*.whl "$context/"
 docker build --tag model-orders:local "$context"
 node examples/enterprise/orders.mjs --container > container-orders.json
 python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("container-orders.json")))'
 ```
 
-Only the wheel and Dockerfile enter the [build context].  Building downloads the base image and
-runtime dependencies.  For deployment, pin the reviewed base image digest and install audited
-dependency versions from an approved source.  The runtime uses a non-root user, a read-only
+Use uv and the matching source release.  Only the reviewed wheel, Dockerfile, and hashed runtime
+export enter the [build context].  The build uses a digest-pinned Python image, fetches
+`libstdc++6` from Debian, verifies runtime wheel hashes, and installs MODEL without resolving
+dependencies again.  Review the image digest and rebuild when base or OS packages change.
+The runtime uses a non-root user, a read-only
 filesystem, no network, and explicit memory, CPU, and process limits.  The [container options]
 publish no ports and mount no host files.  The client supplies `sdk` after the image name and keeps
 stdin open with `-i`.  A local container exits after the batch.
