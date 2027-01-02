@@ -22,10 +22,11 @@ from ..kernel import dictionary_refs
 from ..language.loading import read_buffer
 from ..language.provenance import manifest
 from ..language.source import tree
-from ..language.validation import checked
+from ..language.validation import checked, prepare
 from ..logic.horn import Atom, Program, close
 from ..logic.proofs.search import run_search
 from ..presentation.rendering import render
+from .comparison import compare_versions
 
 # SECTION: CLASSES
 
@@ -141,6 +142,115 @@ class Graph:
 
 
 # SECTION: PROTECTED FUNCTIONS
+
+
+def _comparison(
+    report: dict[str, Any],
+) -> Graph:
+    """
+    Connect changed claims to their earlier evidence and updated sources.
+
+    Parameters
+    ----------
+    report : dict
+        Independent verdicts and diagnostics for two ontology versions.
+
+    Returns
+    -------
+    Graph
+        Changes, premise gaps, and findings grouped by version.
+    """
+    graph = Graph('Comparison')
+    changes = report['changes']
+    losses = sum(row['lostSupport'] for row in changes)
+    summary = graph.node(
+        ('summary',),
+        f'{losses} lost support',
+        'Summary',
+        f'{len(changes)} claim changes\n{len(report['modules'])} changed sources\n'
+        'Choose a claim to compare evidence. Follow incoming links to its premises.',
+        scope='Comparison',
+    )
+    for name, pins in report['modules'].items():
+        lines = []
+        for side, pin in pins.items():
+            lines.append(side.title())
+            if pin:
+                lines.extend(f'{key}: {value}' for key, value in pin.items())
+            else:
+                lines.append('Absent')
+        graph.node(('module', name), name, 'Source', '\n'.join(lines), scope='Sources')
+    for i, row in enumerate(changes + report['unresolved']):
+        label = row['claim']
+        if 'before' in row:
+            status = 'LOST SUPPORT' if row['lostSupport'] else 'CHANGED'
+            if 'INCONCLUSIVE' in (row['before'], row['after']):
+                status = 'INCONCLUSIVE'
+            lines = [f'{row['before']} → {row['after']}', *row['diagnostics']]
+            if row['revised']:
+                lines.append('The statement itself changed.')
+            for field, title in [
+                ('previousEvidence', 'Before'),
+                ('currentEvidence', 'After'),
+            ]:
+                if row[field]:
+                    lines.extend([title, *row[field]])
+        else:
+            status, lines = 'UNKNOWN', ['Open goal in both versions']
+        goal = graph.node(
+            ('change', i),
+            label,
+            'Claim',
+            '\n'.join(lines),
+            status,
+            'Claims',
+        )
+        graph.edge(goal, summary, status.lower())
+        for premise in row.get('previousEvidence', []):
+            removed = premise in row['missingPremises']
+            parent = graph.node(
+                ('support', premise),
+                premise,
+                'Premise',
+                premise,
+                'REMOVED OR MODIFIED' if removed else '',
+                'Before',
+            )
+            graph.edge(parent, goal, 'missing' if removed else 'previously used')
+            owner = (
+                premise.partition(' fact line ')[0]
+                if ' fact line ' in premise
+                else premise.partition(' ')[2].partition('.')[0]
+            )
+            if source := graph.nodes.get(('module', owner)):
+                graph.edge(source['id'], parent, 'declares')
+        for candidate in row['candidates']:
+            need = candidate['premise']
+            parent = graph.node(
+                ('need', need),
+                need,
+                'Missing premise',
+                need,
+                'UNKNOWN',
+                'After',
+            )
+            graph.edge(parent, goal, candidate['rule'])
+    for field, title in [
+        ('redundantRules', 'Redundant rule'),
+        ('emptyClasses', 'Empty class'),
+        ('inconclusive', 'Inconclusive'),
+    ]:
+        first, second = set(report['before'][field]), set(report['after'][field])
+        for item in sorted(first | second):
+            side = (
+                'Both'
+                if item in first & second
+                else 'Before'
+                if item in first
+                else 'After'
+            )
+            graph.node((field, item), item.partition(': ')[0], title, item, scope=side)
+    return graph
 
 
 def _dependencies(
@@ -442,6 +552,12 @@ def command(
         description="Offline directed graph projections of MODEL's checked reasoning.",
     )
     parser.add_argument('file', type=Path)
+    parser.add_argument(
+        '--compare',
+        type=Path,
+        metavar='AFTER',
+        help='compare the input ontology with a newer snapshot',
+    )
     parser.add_argument('-o', '--output', type=Path, help='write a new file')
     parser.add_argument(
         '--json',
@@ -450,7 +566,7 @@ def command(
     )
     args = parser.parse_args(argv)
     try:
-        data = explore(args.file)
+        data = explore(args.file, compare=args.compare)
         content = (
             json.dumps(data, indent=2, ensure_ascii=False)
             if args.json
@@ -471,6 +587,7 @@ def explore(
     path: str | Path,
     *,
     source: str | None = None,
+    compare: str | Path | None = None,
 ) -> dict[str, object]:
     """
     Construct graph views with identifiers local to each view.
@@ -481,6 +598,8 @@ def explore(
         Ontology location.
     source : str, optional
         In-memory text overriding the file contents.
+    compare : str or Path, optional
+        Updated ontology to compare against the original input.
 
     Returns
     -------
@@ -494,7 +613,16 @@ def explore(
     """
     path = Path(path).resolve()
     text = read_buffer(path) if source is None else source
-    program = checked(text, path)
+    comparison = None
+    if compare is not None:
+        before = prepare(text, path)
+        path = Path(compare).resolve()
+        text = read_buffer(path)
+        after = prepare(text, path)
+        comparison = compare_versions(before, after)
+        program = after.program
+    else:
+        program = checked(text, path)
     report = getattr(program[1], 'schema', {}).get('analogy')
     graphs = [Graph(t) for t in ('Ontology', 'Inferences', 'Proofs')]
     status = ''
@@ -578,12 +706,22 @@ def explore(
     for scope, linked in programs.items():
         _dependencies(dependencies, scope, linked, graphs[-3:])
     graphs.extend((_proof_trees(graphs[-1]), dependencies))
+    if comparison is not None:
+        graphs.insert(0, _comparison(comparison))
     views = [g.data() for g in graphs if g.nodes]
     if not views:
         raise ValueError(
             'no object relationships, propositions, or proof goals to explore',
         )
-    return dict(name=program[0], file=path.name, status=status, views=views)
+    snapshot: dict[str, object] = dict(
+        name=program[0],
+        file=path.name,
+        status=status,
+        views=views,
+    )
+    if comparison is not None:
+        snapshot['comparison'] = comparison
+    return snapshot
 
 
 def explorer_html(

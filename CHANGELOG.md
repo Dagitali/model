@@ -56,6 +56,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Compare two versions with `model explore BEFORE --compare AFTER` to trace lost support, changed
+  dependencies, missing premises, redundant rules, and forced-empty classes.
 - Trace proved conclusions through intermediate steps and premises to source snapshots and versioned
   dictionary imports in the offline graph explorer.
 

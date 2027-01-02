@@ -1,0 +1,11 @@
+ontology: Animals
+version: 1
+classes:
+  - Mouse
+  - Mammal
+  - Animal
+  - Myth
+  - Ordinary
+rules:
+  mammal_animal: ?x is_a Mammal ⇒ ?x is_a Animal
+  mouse_mammal: ?x is_a Mouse ⇒ ?x is_a Mammal

@@ -14,6 +14,7 @@ Maintainer Notes
 
 - [Explore the Offline Examples](#explore-the-offline-examples)
 - [Generate a Snapshot](#generate-a-snapshot)
+- [Compare Ontology Versions](#compare-ontology-versions)
 - [Reading the Graph](#reading-the-graph)
 - [Python and Graph Data](#python-and-graph-data)
 - [Verification](#verification)
@@ -25,6 +26,7 @@ graph, styles, and controls.  It works offline.
 
 | File | Try this |
 | --- | --- |
+| [Version comparison] | Follow the lost support for the theorem about mice to the changed Animals module. |
 | [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
 | [Jerry] | In Proofs, open the proof tree for Jerry and follow the mammal rule to its two dictionaries. |
 | [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
@@ -50,6 +52,43 @@ Without `-o` the command writes to standard output.  Exit code 0 means the snaps
 successfully.  A blocked comparison remains explorable.  Use `model analogy verify` or `model prove`
 for a pass/fail gate.  Invalid input and file errors return 2.  The command never overwrites a file
 supplied with `-o`.
+
+## Compare Ontology Versions
+
+Compare two native first-order ontologies with the same entry namespace.  Each input resolves
+imports relative to its own location.  For a package update, keep separate project directories with
+their original locks and run `model sync PROJECT --frozen --offline` in each prepared workspace.
+Two copies of the entry file that share one updated dependency cannot reconstruct the old version.
+
+```sh
+uv run model explore examples/explorer/before/lesson.model --compare examples/explorer/after/lesson.model -o changes.html
+uv run model explore examples/explorer/before/lesson.model --compare examples/explorer/after/lesson.model --json
+```
+
+Open `changes.html` and select `Lesson.all_mice` in Comparison.  Follow the missing rule
+`Animals.mouse_mammal` back to Animals to compare the two source digests.  The lesson itself is
+unchanged.  Jerry’s mammal and animal memberships also lose support.  The remaining mammal-to-animal
+rule suggests a missing premise for Jerry, but the explorer never asserts it.  The other tabs show
+the updated ontology.
+
+The JSON `comparison` object includes changed module pins, claim changes, unresolved ground
+goals with candidate premises, and separate checks for each version.
+
+- **Changes** cover differences in ground Horn closure, explicit ground proofs, and named
+  first-order goals.  MODEL rechecks both sides against the full premises, so an alternative proof
+  can preserve a conclusion.  A removed goal or a rewritten statement is distinct from loss of proof
+  for an unchanged claim.  An undeclared ground symbol is marked UNDECLARED.
+- **Evidence** shows one set of supporting premises.  UNKNOWN means neither side follows.
+  REFUTED requires evidence for the opposite.  INCONCLUSIVE never establishes a loss.
+  Missing premises identify removed or modified supports.  Candidate premises are bounded
+  backward-search suggestions for open ground claims, not guaranteed repairs.
+- **Redundant rules** follow from the remaining premises when tested one at a time.  In this
+  example either duplicate rule can be removed individually.  Removing both changes the theory.
+- **Empty classes** cannot have a member under the premises.  The two axioms about Myth force
+  it to be empty.  A class with no known members can still admit one.
+
+Use `model diff` for RDF statement differences.  This comparison does not enumerate arbitrary
+first-order consequences or compare specialized solver results.
 
 ## Reading the Graph
 
@@ -118,6 +157,7 @@ from modellang_core import explore, explorer_html
 
 data = explore(Path("examples/search/logic.model"))
 html = explorer_html(data)
+versions = explore(Path("examples/search/logic.model"), compare="examples/search/open.model")
 for view in data["views"]:
     print(view["title"], len(view["nodes"]), len(view["edges"]))
 ```
@@ -139,9 +179,10 @@ python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/int
 
 Run `make check-release` to test graph rendering outside the checkout with both Python
 distributions.  To test the controls with jsdom 21 installed, run
-`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html and
-jerry.html.  The test executes the supplied HTML, so use only trusted examples.
+`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html,
+jerry.html, and changes.html.  The test executes the supplied HTML, so use only trusted examples.
 
+[Version comparison]: ../../examples/explorer/changes.html
 [Geometry]: ../../examples/explorer/geometry.html
 [Jerry]: ../../examples/explorer/jerry.html
 [Blocked comparison]: ../../examples/explorer/partial.html
