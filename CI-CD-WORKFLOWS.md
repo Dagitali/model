@@ -54,7 +54,7 @@ persistence.
 
 Pushes to `main`, `develop`, and the feature, bugfix, release, hotfix, chore, ci, and docs branch
 families run source and release record checks.  PRs and merge groups targeting `main` or `develop`
-also run the routing guard and the three [dependency audits](#security-checks).
+also run the routing guard and the five [security checks](#security-checks).
 
 Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
 same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
@@ -103,13 +103,26 @@ The scheduled, manual, and reusable jobs run pip-audit for locked runtime and qu
 npm audit for editor dependencies, including build tools.  Advisory queries send package names and
 versions to PyPI or npm.  The quality audit includes Popo's registry dependencies.  Follow the
 [Git dependency review] for the pinned Popo revision itself.  The jobs apply no automatic fixes.
+Both Python jobs check lock freshness and audit exact versions across all platforms by removing
+environment markers from the advisory input only.  The container build retains markers and hashes.
 GitHub retains available reports for 14 days even if the audit fails.
+
+Gitleaks checks the full fetched history with redaction.  Ruff records counts for all Python
+security rules across the package, tools, and examples.  The selected blocking rules in the workflow
+include dynamic execution, unsafe deserialization, and disabled certificate checks.  Review the
+other counts with `ruff check --isolated --select S modellang_core tools examples`.
+
+The enterprise job builds the order example, generates a CycloneDX inventory, and fails on high or
+critical Trivy findings.  A passing scan allows the job to compare the container and Python results,
+including evidence.  Refresh scanner and base image digests after reviewing updates.
 
 | Audit | Artifact | Report |
 | --- | --- | --- |
 | Runtime | `runtime-audit` | `audit.json` |
 | Quality | `quality-audit` | `quality-audit.json` |
 | Editor | `editor-audit` | `editor-audit.json` |
+| Source and history | `source-security` | `security.json` and `gitleaks.log` |
+| Enterprise image | `container-audit` | `container-sbom.json` and `container-audit.json` |
 
 ### SBOM
 
@@ -186,6 +199,8 @@ flowchart TD
     A1 --> S["Source checks on Python 3.13 and 3.14"]
     A2 --> S
     A3 --> S
+    G --> A4["Source and history checks"] --> S
+    G --> A5["Enterprise image audit"] --> S
     P --> M["Documentation"]
     P --> C["Continuous integration"]
     C --> A["Guardrails"]

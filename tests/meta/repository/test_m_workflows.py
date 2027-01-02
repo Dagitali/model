@@ -66,6 +66,28 @@ def workflow(
 class TestWorkflow(SubtestSuite):
     """Check GitHub Actions workflow boundaries."""
 
+    def test_container_security(self: Self) -> None:
+        """Check wheel locks, image pins, and report retention."""
+        policy = workflow('security')
+        for image in ('GITLEAKS', 'TRIVY'):
+            assert re.fullmatch(r'[^@]+@sha256:[0-9a-f]{64}', policy['env'][image])
+        recipe = (ROOT / 'examples/enterprise/Dockerfile').read_text(encoding='utf8')
+        assert re.search(r'^FROM python:\S+@sha256:[0-9a-f]{64}$', recipe, re.M)
+        assert '--require-hashes -r /runtime.txt' in recipe
+        assert '--no-index --no-deps /wheels/' in recipe
+        steps = policy['jobs']['container-audit']['steps']
+        commands = '\n'.join(step.get('run', '') for step in steps)
+        assert 'uv lock --check' in commands
+        assert '--no-hashes' not in commands
+        assert '--format cyclonedx' in commands
+        assert '--severity HIGH,CRITICAL --exit-code 1' in commands
+        assert '--container' in commands
+        assert 'always()' in steps[-2]['if']
+        assert set(steps[-2]['with']['path'].split()) == {
+            'container-audit.json',
+            'container-sbom.json',
+        }
+
     def test_contributor_permissions(self: Self) -> None:
         """Keep contributor jobs read-only and free of deployment access."""
         for path in (ROOT / '.github/workflows').glob('*.yml'):
@@ -134,10 +156,24 @@ class TestWorkflow(SubtestSuite):
 
         policy = workflow('security')
         assert {'workflow_call', 'schedule', 'workflow_dispatch'} <= policy['on'].keys()
+        for job in ('audit', 'quality-audit'):
+            steps = policy['jobs'][job]['steps']
+            commands = '\n'.join(step.get('run', '') for step in steps)
+            assert commands.index('uv lock --check') < commands.index('uv export')
+            assert "cut -d ';' -f 1" in commands
+        source = policy['jobs']['source-security']['steps']
+        assert source[0]['with']['fetch-depth'] == '0'
+        assert any('ruff check --isolated' in step.get('run', '') for step in source)
+        for name in ('source-security', 'container-audit'):
+            job = policy['jobs'][name]
+            assert job['permissions'] == {'contents': 'read'}
+            assert 'continue-on-error' not in job
+            assert all('continue-on-error' not in step for step in job['steps'])
         for name, command in (
             ('audit', 'pip-audit@'),
             ('quality-audit', 'pip-audit@'),
             ('editor-audit', 'npm audit --package-lock-only --include=dev'),
+            ('source-security', '--redact=100'),
         ):
             job = policy['jobs'][name]
             assert job['permissions'] == {'contents': 'read'}
@@ -148,6 +184,18 @@ class TestWorkflow(SubtestSuite):
             assert 'if' not in audit and 'continue-on-error' not in audit
             assert 'always()' in steps[-1]['if']
             assert steps[-1]['uses'].startswith('actions/upload-artifact@')
+
+    def test_dependency_pins(self: Self) -> None:
+        """Check dependency parity and immutable hook revisions."""
+        import yaml  # type: ignore[import-untyped]
+
+        project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
+        requirements = (ROOT / 'requirements.txt').read_text(encoding='utf8')
+        assert requirements.splitlines() == project['project']['dependencies']
+        config = (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
+        for hook in yaml.safe_load(config)['repos']:
+            if hook['repo'] not in ('local', 'meta'):
+                assert re.fullmatch('[0-9a-f]{40}', hook['rev']), hook['repo']
 
     def test_disposable_installation(self: Self) -> None:
         """

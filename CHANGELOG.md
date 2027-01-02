@@ -58,6 +58,12 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Raised minimum versions for cryptography, RDFLib, SymPy, and Z3 while retaining the RDFLib 8 upper
+  bound.  Pinned external pre-commit hooks and the enterprise example base image.
+- Added cross-platform dependency audits, redacted Git history checks, Python security checks, and
+  an inventory and vulnerability scan for the enterprise image.  Container builds now require the
+  hashed runtime export described in `SDK.md`.
+
 ## [0.9.0] - 2027-01-02
 
 [MODEL v0.9.0] — Added bounded REST and MCP reasoning, review of AI-generated claims, and matching

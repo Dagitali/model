@@ -5,7 +5,7 @@
 #
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
-# Audit Python and editor dependencies on demand, on schedule, and for PR gates.
+# Check dependencies, source, history, and the enterprise image on demand, on schedule, and for PR gates.
 #
 # Responsibilities
 # - Audit resolved runtime dependencies against public vulnerability advisories.
@@ -17,9 +17,9 @@
 # - Each job declares the minimum permissions it needs.
 # - External GitHub Actions are pinned to full commit SHAs to reduce supply-
 #   chain risk.
-# - This is dependency auditing, not source review or infrastructure analysis.
+# - Never upload raw secret matches or mount the Docker socket in scanners.
 # - Keep audit tooling separate from the environment being inspected.
-# - Exclude the local distribution and pip from the runtime dependency list.
+# - Audit all locked registry versions, including other platforms.
 # - Review Popo by Git revision and audit its registry dependencies.
 # - Advisory queries send dependency names and versions to PyPI or npm. No credentials
 #   are required. Never use automatic fixes in this workflow.
@@ -52,7 +52,8 @@ env:
   EDITOR_AUDIT_ARTIFACT_NAME: editor-audit
   EDITOR_AUDIT_FILENAME: editor-audit.json
   PIP_AUDIT_VERSION: '2.10.1'
-  PACKAGE_DISTRIBUTION_NAME: modellang-core
+  GITLEAKS: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f  # v8.30.1
+  TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36  # v0.77.0
   QUALITY_AUDIT_FILENAME: quality-audit.json
   QUALITY_AUDIT_ARTIFACT_NAME: quality-audit
 
@@ -81,12 +82,14 @@ jobs:
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
-          editable: 'false'
+          install: 'false'
 
-      - name: Prepare runtime requirements
+      - name: Verify lock and prepare all runtime platforms
         run: |
-          uv pip freeze --exclude "$PACKAGE_DISTRIBUTION_NAME" --exclude pip \
-            > "$RUNNER_TEMP/runtime-requirements.txt"
+          uv lock --check
+          uv export --frozen --no-default-groups --no-emit-project --no-hashes \
+            --no-annotate --no-header | cut -d ';' -f 1 | sort -u > "$RUNNER_TEMP/runtime-requirements.txt"
+          test -s "$RUNNER_TEMP/runtime-requirements.txt"
 
       - name: Audit resolved runtime dependencies
         run: |
@@ -128,8 +131,10 @@ jobs:
       - name: Prepare quality requirements
         run: |
           # Popo is reviewed by Git revision. Keep its registry dependencies.
+          uv lock --check
           uv export --frozen --only-group quality --no-emit-package popo --no-hashes \
-            --no-annotate --output-file "$RUNNER_TEMP/quality.txt"
+            --no-annotate --no-header | cut -d ';' -f 1 | sort -u > "$RUNNER_TEMP/quality.txt"
+          test -s "$RUNNER_TEMP/quality.txt"
 
       - name: Audit resolved quality dependencies
         run: |
@@ -178,3 +183,109 @@ jobs:
           path: ${{ env.EDITOR_AUDIT_FILENAME }}
           if-no-files-found: error
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  source-security:
+    name: Check source and history
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan Git history without exporting matched content
+        shell: bash
+        run: |
+          docker run --rm --network=none -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            "$GITLEAKS" git --redact=100 --no-banner --log-opts="--all -m HEAD" . \
+            2>&1 | tee gitleaks.log
+
+      - name: Set up Python
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          install: 'false'
+
+      - name: Check Python security rules
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          uv run --only-group quality --frozen ruff check --isolated --select S \
+            --statistics --output-format=json --output-file=security.json --exit-zero modellang_core tools examples
+          uv run --only-group quality --frozen ruff check --isolated \
+            --select S102,S104,S106,S107,S108,S113,S301,S307,S501,S506,S602,S605,S611,S701 \
+            modellang_core tools examples
+
+      - name: Retain source reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
+        with:
+          name: source-security
+          path: |
+            gitleaks.log
+            security.json
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  container-audit:
+    name: Verify enterprise image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Build from the locked runtime
+        shell: bash
+        run: |
+          uv lock --check
+          context=$(mktemp -d)
+          uv build --wheel --out-dir "$context"
+          uv export --frozen --no-default-groups --no-emit-project --no-annotate > "$context/runtime.txt"
+          cp examples/enterprise/Dockerfile "$context/"
+          docker build -t model-orders:local "$context"
+          docker save model-orders:local -o "$RUNNER_TEMP/orders.tar"
+
+      - name: Generate inventory and audit image
+        shell: bash
+        run: |
+          scan_image() {
+            docker run --rm -v "$RUNNER_TEMP/orders.tar:/orders.tar:ro" \
+              "$TRIVY" image --input /orders.tar --scanners vuln "$@"
+          }
+          scan_image --format cyclonedx > container-sbom.json
+          scan_image --severity HIGH,CRITICAL --exit-code 1 --format json > container-audit.json
+
+      - name: Retain inventory and findings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
+        with:
+          name: container-audit
+          path: |
+            container-sbom.json
+            container-audit.json
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      - name: Compare container evidence with the Python client
+        shell: bash
+        run: |
+          client=$(mktemp -d)
+          cp examples/enterprise/orders.{model,mjs} "$client/"
+          npm install --prefix "$client" --offline --ignore-scripts --no-audit --no-fund "$PWD/sdk/node"
+          .venv/bin/python examples/enterprise/orders.py > "$client/python.json"
+          node "$client/orders.mjs" --container > "$client/container.json"
+          diff -u <(jq -S . "$client/python.json") <(jq -S . "$client/container.json")

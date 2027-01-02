@@ -1,4 +1,4 @@
-cryptography>=46
-rdflib>=7.1,<8
-sympy>=1.13
-z3-solver>=4.12
+cryptography>=51.0.1
+rdflib>=7.6.0,<8
+sympy>=1.14.0
+z3-solver>=5.5.0.0
