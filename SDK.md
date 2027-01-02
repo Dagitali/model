@@ -20,6 +20,8 @@ MODEL source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
 - [Ask the Same Question in Two Languages](#ask-the-same-question-in-two-languages)
+- [Check an Order Release](#check-an-order-release)
+  - [Run the SDK in a Container](#run-the-sdk-in-a-container)
 - [Unified Reasoning](#unified-reasoning)
 - [Interface Guarantees](#interface-guarantees)
 - [Local Protocol](#local-protocol)
@@ -86,6 +88,62 @@ For an in-memory model, use `v1.check(source=text)` or `model.check({source: tex
 input is required.  Use `file` for imports so that the engine can resolve dependencies relative to
 the entry file.  Relative paths use the MODEL process working directory.  In Node.js, set
 `new Client({cwd: projectRoot})` to resolve paths from a different directory.  Data files use UTF-8.
+
+## Check an Order Release
+
+The [order policy] contains only fictional orders.  A paid order that passed inspection is a release
+candidate.  A blocked order is explicitly excluded.  Both clients read the same UTF-8 file beside
+the script and call `infer` with the logic engine.  The [Python example] runs in process.  The
+[Node.js example] sends three inline requests in one local batch.
+
+After installing both clients, run the examples from the source root.  Compare the parsed JSON so
+differences in whitespace and Unicode escaping do not affect the check.
+
+```sh
+python examples/enterprise/orders.py > python-orders.json
+node examples/enterprise/orders.mjs > node-orders.json
+python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("node-orders.json")))'
+```
+
+| Order | Status | Evidence |
+| --- | --- | --- |
+| Alpha | `PROVED` | Payment and inspection facts satisfy the `release` rule. |
+| Beta | `UNKNOWN` | Payment is recorded. Neither inspection nor a block is established. |
+| Gamma | `DISPROVED` | The `block` rule establishes the opposite of the claim. |
+
+The comparison exits with zero when the complete arrays match, including `evidence`.  Inspect
+`evidence[0].explanation` to trace the result.  Use `status` for branching.  Explanations can change
+between releases.  Route missing evidence, conflicting premises, and failed requests to review.
+These scripts report eligibility and never release an order.
+
+Keep real identifiers and the mapping to internal records outside the ontology.  Send only the
+predicates required for the decision.  Explanations and errors can repeat input values.  Restrict
+access to evidence and keep raw requests, responses, and credentials out of application logs.
+
+### Run the SDK in a Container
+
+The [Dockerfile] packages the Python CLI.  Node.js runs on the host and exchanges JSON Lines with
+`model sdk` over standard streams.  This example uses a trusted local Docker engine, the source
+tree, and one verified wheel in `dist/` from the same release as the Node.js client.
+
+```sh
+context=$(mktemp -d)
+cp examples/enterprise/Dockerfile dist/modellang_core-*.whl "$context/"
+docker build --tag model-orders:local "$context"
+node examples/enterprise/orders.mjs --container > container-orders.json
+python -c 'import json, sys; sys.exit(json.load(open("python-orders.json")) != json.load(open("container-orders.json")))'
+```
+
+Only the wheel and Dockerfile enter the [build context].  Building downloads the base image and
+runtime dependencies.  For deployment, pin the reviewed base image digest and install audited
+dependency versions from an approved source.  The runtime uses a non-root user, a read-only
+filesystem, no network, and explicit memory, CPU, and process limits.  The [container options]
+publish no ports and mount no host files.  The client supplies `sdk` after the image name and keeps
+stdin open with `-i`.  A local container exits after the batch.
+
+Keep Docker access with the trusted operator.  Do not accept a caller-supplied image, command, or
+path.  The JSON Lines interface also accepts file requests.  For inline-only access with deadlines
+and cancellation, see [Bounded Reasoning Services](#bounded-reasoning-services).
 
 ## Unified Reasoning
 
@@ -299,7 +357,13 @@ RDF workflows.
 [graph exchange]: docs/interop/README.md
 [Unified reasoning]: docs/reasoning/README.md
 [release archive]: docs/releases/README.md
+[Dockerfile]: examples/enterprise/Dockerfile
+[Node.js example]: examples/enterprise/orders.mjs
+[order policy]: examples/enterprise/orders.model
+[Python example]: examples/enterprise/orders.py
 [example file]: examples/negation.model
+[build context]: https://docs.docker.com/build/concepts/context/
+[container options]: https://docs.docker.com/reference/cli/docker/container/run/
 [GitHub release]: https://github.com/Dagitali/model/releases
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json
