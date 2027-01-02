@@ -58,6 +58,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Security checks reject stale Python and editor locks.  CI retains filtered dependency results,
+  secret scan outcomes, and static analysis counts even when a check fails.
 - Raised minimum versions for cryptography, RDFLib, SymPy, and Z3 while retaining the RDFLib 8 upper
   bound.  Pinned external pre-commit hooks and the enterprise example base image.  Hook installation
   and configuration changes now require full commit IDs for external repositories.

@@ -85,7 +85,7 @@ class TestWorkflow(SubtestSuite):
         steps = workflow('security')['jobs']['container-audit']['steps']
         script = next(s['run'] for s in steps if 'convert_report' in s.get('run', ''))
         _, _, query = script.partition('expected.json" \'')
-        check, _, _ = query.partition("' container-sbom.json")
+        check, _, _ = query.partition('\' "$RUNNER_TEMP/container-sbom.json"')
         expected = tmp_path / 'expected.json'
         model = {'name': 'modellang-core', 'version': '1.0.0'}
         lib = {'name': 'example', 'version': '2.0.0'}
@@ -133,9 +133,9 @@ class TestWorkflow(SubtestSuite):
         assert '--severity HIGH,CRITICAL --exit-code 1' in commands
         assert '--container' in commands
         assert 'always()' in steps[-2]['if']
-        assert set(steps[-2]['with']['path'].split()) == {
-            'container-audit.json',
-            'container-sbom.json',
+        assert set(steps[-2]['with']['path'].splitlines()) == {
+            '${{ runner.temp }}/container-audit.json',
+            '${{ runner.temp }}/container-sbom.json',
         }
 
     def test_contributor_permissions(self: Self) -> None:
@@ -210,7 +210,8 @@ class TestWorkflow(SubtestSuite):
             steps = policy['jobs'][job]['steps']
             commands = '\n'.join(step.get('run', '') for step in steps)
             assert commands.index('uv lock --check') < commands.index('uv export')
-            assert "cut -d ';' -f 1" in commands
+            assert 'uv export --frozen' in commands
+            assert '--no-deps --disable-pip --strict' in commands
         source = policy['jobs']['source-security']['steps']
         assert source[0]['with']['fetch-depth'] == '0'
         assert any('ruff check --isolated' in step.get('run', '') for step in source)
@@ -347,9 +348,12 @@ class TestWorkflow(SubtestSuite):
         audit, upload = job['steps'][-2:]
         assert audit['working-directory'] == 'tools/client'
         assert '--json' in audit['run']
-        assert '> "$GITHUB_WORKSPACE/$EDITOR_AUDIT_FILENAME"' in audit['run']
-        assert 'hashFiles(env.EDITOR_AUDIT_FILENAME)' in upload['if']
-        assert upload['with']['path'] == '${{ env.EDITOR_AUDIT_FILENAME }}'
+        assert audit['run'].index('npm ci --dry-run') < audit['run'].index('npm audit')
+        assert 'always()' in upload['if']
+        assert (
+            upload['with']['path']
+            == '${{ runner.temp }}/${{ env.EDITOR_AUDIT_FILENAME }}'
+        )
         assert upload['with']['name'] == '${{ env.EDITOR_AUDIT_ARTIFACT_NAME }}'
         assert upload['with']['retention-days'] == '${{ env.ARTIFACT_RETENTION_DAYS }}'
         assert policy['env']['EDITOR_AUDIT_FILENAME'] == 'editor-audit.json'
@@ -691,6 +695,126 @@ class TestWorkflow(SubtestSuite):
         assert 'uvx --from' in inventory
         assert '.venv/bin/python --pyproject pyproject.toml' in inventory
         assert '--validate' in inventory
+
+    @pytest.mark.skipif(
+        os.name == 'nt' or not all(map(shutil.which, ('bash', 'jq'))),
+        reason='Security workflow steps require Bash and jq',
+    )
+    @pytest.mark.parametrize(
+        ('job', 'command', 'filename', 'case', 'expected'),
+        [
+            ('audit', 'uvx', 'audit.json', 'stale', 1),
+            ('audit', 'uvx', 'audit.json', 'advisory', 1),
+            ('quality-audit', 'uvx', 'quality-audit.json', 'platforms', 0),
+            ('quality-audit', 'uvx', 'quality-audit.json', 'url', 2),
+            ('editor-audit', 'npm audit', 'editor-audit.json', 'stale', 1),
+            ('editor-audit', 'npm audit', 'editor-audit.json', 'advisory', 1),
+            ('source-security', 'docker run', 'gitleaks.log', 'findings', 10),
+            ('source-security', 'docker run', 'gitleaks.log', 'error', 2),
+            ('source-security', 'ruff check', 'security.json', 'S102', 1),
+            ('source-security', 'ruff check', 'security.json', 'S101', 0),
+        ],
+    )
+    def test_security_reports(
+        self: Self,
+        tmp_path: Path,
+        job: str,
+        command: str,
+        filename: str,
+        case: str,
+        expected: int,
+    ) -> None:
+        """
+        Exercise failure propagation and report filtering with offline tools.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated runner directory.
+        job, command, filename : str
+            Workflow job, command selector, and retained report.
+        case : str
+            Simulated scanner outcome.
+        expected : int
+            Required exit status.
+        """
+        policy = workflow('security')
+        definition = policy['jobs'][job]
+        (script,) = (
+            step['run']
+            for step in definition['steps']
+            if command in step.get('run', '')
+        )
+        stubs = """
+        docker() {
+          echo PRIVATE_SAMPLE >&2
+          echo PRIVATE_SAMPLE
+          if [[ $CASE == findings ]]; then return 10; else return 2; fi
+        }
+        uv() {
+          echo PRIVATE_SAMPLE >&2
+          case "$1" in
+            lock) [[ $CASE != stale ]] ;;
+            export)
+              if [[ $CASE == url ]]; then echo 'pkg @ https://PRIVATE_SAMPLE'; return; fi
+              echo 'pkg==2 ; sys_platform == "win32"'
+              echo 'pkg==1 ; sys_platform == "linux"'
+              ;;
+            run)
+              jq -n --arg code "$CASE" '[{code:$code,count:1,message:"PRIVATE_SAMPLE"}]' > counts.json
+              ;;
+          esac
+        }
+        uvx() {
+          echo PRIVATE_SAMPLE >&2
+          if [[ $CASE == advisory ]]; then
+            echo '{"dependencies":[{"name":"pkg","version":"1","vulns":[{"id":"example","description":"PRIVATE_SAMPLE"}]}]}' > raw.json
+            return 1
+          fi
+          echo '{"dependencies":[{"name":"pkg","version":"1","vulns":[]},{"name":"pkg","version":"2","vulns":[]}]}' > raw.json
+        }
+        npm() {
+          echo PRIVATE_SAMPLE >&2
+          if [[ $1 == ci ]]; then [[ $CASE != stale ]]; return; fi
+          echo '{"metadata":{"vulnerabilities":{"total":1}},"vulnerabilities":{"pkg":{"name":"pkg","title":"PRIVATE_SAMPLE"}}}'
+          return 1
+        }
+        """
+        result = subprocess.run(
+            ['bash', '-eo', 'pipefail', '-c', stubs + script],
+            cwd=tmp_path,
+            env=os.environ
+            | policy['env']
+            | definition.get('env', {})
+            | {
+                'CASE': case,
+                'RUNNER_TEMP': str(tmp_path),
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == expected, result.stderr
+        report = (tmp_path / filename).read_text(encoding='utf8')
+        assert report.strip()
+        assert 'PRIVATE_SAMPLE' not in report + result.stdout + result.stderr
+        if case == 'platforms':
+            assert (tmp_path / 'pins.txt').read_text().splitlines() == [
+                'pkg==1',
+                'pkg==2',
+            ]
+        elif case == 'stale':
+            assert 'lock check failed' in report
+        elif case == 'advisory':
+            assert 'pkg' in report
+        elif case.startswith('S'):
+            assert json.loads(report)[0]['blocking'] == bool(expected)
+        else:
+            assert (
+                case in report
+                or case == 'url'
+                and 'invalid dependency export' in report
+            )
 
     def test_source_checks_on_each_quality_python(self: Self) -> None:
         """Keep the same source checks active on both quality interpreters."""
