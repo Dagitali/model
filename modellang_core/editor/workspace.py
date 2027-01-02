@@ -9,16 +9,18 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
 
 from ..language.syntax import parse
 from ..lexical import ID
 from ..ontology import STD
-from ..ontology.standard_library import standard_terms
-from ..ontology.vocabulary import dictionary_terms, validate_dictionary
+from ..ontology.standard_library import StandardTerm, declaration_terms, standard_terms
+from ..ontology.vocabulary import key as label_key
+from ..ontology.vocabulary import validate_dictionary
 from .document import Doc, overlay
-from .positions import offset, path_of, protected, span
+from .positions import code, offset, path_of, protected, span
 
 # SECTION: CONSTANTS
 
@@ -92,6 +94,97 @@ sequences discover conjectures structures induction natural_functions citations
 analogy physics chemistry biology geology meteorology astronomy computer_science
 categories
 """.split()
+
+
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryMatch:
+    """A writable reference paired with its canonical source declaration."""
+
+    reference: str
+    term: StandardTerm
+    filter_text: str
+    uri: str
+
+    @property
+    def detail(self: Self) -> str:
+        """
+        Identify the term and any locked publisher and version.
+
+        Returns
+        -------
+        str
+            Plain text for hover, completion, and diagnostic links.
+        """
+        from ..distribution.packages import DictionaryTerm
+
+        detail = f'{self.term.name} · {self.term.kind}'
+        if isinstance(self.term, DictionaryTerm):
+            detail += f' · {self.term.publisher} {self.term.version}'
+            if self.term.source:
+                detail += f' · {self.term.source}'
+        return detail
+
+    @property
+    def location(self: Self) -> dict[str, Any]:
+        """
+        Locate the original identifier at its declaration.
+
+        Returns
+        -------
+        dict
+            Source URI and UTF-16 range for Go to Definition.
+        """
+        line = self.term.declaration.splitlines()[0]
+        start = line.index(self.term.symbol)
+        return dict(
+            uri=self.uri,
+            range=span(self.term.line - 1, line, start, start + len(self.term.symbol)),
+        )
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def dictionary_kind(
+    section: str,
+    head: str,
+) -> str | None:
+    """
+    Restrict suggestions where syntax requires one declaration kind.
+
+    Parameters
+    ----------
+    section : str
+        Current top-level block.
+    head : str
+        Text preceding the reference.
+
+    Returns
+    -------
+    str or None
+        Expected dictionary kind, or None for mixed contexts.
+    """
+    if (
+        section in ('instances', 'instance_of', 'is_a')
+        and ':' in head
+        or re.search(
+            r'(?:\b(?:is_a|instance_of)|^\s+(?:domain|range|disjoint_with|equivalent_to):)\s+$',
+            head,
+        )
+    ):
+        return 'class'
+    if re.search(r'\bhas_a\s+$', head):
+        return 'predicate'
+    return None
 
 
 # !SECTION
@@ -174,7 +267,7 @@ class Workspace:
                 for k, v in MATH.items()
                 if k.startswith(math[1])
             ]
-        alias = re.search(rf'({ID})\.{ID}?$', head) or re.search(rf'({ID})\.$', head)
+        alias = re.search(rf'({ID})\.\w*$', head)
         if section == 'imports' and head.startswith(' '):
             if 'pkg.' not in head and 'std.' not in head:
                 for path in sorted(doc.path.parent.glob('*.model')):
@@ -211,24 +304,8 @@ class Workspace:
                 target = doc.target(alias[1])
                 if not target or not (target.exists() or target in self.buffers):
                     return []
-                owner = self.doc(target)
+                owner = self.doc(target, imported=True)
             else:
-                if match := re.search(
-                    r'(?:\b(?:is_a|instance_of)|^\s+(?:domain|range):)\s+(\w*)$'
-                    if section not in ('instances', 'instance_of')
-                    else r':\s+(\w*)$',
-                    head,
-                ):
-                    end = col
-                    while end < len(line) and (line[end].isalnum() or line[end] == '_'):
-                        end += 1
-                    for ref, word in self.dictionary_classes(doc, match[1]).items():
-                        add(ref, 7, 'Dictionary class')
-                        options[ref]['filterText'] = word
-                        options[ref]['textEdit'] = dict(
-                            range=span(i, line, match.start(1), end),
-                            newText=ref,
-                        )
                 if section == 'classes' and head.startswith('    ') and doc.level >= 17:
                     from ..ontology.concepts import KEYS as CLASS_FIELDS
 
@@ -288,65 +365,232 @@ class Workspace:
                 if 'apply:' in head and kind != 'rules':
                     continue
                 add(name, 7 if kind == 'classes' else 6, kind + ' · ' + owner.path.name)
+            token = re.search(rf'(?<![?\w.])(?:({ID})\.)?(\w*)$', head)
+            if token and doc.imports and '#' not in head:
+                category = dictionary_kind(section, head[: token.start()])
+                if (
+                    category
+                    or alias
+                    or section
+                    in (
+                        'facts',
+                        'rules',
+                        'proofs',
+                        'theorems',
+                        'lemmas',
+                        'axioms',
+                        'queries',
+                        'definitions',
+                        'properties',
+                    )
+                ):
+                    end = col
+                    while end < len(line) and (line[end].isalnum() or line[end] == '_'):
+                        end += 1
+                    for match in self.dictionary_matches(
+                        doc,
+                        token[0],
+                        category,
+                        prefix=True,
+                    ):
+                        label = match.term.symbol if alias else match.reference
+                        options[label] = dict(
+                            label=label,
+                            kind=7 if match.term.kind == 'class' else 6,
+                            detail=match.detail,
+                            documentation=match.term.declaration,
+                            filterText=match.filter_text,
+                            textEdit=dict(
+                                range=span(i, line, token.start(2), end),
+                                newText=label,
+                            ),
+                        )
         return list(options.values())
 
-    def dictionary_classes(
+    def dictionary_at(
         self: Self,
         doc: Doc,
-        prefix: str,
-    ) -> dict[str, str]:
+        pos: dict[str, int],
+    ) -> list[DictionaryMatch]:
         """
-        Find qualified class completions even in an unfinished parent file.
+        Find exact dictionary spellings without shadowing local declarations.
 
         Parameters
         ----------
         doc : Doc
-            Importing document.
-        prefix : str
-            Partial identifier at the cursor.
+            Importing source buffer.
+        pos : dict
+            Cursor position in UTF-16 units.
 
         Returns
         -------
-        dict
-            Qualified replacements mapped to matching English spellings.
+        list
+            All suitable definitions, retaining ambiguity.
         """
-        dictionaries = {}
-        matches: dict[str, str] = {}
-        for alias, rel in sorted(doc.imports.items()):
-            target = doc.target(alias)
-            if target is None:
+        i, line, col = doc.position(pos)
+        section = doc.sections[i]
+        if not doc.imports or section in ('imports', 'vocabulary', 'provenance'):
+            return []
+        for token in re.finditer(rf'(?<![?\w.])(?:({ID})\.)?(\w+)', code(line)):
+            if not token.start(2) <= col <= token.end():
                 continue
+            if not token[1] and token[2] in doc.symbols:
+                return []
+            kind = dictionary_kind(section, line[: token.start()])
+            matches = list(self.dictionary_matches(doc, token[0], kind))
+            canonical = [item for item in matches if item.reference == token[0]]
+            return canonical or matches
+        return []
+
+    def dictionary_matches(
+        self: Self,
+        doc: Doc,
+        token: str,
+        kind: str | None,
+        *,
+        prefix: bool = False,
+    ) -> Iterator[DictionaryMatch]:
+        """
+        Search direct imports by ID, localized label, alias, or inflection.
+
+        Parameters
+        ----------
+        doc : Doc
+            Importing document, possibly incomplete.
+        token : str
+            Spelling with an optional import qualifier.
+        kind : str or None
+            Required declaration category, if known.
+        prefix : bool, optional
+            Allow partial spellings for completion.
+
+        Yields
+        ------
+        DictionaryMatch
+            One canonical result per namespace and term.
+        """
+        from ..distribution.packages import DictionaryTerm, installed
+
+        qualifier, _, word = token.rpartition('.')
+        needle = word.casefold()
+        project = None
+        seen = set()
+        for alias, rel in sorted(doc.imports.items()):
+            if qualifier and qualifier != alias:
+                continue
+            labels: dict[str, dict[str, list[str]]] = {}
             try:
-                if rel.endswith('.model') and target in self.buffers:
-                    text = self.buffers[target]
-                elif target.is_file():
-                    text = target.read_text(encoding='utf8')
+                if rel.startswith('pkg.') and not rel.endswith('.model'):
+                    if project is None:
+                        project = installed(doc.path.parent.parent)
+                    project.resolve(doc.path, rel[4:])
+                    terms = project.dictionary('', rel, False)
                 else:
-                    continue
-                if target.parent == STD:
-                    for term in standard_terms(target, text):
-                        if term.kind == 'class' and term.symbol.casefold().startswith(
-                            prefix.casefold(),
-                        ):
-                            matches[f'{alias}.{term.symbol}'] = term.symbol
-                    continue
-                if 'vocabulary' not in text:
-                    continue
-                dictionaries[alias] = validate_dictionary(text, target)
+                    path = doc.target(alias)
+                    if not path:
+                        continue
+                    text = (
+                        path.read_text(encoding='utf8')
+                        if protected(path)
+                        else self.doc(path).text
+                    )
+                    if path.parent == STD:
+                        terms = standard_terms(path, text)
+                    else:
+                        if 'vocabulary' not in text:
+                            continue
+                        labels = validate_dictionary(text, path).labels
+                        terms = [
+                            term
+                            for term in declaration_terms(rel, path, text)
+                            if term.symbol in labels
+                        ]
             except (OSError, ValueError, RecursionError):
-                continue  # Import diagnostics remain available while editing.
-        for kind, word, reference in dictionary_terms(dictionaries):
-            if (
-                kind == 'class'
-                and '.' not in word
-                and word.startswith(prefix.casefold())
+                continue  # The importer reports invalid or unavailable sources.
+            for term in terms:
+                if (kind and kind != term.kind) or term.name in seen:
+                    continue
+                localized = (
+                    term.labels
+                    if isinstance(term, DictionaryTerm)
+                    else labels.get(term.symbol, {})
+                )
+                forms = dict.fromkeys(
+                    [
+                        term.symbol.casefold(),
+                        term.label.casefold().replace(' ', '_'),
+                        *(
+                            label_key(label, lang, term.kind).replace(' ', '_')
+                            for lang, words in localized.items()
+                            for label in words
+                        ),
+                    ],
+                )
+                if not any(
+                    key == needle or prefix and key.startswith(needle) for key in forms
+                ):
+                    continue
+                seen.add(term.name)
+                path = Path(term.path)
+                yield DictionaryMatch(
+                    f'{alias}.{term.symbol}',
+                    term,
+                    ' '.join(forms),
+                    self.uris.get(path, path.as_uri()),
+                )
+
+    def diagnostics(
+        self: Self,
+        doc: Doc,
+    ) -> list[dict[str, Any]]:
+        """
+        Link unresolved dictionary references to each candidate declaration.
+
+        Parameters
+        ----------
+        doc : Doc
+            Document being checked.
+
+        Returns
+        -------
+        list
+            Native findings with precise ranges and related locations.
+        """
+        findings = doc.diagnostics()
+        for finding in findings:
+            message = finding['message']
+            if not any(
+                s in message
+                for s in ('ambiguous ', 'unqualified ', 'found undeclared name')
             ):
-                matches.setdefault(reference, word)
-        return matches
+                continue
+            start = finding['range']['start']
+            row, line, col = doc.position(start)
+            token = re.match(r'\w+(?:\.\w+)?', code(line)[col:])
+            if not token:
+                continue
+            region = span(row, line, col, col + token.end())
+            matches = self.dictionary_at(doc, region['end'])
+            if not matches:
+                continue
+            finding['range'] = region
+            finding['relatedInformation'] = [
+                dict(location=m.location, message=f'{m.reference} · {m.detail}')
+                for m in matches
+            ]
+            if 'found undeclared name' in message:
+                reason = 'ambiguous' if len(matches) > 1 else 'unknown'
+                choices = ' or '.join(m.reference for m in matches)
+                finding['message'] = (
+                    f'{reason} dictionary term {token[0]!r}; use {choices}'
+                )
+        return findings
 
     def doc(
         self: Self,
         path: Path,
+        *,
+        imported: bool = False,
     ) -> Doc:
         """
         Read a document, preferring its open buffer.
@@ -355,6 +599,8 @@ class Workspace:
         ----------
         path : Path
             Location of the source or artifact.
+        imported : bool, optional
+            Read managed imports from disk even when their buffers are open.
 
         Returns
         -------
@@ -364,7 +610,7 @@ class Workspace:
         return Doc(
             path,
             self.buffers[path]
-            if path in self.buffers
+            if path in self.buffers and not (imported and protected(path))
             else path.read_text(encoding='utf8'),
             uri=self.uris.get(path),
         )
@@ -556,7 +802,7 @@ class Workspace:
         path = doc.target(alias) if alias else doc.path
         if not path or not (path in self.buffers or path.is_file()):
             return None, None
-        dest = self.doc(path)
+        dest = self.doc(path, imported=bool(alias))
         return (dest, name) if name in dest.symbols else (None, None)
 
 
