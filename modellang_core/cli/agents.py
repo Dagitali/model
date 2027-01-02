@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..language.diagnostics import Diagnostic
 from ..language.records import Facts
+from ..language.repairs import report, revision
 from ..language.serialization import dump_ir
 from ..language.source import CURRENT_HEADERS
 from ..language.validation import prepare
@@ -171,6 +172,8 @@ theorems:
 
 def diagnostics(
     rows: list[Diagnostic],
+    source: str,
+    cause: BaseException | None = None,
 ) -> str:
     """
     Render uniform lint records as a TOON table with quoted strings.
@@ -179,6 +182,10 @@ def diagnostics(
     ----------
     rows : list of Diagnostic
         Lint findings or a source error.
+    source : str
+        Original text including line endings.
+    cause : BaseException, optional
+        Compiler error with resolution details.
 
     Returns
     -------
@@ -192,6 +199,25 @@ def diagnostics(
         lines.append(
             '  ' + ','.join(json.dumps(v, ensure_ascii=False) for v in astuple(row)),
         )
+    digest = revision(source)
+    lines.append(
+        f'repairs[{len(rows)}]{{reason_code,end_line,end_column,expected_kind,candidates,revision,review_policy,start_line,start_column}}:',
+    )
+    for row in rows:
+        record = report(row, source, digest, cause)
+        end = record['range']['end']
+        values = (
+            record['reason_code'],
+            end['line'],
+            end['column'],
+            record['expected_kind'],
+            json.dumps(record['candidates'], ensure_ascii=False),
+            digest,
+            record['review_policy'],
+            record['range']['start']['line'],
+            record['range']['start']['column'],
+        )
+        lines.append('  ' + ','.join(json.dumps(v, ensure_ascii=False) for v in values))
     return '\n'.join(lines)
 
 

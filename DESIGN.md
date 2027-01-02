@@ -138,10 +138,12 @@ JSON.  The EBNF describes source syntax.  `model schema` describes checked JSON.
 
 ### Correction Policies
 
-A proposed diagnostic should include a stable code, source range, expected kind, candidate edits,
-and review requirements.  Preview the diff, check the original revision, then validate the result.
+CLI source diagnostics include a reason code, Unicode range, expected kind, candidate edits,
+revision, and review policy.  The CLI and editor share candidate generation.  Safe mode removes
+trailing whitespace.  Declaration spacing and Boolean operator spelling are opt-in.  Both require
+the same resolved program before and after the edit.  Changes to claims and evidence remain manual.
 
-| Correction | Proposed automation policy |
+| Correction | Automation policy |
 | --- | --- |
 | Formatting | Apply automatically only when parsing preserves meaning. |
 | Whitespace normalization | Preserve meaningful indentation, literals, and source mappings. |

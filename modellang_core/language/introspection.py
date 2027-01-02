@@ -14,6 +14,19 @@ from .source import CURRENT_HEADERS, SOURCE_VERSION
 
 # SECTION: CONSTANTS
 
+SECTIONS = """
+ontology version declarations namespace imports classes individuals propositions predicates
+attributes relations is_a has_a properties instances instance_of facts rules
+proofs prove theorems queries definitions axioms lemmas strategies vocabulary
+sets numbers tuples binary_relations functions evaluate symbols algebra base_uri
+uris equivalent provenance uncertain constraints goals timeline temporal
+intervals ordering contexts spatial modal worlds accessibility agents laws
+counterfactuals random_variables joint_distributions bayesian causal fuzzy claims
+sequences discover conjectures structures induction natural_functions citations
+analogy physics chemistry biology geology meteorology astronomy computer_science
+categories
+""".split()
+
 CONNECTIVES = {
     '¬': 'negation',
     '∧': 'conjunction',
@@ -73,6 +86,30 @@ def grammar(
         raise ValueError(f'unsupported header {version!r}; choose {CURRENT_HEADERS}')
     source = Path(__file__).with_name('model.ebnf').read_text(encoding='utf8')
     return source.replace('version = "1" ;', f'version = "{version}" ;')
+
+
+def normalize_connectives(
+    expression: str,
+) -> str:
+    """
+    Canonicalize only complete Boolean tokens in a formula body.
+
+    Parameters
+    ----------
+    expression : str
+        Expression without its declaration name or comment.
+
+    Returns
+    -------
+    str
+        Expression with parser aliases replaced by canonical connectives.
+    """
+    return Parser.pattern.sub(
+        lambda token: (
+            OPERATORS[token[0]] if OPERATORS.get(token[0]) in CONNECTIVES else token[0]
+        ),
+        expression,
+    )
 
 
 def operators(

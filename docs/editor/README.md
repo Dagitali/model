@@ -88,6 +88,7 @@ proof preview is an unsaved snapshot.
 | Action | Behavior |
 | --- | --- |
 | Problems | Current syntax, type, import, consistency, and lint diagnostics. `DISPROVED` and `REFUTED` are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
+| Quick Fix | Review spelling and qualification suggestions or remove trailing whitespace. Each action targets the open document version. |
 | Trigger Suggest | Section names, keywords, local declarations, and qualified dictionary terms matched by label, alias, or inflection. A period after an import alias lists symbols in the imported file. |
 | Type a backslash | Complete mathematical symbols such as `\forall`, `\exists`, `\implies`, `\iff`, `\xor`, `\in`, `\subseteq`, `\nat`, `\real`, and `\divides`. |
 | Hover | See a declaration, property signature, or keyword description. |
@@ -101,6 +102,10 @@ In a new file, use the `ontology` snippet to insert the ontology and version hea
 `stdimport` to choose a bundled ontology, or type `std.` after an import alias and select a
 completion.  For a propositional example, open [propositions.model] and replace `xor` with `⊕` using
 `\xor`.  The verdict stays the same.
+
+The editor uses the same validation as `model fix FILE --format --safe`.  It offers no formatting
+edits if parsing or resolution fails or the resolved program changes.  To preview operator changes
+separately, use `model fix FILE --operators --dry-run`.
 
 To enable automatic formatting when you save, merge these language-specific settings into your user
 settings.
@@ -155,9 +160,10 @@ facts:
 ```
 
 The Problems panel flags `Cell` and lists `Biology.Cell` and `Spreadsheet.Cell`.  Request completion
-at `Cell` and choose the intended class.  The replacement qualifies the reference.  Go to Definition
-then opens that dictionary's declaration.  Changes to open local dictionaries update the choices
-before saving.  Native source still requires the prefix even when only one import matches.
+at `Cell` or open **Quick Fix** and choose the intended class.  The replacement qualifies the
+reference.  Go to Definition then opens that dictionary's declaration.  Changes to open local
+dictionaries update the choices before saving.  Native source still requires the prefix even when
+only one import matches.
 
 For a direct standard import, class completion also offers qualified names.  With `si: std.si`, Go
 to Definition on `si.Meter` opens the first membership declaration in the bundled `si.model`.
@@ -197,6 +203,11 @@ Content-Length framing, JSON-RPC 2.0, local file URIs, UTF-16 positions, full-te
 and push diagnostics.  The custom request `model/proofs` accepts a textDocument identifier and
 returns line, status, goal, and detail records.  CodeLens invokes the VS Code client command
 `model.explore`.
+
+Use `textDocument/codeAction` to request quick fixes for a range.  Send the original MODEL
+diagnostics in `context.diagnostics`.  The server checks their source revisions and returns no
+actions for a stale revision.  Each proposed edit targets the open document version and uses
+zero-based UTF-16 positions.  For errors in an imported file, open that file to request repairs.
 
 The versioned request `model/graph` returns a standalone graph document.  `model/construct` supports
 open, focus, hint, apply, undo, reset, and export actions.  Send textDocument with uri and version.

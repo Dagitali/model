@@ -19,6 +19,7 @@ can predict.  A successful proof establishes a conclusion relative to the record
 - [Build a Small Ontology](#build-a-small-ontology)
 - [Explore Without Editing](#explore-without-editing)
 - [Inspect Reasoning Offline](#inspect-reasoning-offline)
+- [Review Diagnostic Repairs](#review-diagnostic-repairs)
 - [Translate Controlled English](#translate-controlled-english)
 - [Choose a Reference](#choose-a-reference)
 
@@ -192,7 +193,7 @@ limit, `explain --json` returns `ERROR` and exits with 2.
 
 Unsupported input and source errors exit with 2.  The JSON error object for `check`, `describe`,
 `explain`, `trace`, `counterexample`, and `verify` includes `status` and `diagnostics`.  Usage
-errors go to standard error.  Lint returns an array with `--json` or a table with `--toon`.
+errors go to standard error.  Lint returns an array with `--json` or tables with `--toon`.
 Diagnostics may include source text.
 
 For signed Horn proofs, trace emits a certificate on standard output.  Replay it against the
@@ -201,6 +202,81 @@ original file to check both the steps and their connection to the source.
 ```sh
 model trace examples/geometry.model | model verify - --against examples/geometry.model --json
 ```
+
+## Review Diagnostic Repairs
+
+Save this example as `mouse.model` in a temporary directory.
+
+```model
+ontology: Demo
+version: 1
+classes:
+  - Mouse
+instances:
+  Jerry: Mouse
+```
+
+Change only the last line to `  Jerry: Moue`, keeping the two leading spaces.  Then run these
+commands in the same directory.
+
+```sh
+model diagnose mouse.model --json
+model explain-error E102
+model fix mouse.model --dry-run
+```
+
+`diagnose` checks the program and its premises.  It exits with 0 for a clean source, 1 for warnings,
+or 2 for an error.  In the JSON result, the error on line 6 has `code` set to `E001` and
+`reason_code` set to `E102`.  Pass the latter to `model explain-error`.  The preview suggests
+replacing `Moue` with `Mouse`.  In a POSIX shell, set `REV` to the revision from the reviewed
+preview, then run the following command.
+
+```sh
+model fix mouse.model --choice Mouse --revision "$REV"
+```
+
+A bare `model fix FILE` previews changes.  A successful preview can still contain an error with no
+proposed edit.  With `--json`, inspect `diagnostics` and `diff` before deciding what to apply.  The
+`applied` flag tells you whether the command wrote a change.
+
+If two imports aliased as `bio` and `sheet` both declare `Cell`, preview the alternatives with
+`--choice bio.Cell --dry-run` and `--choice sheet.Cell --dry-run`.  Use the exact alias from the
+candidate and review its definition.  Changing the entry file invalidates the preview.  Its revision
+covers only that file, so review imported changes separately.
+
+`model fix FILE --safe --dry-run` previews trailing space and tab removal.  Omit `--dry-run` to
+apply it.  Supply `--revision` to require the previewed bytes.  Safe mode reparses and compares the
+resolved program before writing.  It never chooses a spelling, removes an import, or adds a premise
+to make a proof succeed.  Explicit choices must also pass validation.  Standard input (`-`) supports
+inspection and previews only.  Use `--json` for structured results.
+
+To see how MODEL would render Boolean operators as symbols, run this preview from the repository
+root.  Look for `P and Q` becoming `P ∧ Q` in the diff.
+
+```sh
+model fix examples/logic/propositions.model --format --operators --dry-run
+```
+
+Use `--format` for declaration spacing and `--operators` for Boolean connectives in named,
+single-line axioms, lemmas, and theorems.  Each option is independent.  Replace `--dry-run` with
+`--safe` to write the changes after comparing the resolved programs.  Comments and line endings are
+preserved.  Review spelling changes separately with `--choice`.  Changes to the content of a
+premise, assumption, or theorem always require human review.
+
+CLI source diagnostics keep their original `code`, line, and column.  Use `reason_code` for a more
+specific explanation.  The half-open `range` counts lines and Unicode code points from 1.  Each
+candidate has `original` and `replacement` text for that range.  The `revision` is the SHA-256
+digest of the UTF-8 source.  `review_policy` is `safe`, `review`, or `choice`.  A finding can have
+no proposed edit.  The SDK v1 error contract is unchanged.
+
+| Reason | Meaning |
+| --- | --- |
+| `E001` | Other source or validation error |
+| `E101` | Unknown section |
+| `E102` | Missing declaration or unexpected declaration kind |
+| `E103` | Reference needs qualification |
+| `E104` | Incorrect argument count |
+| `W001`–`W004` | Trailing whitespace, unused alias, self-inclusion, or repeated fact, respectively |
 
 ## Translate Controlled English
 

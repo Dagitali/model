@@ -54,6 +54,8 @@ workspace, install the CLI on the host running the extension.
   excludes installed dependencies and tables.
 - Complete dictionary labels, aliases, and inflections as qualified references.  Use F12 to inspect
   candidate definitions for an ambiguous term.  After sync, locked definitions work offline.
+- Use Quick Fix on a highlighted name to review spelling or qualification suggestions.  For
+  ambiguous names, choose the intended import alias.  Recheck Problems after applying an edit.
 - Choose Format Document, or enable `editor.formatOnSave` for `model-lang`.
 - Click a proof link above a goal or run **MODEL: Explore Proofs**.  Choose a derivation, jump to
   the goal, or return to the list of goals.

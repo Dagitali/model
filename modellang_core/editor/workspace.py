@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
 
-from ..language.introspection import operators, productions
+from ..language.introspection import SECTIONS, operators, productions
 from ..language.syntax import parse
 from ..lexical import ID
 from ..ontology import STD
@@ -83,18 +83,6 @@ MATH = {
     'rat': 'ℚ',
     'mapsto': '↦',
 }
-SECTIONS = """
-ontology version declarations namespace imports classes individuals propositions predicates
-attributes relations is_a has_a properties instances instance_of facts rules
-proofs prove theorems queries definitions axioms lemmas strategies vocabulary
-sets numbers tuples binary_relations functions evaluate symbols algebra base_uri
-uris equivalent provenance uncertain constraints goals timeline temporal
-intervals ordering contexts spatial modal worlds accessibility agents laws
-counterfactuals random_variables joint_distributions bayesian causal fuzzy claims
-sequences discover conjectures structures induction natural_functions citations
-analogy physics chemistry biology geology meteorology astronomy computer_science
-categories
-""".split()
 
 
 # !SECTION

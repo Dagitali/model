@@ -73,6 +73,7 @@ mirrored suites by full path, and compare runtime cycles with
 | Execute a program | [execution.py][runtime.execution.py] implements `modellang_core.run`. It prepares the program, checks goals, and runs commands. [reporting.py][runtime.reporting.py] prints the results. |
 | Bind questions and project rows | [composition.py] builds temporary source without changing premises. [binding.py][reasoning.binding.py] binds requests and projects distinct rows for selections. |
 | Report source errors | [diagnostics.py] locates errors and lint warnings. [validation.py][reasoning.validation.py] preserves their fields across clients. [requests.py][sdk.requests.py] validates SDK inputs. [rest.py][sdk.rest.py] and [mcp.py][sdk.mcp.py] share bounded workers in [service.py][sdk.service.py]. |
+| Review repairs | [repairs.py][cli.repairs.py] handles previews and revision-checked writes. [repairs.py] generates candidates and validates normalization for the CLI and editor. [server.py] returns versioned quick fixes. |
 | Identify sources | [provenance.py] reads the linked modules for certificate manifests and database snapshots. |
 | Link declarations | [loading.py] resolves imports. [declarations.py] coordinates [domains.py], [signatures.py], and [labels.py]. [resolution.py] links the modules. [constraints.py] checks rule heads and derived facts. |
 | Discover conjectures | [discovery.py][cli.discovery.py] passes requests to [analysis.py][discovery.analysis.py]. [conjectures.py][discovery.conjectures.py] prepares the plan. [observations.py][discovery.observations.py] measures support and [verification.py][discovery.verification.py] checks each requested goal. |
@@ -107,14 +108,14 @@ math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.analogy`][analogy package] | [mapping.py], [suggestion.py], [theory.py], [transfer.py], [verification.py] |
-| [`modellang_core.cli`][cli package] | [agents.py][cli.agents.py], [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [guide.py][cli.guide.py], [help.py][cli.help.py], [information.py][cli.information.py], [inspection.py][cli.inspection.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
+| [`modellang_core.cli`][cli package] | [agents.py][cli.agents.py], [analogy.py][cli.analogy.py], [arguments.py][cli.arguments.py], [astronomy.py][cli.astronomy.py], [biology.py][cli.biology.py], [category.py][cli.category.py], [causal.py][cli.causal.py], [chemistry.py][cli.chemistry.py], [computer_science.py][cli.computer_science.py], [database.py][cli.database.py], [discovery.py][cli.discovery.py], [documents.py][cli.documents.py], [fuzzy.py][cli.fuzzy.py], [geology.py][cli.geology.py], [guide.py][cli.guide.py], [help.py][cli.help.py], [information.py][cli.information.py], [inspection.py][cli.inspection.py], [main.py][cli.main.py], [meteorology.py][cli.meteorology.py], [modal.py][cli.modal.py], [passages.py][cli.passages.py], [physics.py][cli.physics.py], [probability.py][cli.probability.py], [reasoning.py][cli.reasoning.py], [registry.py][cli.registry.py], [repairs.py][cli.repairs.py], [repl.py][cli.repl.py], [reporting.py][cli.reporting.py], [sdk.py][cli.sdk.py], [search.py][cli.search.py], [selftest.py][cli.selftest.py], [si.py][cli.si.py], [truth_tables.py][cli.truth_tables.py], [verification.py][cli.verification.py] |
 | [`modellang_core.discovery`][discovery package] | [analysis.py][discovery.analysis.py], [conjectures.py][discovery.conjectures.py], [observations.py][discovery.observations.py], [verification.py][discovery.verification.py] |
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
 | [`modellang_core.interactive`][interactive package] | [comparison.py][interactive.comparison.py], [construct.py][interactive.construct.py], [discourse.py][interactive.discourse.py], [explorer.py][interactive.explorer.py], [inference.py][interactive.inference.py], [registry.py][interactive.registry.py], [repl.py][interactive.repl.py], [repl_help.py][interactive.repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [lean_proofs.py], [structured.py], [toon.py], [vocabularies.py] |
-| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [introspection.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
+| [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [introspection.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [repairs.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [causal.py], [distributions.py], [induction.py], [information.py], [integers.py], [measures.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -233,6 +234,7 @@ built archives and test installed clients separately.
 [cli.probability.py]: ../modellang_core/cli/probability.py
 [cli.reasoning.py]: ../modellang_core/cli/reasoning.py
 [cli.registry.py]: ../modellang_core/cli/registry.py
+[cli.repairs.py]: ../modellang_core/cli/repairs.py
 [cli.repl.py]: ../modellang_core/cli/repl.py
 [cli.reporting.py]: ../modellang_core/cli/reporting.py
 [cli.sdk.py]: ../modellang_core/cli/sdk.py
@@ -294,6 +296,7 @@ built archives and test installed clients separately.
 [native.py]: ../modellang_core/language/native.py
 [provenance.py]: ../modellang_core/language/provenance.py
 [records.py]: ../modellang_core/language/records.py
+[repairs.py]: ../modellang_core/language/repairs.py
 [resolution.py]: ../modellang_core/language/resolution.py
 [results.py]: ../modellang_core/language/results.py
 [serialization.py]: ../modellang_core/language/serialization.py
