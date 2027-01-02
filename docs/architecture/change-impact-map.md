@@ -38,6 +38,7 @@ Use these paths to decide which contracts to test before moving code in `modella
 | `language.validation.prepare` | Parse the program, derive facts with `logic.horn.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/language/test_u_constraints.py`, `unit/language/test_u_validation.py`, `unit/logic/proofs/test_u_prover.py`, `integration/test_i_release.py` |
 | `discover` and `Database.load` | Share `discovery.analysis.discover`. Keep observed confidence separate from proof status and store the checked rows with the revision. | `integration/discovery/`, `integration/storage/test_i_limits.py` |
 | `language.diagnostics.error` | Preserve the original file, line, Unicode column, and SDK error fields across imports. | `unit/language/test_u_diagnostics.py`, `unit/sdk/test_u_requests.py`, `unit/reasoning/test_u_validation.py`, `integration/sdk/test_i_sdk.py`, `integration/editor/test_i_workspace.py` |
+| `language.repairs.report` and `revised` | Compare JSON and TOON ranges with editor actions. Reject stale revisions, require a choice for ambiguous names, and preserve resolved meaning during normalization. | `unit/language/test_u_repairs.py`, `unit/cli/test_u_repairs.py`, `integration/language/test_i_repairs.py`, `integration/cli/test_i_repairs.py`, `integration/editor/test_i_server.py` |
 | `language.provenance.manifest` and `sources` | Compare certificate source hashes and aliases with the corresponding stored module text and imports. | `unit/language/test_u_provenance.py`, `integration/verification/test_i_certificates.py`, `integration/storage/test_i_database.py` |
 | `verification.certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/verification/`, `unit/verification/`, `unit/cli/test_u_verification.py`, `unit/test_u_kernel.py` |
 | `ProofSession` | Compare file and buffer locks, replay saved steps, and verify that `quit` ends only the current proof session. | `unit/interactive/test_u_construct.py`, `integration/interactive/test_i_construct.py`, `integration/interactive/test_i_repl.py`, `integration/editor/test_i_workbench.py` |
@@ -58,6 +59,7 @@ python -m pytest tests/integration/test_i_release.py::TestRelease::test_unknown
 
 | Changed surface | Evidence to inspect | Focused validation | Documentation to review |
 | --- | --- | --- | --- |
+| Diagnostic repairs and editor quick fixes | `language/repairs.py`, `cli/repairs.py`, `cli/main.py`, `cli/agents.py`, `editor/document.py`, and `editor/server.py` | `python -m pytest tests/unit/cli/test_u_repairs.py tests/unit/language/test_u_repairs.py tests/integration/cli/test_i_repairs.py tests/integration/language/test_i_repairs.py tests/integration/editor` | [Diagnostic repairs] and [Editor] |
 | Built-in executable language guides and inspection | `cli/agents.py`, `cli/guide.py`, `cli/inspection.py`, `language/introspection.py`, `editor/workspace.py`, and both copies of `model.ebnf` | `model guide --run` and `python -m pytest tests/unit/cli tests/integration/cli tests/unit/language/test_u_introspection.py tests/integration/language/test_i_introspection.py` | [Offline inspection] and [audience benchmark] |
 | CLI commands and flags | `cli/` adapters, `cli/registry.py`, `cli/arguments.py`, `cli/reporting.py`, and `interactive/repl.py` | `python -m pytest tests/unit/cli tests/integration/cli tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Shell and proof construction | `interactive/`, `cli/repl.py`, `cli/main.py`, and `editor/workbench.py` | `python -m pytest tests/unit/interactive tests/integration/interactive tests/integration/editor/test_i_workbench.py` | Replay help, pronoun clarification, undo, editor proof sessions, and saved certificates |
@@ -134,6 +136,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
 [Offline inspection]: ../../MANUAL.md#inspect-reasoning-offline
+[Diagnostic repairs]: ../../MANUAL.md#review-diagnostic-repairs
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
