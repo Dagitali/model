@@ -33,6 +33,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 
 | Example | Command | Expected result |
 | --- | --- | --- |
+| [Order release] | `python examples/enterprise/orders.py` | Compare three fictional orders with the [Node.js and container instructions]. |
 | [Modus tollens] | `model explain examples/logic/modus-tollens.model` | Derive ¬P from ¬Q and P → Q |
 | [Affirming the consequent] | `model explain examples/logic/affirming-the-consequent.model` | P can be false while Q and P → Q are true |
 | [Book records] | `model import examples/interop/rows/books.csv --mapping examples/interop/rows/mapping.json` | 14 facts with row citations, including an explicit denial for Handbook |
@@ -71,8 +72,10 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 
 [installation guide]: ../README.md#installation
 [worked examples]: ../README.md#worked-examples
+[Node.js and container instructions]: ../SDK.md#check-an-order-release
 [science guides]: ../docs/science/README.md
 [Controlled English]: advanced/mice.model
+[Order release]: enterprise/orders.model
 [Book records]: interop/rows/books.csv
 [Ontology dictionary]: language/mice.model
 [counterexample]: legacy/unknown.model

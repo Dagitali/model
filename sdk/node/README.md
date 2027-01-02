@@ -63,6 +63,10 @@ Use `check(input)`, `ask(goal, input)`, or `select(query, input)`.  Pass either 
 `batch([{method, params}, ...])` for ordered response envelopes, including per-request errors, in a
 single process.
 
+The [order release example] compares a single batch against the Python SDK, including evidence for
+an explicit exclusion and an unresolved order.  The same example can run the CLI in a local
+container.  Use synthetic records for demonstrations because explanations can repeat input facts.
+
 ## Configuration
 
 `new Client({command, args, cwd, timeout})` lets you choose the executable, prefix arguments,
@@ -71,5 +75,6 @@ current directory, and 60,000 ms. Each invocation appends `sdk` and blocks while
 Output is limited to 16 MiB per batch.  Use only trusted local models and paths.  See `SDK.md` in
 the MODEL distribution for the protocol and shared tests.
 
+[order release example]: https://github.com/Dagitali/model/blob/main/SDK.md#check-an-order-release
 [release archive]: https://github.com/Dagitali/model/blob/main/docs/releases/README.md
 [GitHub release]: https://github.com/Dagitali/model/releases

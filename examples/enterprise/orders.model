@@ -1,0 +1,13 @@
+ontology: Orders
+version: 1
+declarations: implicit
+
+facts:
+  - Alpha is_a PaidOrder
+  - Alpha is_a InspectedOrder
+  - Beta is_a PaidOrder
+  - Gamma is_a BlockedOrder
+
+rules:
+  release: ?order is_a PaidOrder ∧ ?order is_a InspectedOrder ⇒ ?order is_a ReleaseCandidate
+  block: ?order is_a BlockedOrder ⇒ ¬?order is_a ReleaseCandidate
