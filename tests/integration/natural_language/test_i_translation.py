@@ -20,14 +20,16 @@ from modellang_core import (
     compile_text,
     parse,
     render_text,
+    review,
     serialize,
     suggest,
     translate,
     v1,
 )
 from modellang_core.natural_language.lexicon import dictionary
+from modellang_core.natural_language.translation import review_claim
 from tests import EXAMPLES
-from tests.support import InvalidInputSuite
+from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.subtests import SubtestSuite
 from tests.support.workspace import WorkspaceSuite
@@ -53,7 +55,7 @@ class TestLanguage(SubtestSuite):
     """Exercise controlled language translation and rendering."""
 
     def test_adapter_contract(self: Self) -> None:
-        """Require one consistent proposal per nonempty input line."""
+        """Require one candidate per line and check consistency on approval."""
         provider = Mock()
         with pytest.raises(ValueError, match='no sentences'):
             suggest('  \n', 'en', provider)
@@ -67,8 +69,10 @@ class TestLanguage(SubtestSuite):
             ):
                 suggest('Example.', 'en', Mock(return_value=payload))
         provider.return_value = {'sentences': ['S is a square.', 'S is not a square.']}
+        report = suggest('A.\nB.', 'en', provider)
+        assert report['proof_status'] == 'NOT_RUN'
         with pytest.raises(ValueError, match='inconsistent premises'):
-            suggest('A.\nB.', 'en', provider)
+            review(json.dumps(report), '1,2', 'Example')
 
     def test_adapter_mutation(self: Self) -> None:
         """Reject a provider that overwrites its copy of the original."""
@@ -383,6 +387,181 @@ class TestLanguage(SubtestSuite):
             'All squares are rectangles.\nEvery rectangle is a quadrilateral.\nIs every square a quadrilateral?',
         )
         assert 'PROVED theorem' in cli_output('prove', '-', source=doc)
+
+
+class TestClaimReview:
+    """Keep proposed translations separate from evidence and verdicts."""
+
+    @pytest.mark.parametrize(
+        ('accept', 'status', 'premises'),
+        [('3', 'UNKNOWN', []), ('2,3', 'UNKNOWN', [2]), ('1,2,3', 'PROVED', [1, 2])],
+    )
+    def test_claim(
+        self: Self,
+        accept: str,
+        status: str,
+        premises: list[int],
+    ) -> None:
+        """
+        Withhold the claim and reason from the explicitly selected rows.
+
+        Parameters
+        ----------
+        accept : str
+            Reviewer selections.
+        status : str
+            Expected proof outcome.
+        premises : list of int
+            Only rows authorized to supply evidence.
+        """
+        report = invoke_json(
+            dict,
+            'suggest',
+            EXAMPLES / 'semantics/claims.txt',
+            '--adapter',
+            EXAMPLES / 'semantics/demo_adapter.py',
+        )
+        assert report['translation_status'] == 'PENDING'
+        assert report['proof_status'] == 'NOT_RUN'
+        assert [r['number'] for r in report['items']] == [1, 2, 3]
+        # A producer cannot grant itself additional approvals.
+        report.update(accepted=[1, 2, 3], proof_status='PROVED')
+        result = invoke_json(
+            dict,
+            'review',
+            '-',
+            '--accept',
+            accept,
+            '--claim',
+            '3',
+            source=json.dumps(report),
+        )
+        assert result['translation_status'] == 'APPROVED'
+        assert result['proof_status'] == status
+        assert result['premises'] == premises
+        assert result['claim'] == 3
+        assert result['normalized'] == report['items'][2]['normalized']
+
+    def test_conflict(self: Self) -> None:
+        """Show conflicting candidates before checking any combined theory."""
+        source = 'S is a square.\nS is not a square.\nS is a rectangle.'
+        with (
+            patch('modellang_core.natural_language.translation.Prover') as prover,
+            patch(
+                'modellang_core.natural_language.translation.validated_closure',
+            ) as close,
+        ):
+            doc = suggest(source, 'en', lambda r: {'sentences': r['sentences']})
+            report = json.dumps(doc)
+            with pytest.raises(ValueError, match='explicitly accepted'):
+                review_claim(report, '1', 2)
+            prover.assert_not_called()
+            close.assert_not_called()
+        assert review_claim(report, '1,2', 2)['proof_status'] == 'REFUTED'
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            review_claim(report, '1,2,3', 3)
+        assert 'axioms:' not in review(report, '1', 'Lesson')
+
+    @pytest.mark.parametrize(
+        ('source', 'reason'),
+        [
+            ('S is a square.\nS is a square.', 'repeated'),
+            ('Is S a square?\nS is a rectangle.', 'cannot be premises'),
+            ('S is a square.\nS might be a rectangle.', 'uncertain wording'),
+        ],
+    )
+    def test_invalid_roles(
+        self: Self,
+        source: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject circular support and nonassertive premises.
+
+        Parameters
+        ----------
+        source : str
+            Two proposed sentences.
+        reason : str
+            Required rejection diagnostic.
+        """
+        doc = suggest(
+            source,
+            'en',
+            lambda r: {'sentences': r['sentences']},
+            semantic=True,
+        )
+        with pytest.raises(ValueError, match=reason):
+            review_claim(json.dumps(doc), '1,2', 2)
+
+    @pytest.mark.parametrize(
+        ('language', 'source'),
+        [
+            ('en', 'S is a square.\nNo square is a circle.\nS is not a circle.'),
+            (
+                'es',
+                'Cada cuadrado es un rectángulo.\nS es un cuadrado.\n¿Es S un rectángulo?',
+            ),
+            ('en', 'A occurs before B.\nB occurs before C.\nA occurs before C.'),
+        ],
+    )
+    def test_separate_goal(
+        self: Self,
+        language: str,
+        source: str,
+    ) -> None:
+        """
+        Check negative formulas, Spanish questions, and temporal relations.
+
+        Parameters
+        ----------
+        language : str
+            Candidate language.
+        source : str
+            Two supporting sentences and one claim.
+        """
+        doc = suggest(
+            source,
+            language,
+            lambda r: {'sentences': r['sentences']},
+            semantic=True,
+        )
+        result = review_claim(json.dumps(doc), '1,2,3', 3)
+        assert result['proof_status'] == 'PROVED'
+        assert result['premises'] == [1, 2]
+
+    def test_tampering(self: Self) -> None:
+        """Reject a changed target or a renumbered row before proof search."""
+        doc = suggest('S is a square.', 'en', lambda r: {'sentences': r['sentences']})
+        row = checked_field(doc, 'items', list)[0]
+        with patch('modellang_core.natural_language.translation.Prover') as prover:
+            row['number'] = 2
+            with pytest.raises(ValueError, match='number'):
+                review_claim(json.dumps(doc), '1', 1)
+            row.update(number=1, proposal='S is a rectangle.')
+            with pytest.raises(ValueError, match='meaning changed'):
+                review_claim(json.dumps(doc), '1', 1)
+            prover.assert_not_called()
+
+    def test_universal(self: Self) -> None:
+        """Keep quantified targets separate and preserve solver uncertainty."""
+        source = (
+            'Every square is a rectangle.\n'
+            'Every rectangle is a quadrilateral.\n'
+            'Every square is a quadrilateral.'
+        )
+        report = json.dumps(
+            suggest(source, 'en', lambda r: {'sentences': r['sentences']}),
+        )
+        assert review_claim(report, '1,3', 3)['proof_status'] == 'UNKNOWN'
+        assert review_claim(report, '1,2,3', 3)['proof_status'] == 'PROVED'
+        with patch(
+            'modellang_core.logic.proofs.prover.Prover.try_unsat',
+            return_value=(None, 'timeout'),
+        ):
+            result = review_claim(report, '1,2,3', 3)
+        assert result['proof_status'] == 'INCONCLUSIVE'
+        assert result['reason'] == 'timeout'
 
 
 class TestLanguageFiles(WorkspaceSuite):

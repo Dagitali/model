@@ -47,8 +47,8 @@ FILE_HELP = {
         'Compare controlled texts.',
     ),
     'review': (
-        'FILE --accept 1,2 [--vocab FILE]',
-        'Accept numbered translation proposals.',
+        'FILE --accept 1,2 [--claim N] [--vocab FILE]',
+        'Approve translations and optionally test one as a claim.',
     ),
 }
 HELP_TOPICS = {

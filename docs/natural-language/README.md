@@ -259,11 +259,13 @@ though the line break comes after the period.  The same rule applies to the orig
 sentences in a saved review.
 
 MODEL rejects malformed or multiline proposals, count mismatches, changed parses of already
-understood input, detected ambiguity, changed question status, lost explicit negation, altered
-explicit numeric literals, and inconsistent or ill-typed output.  Rejections are atomic.  Unknown
-prose can still be mistranslated.  The returned review_required report shows originals, proposed
-sentences, and normalized tuples.  Review them and pass only approved sentences to encode.  No
-suggestion is automatically inserted into an ontology.  A server or model is not bundled.
+understood input, detected ambiguity, changed question status, lost explicit negation, and altered
+numeric literals.  The `review_required` report pairs each original with a numbered candidate and
+its normalized meaning.  Check unfamiliar prose carefully.  A fluent paraphrase can be wrong.
+
+Suggestion stops before inference.  Use `model review` to select translations explicitly.  MODEL
+checks the selected premises for consistency and rejects invalid combinations.  To check a claim
+without asserting it, follow the [claim review example].
 
 ## Python Interface
 
@@ -286,3 +288,4 @@ check.  Translation and comparison read the vocabulary once per request.
 [dictionary specification]: ../../spec/SPEC.md#ontology-dictionaries
 [distribute ontology dictionaries]: ../distribution/README.md#distribute-ontology-dictionaries
 [advanced English]: advanced.md
+[claim review example]: semantics.md#check-an-ai-generated-claim

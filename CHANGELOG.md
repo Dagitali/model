@@ -57,6 +57,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preview numbered AI translations before reasoning.  Use `model review --claim` to test an approved
+  translation against selected premises and report the proof outcome separately.
 - Expose inline SDK reasoning through authenticated loopback REST and local MCP tools with bounded
   requests, deadlines, and cancellation.
 - Jump from a proved conclusion or intermediate step to its premises in the offline explorer.
