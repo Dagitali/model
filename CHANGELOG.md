@@ -61,6 +61,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Added diagnostic explanations, revision-checked repair previews, and editor quick fixes.  CLI JSON
+  and TOON lint reports include repair metadata.  SDK v1 errors are unchanged.
+
 ## [0.11.0] - 2027-01-02
 
 [MODEL v0.11.0] — Added executable language guides, ten semantic introspection commands, and offline

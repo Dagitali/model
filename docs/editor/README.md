@@ -88,6 +88,7 @@ proof preview is an unsaved snapshot.
 | Action | Behavior |
 | --- | --- |
 | Problems | Current syntax, type, import, consistency, and lint diagnostics. `DISPROVED` and `REFUTED` are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
+| Quick Fix | Review spelling and qualification suggestions or remove trailing whitespace. Each action targets the open document version. |
 | Trigger Suggest | Section names, keywords, local declarations, and qualified dictionary terms matched by label, alias, or inflection. A period after an import alias lists symbols in the imported file. |
 | Type a backslash | Complete mathematical symbols such as `\forall`, `\exists`, `\implies`, `\iff`, `\xor`, `\in`, `\subseteq`, `\nat`, `\real`, and `\divides`. |
 | Hover | See a declaration, property signature, or keyword description. |
@@ -155,9 +156,10 @@ facts:
 ```
 
 The Problems panel flags `Cell` and lists `Biology.Cell` and `Spreadsheet.Cell`.  Request completion
-at `Cell` and choose the intended class.  The replacement qualifies the reference.  Go to Definition
-then opens that dictionary's declaration.  Changes to open local dictionaries update the choices
-before saving.  Native source still requires the prefix even when only one import matches.
+at `Cell` or open **Quick Fix** and choose the intended class.  The replacement qualifies the
+reference.  Go to Definition then opens that dictionary's declaration.  Changes to open local
+dictionaries update the choices before saving.  Native source still requires the prefix even when
+only one import matches.
 
 For a direct standard import, class completion also offers qualified names.  With `si: std.si`, Go
 to Definition on `si.Meter` opens the first membership declaration in the bundled `si.model`.

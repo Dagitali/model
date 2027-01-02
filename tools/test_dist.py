@@ -129,6 +129,28 @@ for module in (modellang_core, contracts, v1):
             if installed != exports:
                 raise ValueError(f'{package.name}: public exports differ from checkout')
             run(cli, 'guide', '--run')
+            typo = root / 'mouse.model'
+            typo.write_bytes(b'ontology: Demo\nversion: 1\nclases:\n  - Mouse\n')
+            preview = json.loads(
+                subprocess.check_output(
+                    [cli, 'fix', typo, '--dry-run', '--json'],
+                    cwd=root,
+                    env=environment,
+                ),
+            )
+            if preview['applied'] or '+classes:' not in preview['diff']:
+                raise ValueError(f'{package.name}: missing section repair preview')
+            run(
+                cli,
+                'fix',
+                typo,
+                '--choice',
+                'classes',
+                '--revision',
+                preview['revision'],
+            )
+            run(cli, 'diagnose', typo)
+            run(cli, 'explain-error', 'E101')
             guide, signature, grammar = (
                 json.loads(
                     subprocess.check_output(

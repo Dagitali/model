@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
@@ -27,6 +28,18 @@ if TYPE_CHECKING:
 
 
 SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
+
+
+# !SECTION
+
+
+# SECTION: ERRORS
+
+
+class ResolutionError(ValueError):
+    """Retain review choices without changing the public error message."""
+
+    candidates: list[str]
 
 
 # !SECTION
@@ -300,9 +313,28 @@ class Module(_ModuleState):
                     f"{reason} {kind} '{token}'; use {' or '.join(matches)}",
                 )
         if actual != kind:
-            raise ValueError(
+            failure = ResolutionError(
                 f'{token}: expected {kind}, found {actual or 'undeclared name'}',
             )
+            exact = sorted(
+                f'{alias}.{key}'
+                for alias, dependency in self.imports.items()
+                if '.' not in token and dependency.symbols.get(key) == kind
+            )
+            prefix = token.removesuffix(key)
+            failure.candidates = exact or [
+                prefix + name
+                for name in get_close_matches(
+                    key,
+                    sorted(
+                        name
+                        for name, category in module.symbols.items()
+                        if category == kind
+                    ),
+                    cutoff=0.7,
+                )
+            ]
+            raise failure
         return f'{module.namespace}.{key}'
 
     def with_extensions(

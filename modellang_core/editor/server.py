@@ -14,6 +14,7 @@ import sys
 from collections.abc import Callable
 from typing import Any, BinaryIO, Self
 
+from ..language.repairs import revised, revision
 from ..lexical import ID
 from ..version import runtime_version
 from .document import TYPES, Doc, overlay
@@ -27,6 +28,7 @@ from .workspace import KEYS, Workspace
 CAPS = {
     'textDocumentSync': {'openClose': True, 'change': 1, 'save': {'includeText': True}},
     'hoverProvider': True,
+    'codeActionProvider': True,
     'definitionProvider': True,
     'referencesProvider': True,
     'documentSymbolProvider': True,
@@ -79,6 +81,75 @@ class Server(Workspace):
     # !SECTION
 
     # SECTION: Instance Methods
+
+    def code_actions(
+        self: Self,
+        doc: Doc,
+        params: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """
+        Offer versioned quick fixes from fresh server-side diagnostics.
+
+        Parameters
+        ----------
+        doc : Doc
+            Current open buffer.
+        params : dict
+            Requested range and original client diagnostics.
+
+        Returns
+        -------
+        list
+            Explicit choices with UTF-16 replacement ranges.
+        """
+        context = params.get('context', {})
+        if 'quickfix' not in context.get('only', ['quickfix']):
+            return []
+        digest = revision(doc.text)
+        if any(
+            (item.get('data') or {}).get('revision', digest) != digest
+            for item in context.get('diagnostics', [])
+            if item.get('source') == 'MODEL'
+        ):
+            return []
+        requested = params['range']
+        actions = []
+        for finding in self.diagnostics(doc):
+            data = finding.get('data', {})
+            region = finding['range']
+            if (region['end']['line'], region['end']['character']) < (
+                requested['start']['line'],
+                requested['start']['character'],
+            ) or (region['start']['line'], region['start']['character']) > (
+                requested['end']['line'],
+                requested['end']['character'],
+            ):
+                continue
+            for edit in data.get('candidates', []):
+                replacement = edit['replacement']
+                if data['review_policy'] == 'safe':
+                    try:
+                        revised(doc.text, doc.path, [data])
+                    except (ValueError, OSError, RecursionError):
+                        continue
+                change = dict(
+                    textDocument=dict(
+                        uri=params['textDocument']['uri'],
+                        version=self.versions[doc.path],
+                    ),
+                    edits=[dict(range=region, newText=replacement)],
+                )
+                actions.append(
+                    dict(
+                        title=f'Replace {edit['original']} with {replacement}'
+                        if replacement
+                        else 'Remove trailing whitespace',
+                        kind='quickfix',
+                        diagnostics=[finding],
+                        edit=dict(documentChanges=[change]),
+                    ),
+                )
+        return actions
 
     def handle(
         self: Self,
@@ -161,6 +232,10 @@ class Server(Workspace):
             d = self.doc(path)
             if method in ('model/graph', 'model/construct'):
                 return self.workbench.request(action, d, p, self.versions.get(path))
+            if action == 'codeAction':
+                if protected(path) or path not in self.versions:
+                    return []
+                return self.code_actions(d, p)
             if action == 'formatting':
                 return [] if protected(path) else format_edits(d)
             if action == 'documentSymbol':

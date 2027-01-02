@@ -19,6 +19,7 @@ can predict.  A successful proof establishes a conclusion relative to the record
 - [Build a Small Ontology](#build-a-small-ontology)
 - [Explore Without Editing](#explore-without-editing)
 - [Inspect Reasoning Offline](#inspect-reasoning-offline)
+- [Review Diagnostic Repairs](#review-diagnostic-repairs)
 - [Translate Controlled English](#translate-controlled-english)
 - [Choose a Reference](#choose-a-reference)
 
@@ -192,7 +193,7 @@ limit, `explain --json` returns `ERROR` and exits with 2.
 
 Unsupported input and source errors exit with 2.  The JSON error object for `check`, `describe`,
 `explain`, `trace`, `counterexample`, and `verify` includes `status` and `diagnostics`.  Usage
-errors go to standard error.  Lint returns an array with `--json` or a table with `--toon`.
+errors go to standard error.  Lint returns an array with `--json` or tables with `--toon`.
 Diagnostics may include source text.
 
 For signed Horn proofs, trace emits a certificate on standard output.  Replay it against the
@@ -201,6 +202,63 @@ original file to check both the steps and their connection to the source.
 ```sh
 model trace examples/geometry.model | model verify - --against examples/geometry.model --json
 ```
+
+## Review Diagnostic Repairs
+
+Save this example as `mouse.model` in a temporary directory.
+
+```model
+ontology: Demo
+version: 1
+classes:
+  - Mouse
+instances:
+  Jerry: Mouse
+```
+
+Change only the last line to `  Jerry: Moue`, keeping the two leading spaces.  Then run these
+commands in the same directory.
+
+```sh
+model diagnose mouse.model --json
+model explain-error E102
+model fix mouse.model --dry-run
+```
+
+`diagnose` checks the program and its premises.  It exits with 0 for a clean source, 1 for warnings,
+or 2 for an error.  The misspelling on line 6 produces `E102` and a suggestion to replace `Moue`
+with `Mouse`.  Inspect the preview before changing the binding.  In a POSIX shell, set `REV` to the
+revision from the reviewed preview, then run the following command.
+
+```sh
+model fix mouse.model --choice Mouse --revision "$REV"
+```
+
+A bare `fix` previews changes.  With several candidates, choose one by its exact spelling.  For
+example, if `Cell` matches two imported classes, preview `--choice Biology.Cell --dry-run` or
+`--choice Spreadsheet.Cell --dry-run`.  Review the selected definition.  A changed source
+invalidates the revision.  A revision identifies one file, so review imported changes separately.
+
+`model fix FILE --safe --dry-run` previews trailing space and tab removal.  Omit `--dry-run` to
+apply it.  Supply `--revision` to require the previewed bytes.  Safe mode reparses and compares the
+resolved program before writing.  It never chooses a spelling, removes an import, or adds a premise
+to make a proof succeed.  Explicit choices must also pass validation.  Standard input (`-`) supports
+inspection and previews only.  Use `--json` for structured results.
+
+CLI source diagnostics keep their original `code`, line, and column.  Use `reason_code` for a more
+specific explanation.  The half-open `range` counts lines and Unicode code points from 1.  Each
+candidate has `original` and `replacement` text for that range.  The `revision` is the SHA-256
+digest of the UTF-8 source.  `review_policy` is `safe`, `review`, or `choice`.  A finding can have
+no proposed edit.  The SDK v1 error contract is unchanged.
+
+| Reason | Meaning |
+| --- | --- |
+| `E001` | Other source or validation error |
+| `E101` | Unknown section |
+| `E102` | Missing declaration or unexpected declaration kind |
+| `E103` | Reference needs qualification |
+| `E104` | Incorrect argument count |
+| `W001`–`W004` | Trailing whitespace, unused alias, self-inclusion, or repeated fact, respectively |
 
 ## Translate Controlled English
 
