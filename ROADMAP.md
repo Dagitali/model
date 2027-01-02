@@ -68,6 +68,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.7.2 | Fixed SDK comparisons in automated distribution checks and exposed errors from failed SDK processes. | [MODEL v0.7.2] |
 | 0.7.3 | Patched minimatch in the VS Code extension, required dependency audits for pull requests and merge queues, and added a verified editor inventory to release assets. | [MODEL v0.7.3] |
 | 0.7.4 | Fixed embedded CLI exits on help and usage errors, separated shell commands from CLI startup, and isolated SDK requests and JSON Lines transport. | [MODEL v0.7.4] |
+| 0.8.0 | Added interactive proof trees, ontology comparisons that explain lost support, and offline dictionary navigation in VS Code. | [MODEL v0.8.0] |
 
 ### Capability Guide
 
@@ -84,7 +85,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | Lean import, export, and verification | [Lean] |
 | Document extraction and provenance | [Documents] |
 | Ontology mappings and theorem transfer | [Analogy] |
-| Interactive knowledge graph visualization | [Explorer] |
+| Interactive proof trees, dictionary dependencies, and ontology version comparisons | [Explorer] |
 | Guided proof construction | [Construction] |
 | REPL, controlled English, and conversational context | [REPL] |
 | Reviewed learning and CLI help conventions | [Learning] |
@@ -192,6 +193,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.7.2]: docs/releases/v0.7.2.md
 [MODEL v0.7.3]: docs/releases/v0.7.3.md
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
+[MODEL v0.8.0]: docs/releases/v0.8.0.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md
