@@ -15,7 +15,7 @@ nav{background:white;padding:0 22px;border-bottom:1px solid #d5dee5;gap:18px;ove
 button,input,select{font:inherit;background:white;color:inherit;padding:8px 12px;border-radius:7px;border:1px solid #ccd7df;cursor:pointer}
 button:hover,button[aria-pressed=true]{background:#e1f3f0;color:#006758}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1d80ac}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:white;padding:14px 5px 12px;font-weight:600}
+nav button{white-space:nowrap;border:0;border-bottom:3px solid transparent;border-radius:0;background:white;padding:14px 5px 12px;font-weight:600}
 nav button[aria-pressed=true]{border-color:#078072;background:white}
 .tools{padding:14px 22px;flex-wrap:wrap}
 input{width:225px;cursor:text}#fit{margin-left:auto}
@@ -36,6 +36,7 @@ text{pointer-events:none}#empty{position:absolute;inset:30% 10% auto;text-align:
 <header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 23L16 6L26 23Z" stroke="#70d7c3" stroke-width="2" fill="none"/><g fill="#a1ebd9"><circle cx="6" cy="23" r="4"/><circle cx="16" cy="6" r="4"/><circle cx="26" cy="23" r="4"/></g></svg><strong>MODEL</strong><h1 id="title"></h1><span id="state"></span></header>
 <nav aria-label="Graph views"></nav>
 <div class="tools">
+<button id="back" hidden>← Back</button>
 <input type="search" placeholder="Search nodes and evidence" aria-label="Search nodes and evidence">
 <select aria-label="Scope" id="scope"></select>
 <select aria-label="Trace direction" id="mode"><option value="all">Whole graph</option><option value="near">Neighbors</option><option value="in">Trace upstream</option><option value="out">Trace downstream</option></select>
@@ -61,14 +62,22 @@ $('#state').textContent=data.status||data.file;
 $('#state').style.color=data.status==='BLOCKED'?'#ffc897':'#91e3d2';
 let view,selected,scale=1,tx=0,ty=0,width,height,drag;
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-function tab(v){
- view=v;selected=0;scope.replaceChildren(new Option('All scopes',''));
+const trees=data.views.find(v=>v.title==='Proof trees');
+const dependencies=data.views.find(v=>v.title==='Dependencies');
+const trail=[];
+function remember(){
+ trail.push([view,selected,mode.value,query.value,scope.value]);
+ $('#back').hidden=false;
+}
+$('#back').onclick=()=>tab(...trail.pop());
+function tab(v,id=0,direction='all',search='',filter=''){
+ view=v;selected=id;$('#back').hidden=!trail.length;scope.replaceChildren(new Option('All scopes',''));
  for(const s of new Set(v.nodes.map(n=>n.scope)))scope.add(new Option(s,s));
  scope.hidden=scope.length<3;
  for(const b of $('nav').children)b.setAttribute('aria-pressed',b.textContent===v.title);
- query.value='';mode.value='all';draw();
+ query.value=search;scope.value=filter;mode.value=direction;draw();
 }
-for(const v of data.views)make('button',$('nav'),v.title).onclick=()=>tab(v);
+for(const v of data.views)make('button',$('nav'),v.title).onclick=()=>{trail.length=0;tab(v)};
 function transform(){scene.setAttribute('transform',`translate(${tx} ${ty}) scale(${scale})`)}
 function fit(){scale=Math.min(1.25,(plot.clientWidth-28)/width,(plot.clientHeight-28)/height);tx=(plot.clientWidth-width*scale)/2;ty=(plot.clientHeight-height*scale)/2;transform()}
 function zoom(r,x=plot.clientWidth/2,y=plot.clientHeight/2){
@@ -81,11 +90,14 @@ plot.onpointerdown=e=>{if(e.target.closest('g[role]'))return;drag=[e.clientX-tx,
 plot.onpointermove=e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];transform()}};
 plot.onpointerup=plot.onpointercancel=()=>drag=null;
 function choose(id,reveal=false){
+ if(id!==selected)remember();
  selected=id;
  if(reveal){query.value='';scope.value=''}
  draw(reveal||mode.value!=='all');
 }
 function color(n){
+ if(n.kind==='Dictionary'||n.kind==='Step')return '#6942a0';
+ if(n.kind==='Assumption')return '#935412';
  if(['UNKNOWN','REFUTED','BLOCKED','UNVERIFIED','MISMATCH'].includes(n.status))return '#ae4819';
  if(n.scope.startsWith('Source')||['Fact','Individual','Rule'].includes(n.kind))return '#325aa4';
  return n.kind==='Transfer'||n.kind==='Derived'?'#7442a5':'#007466';
@@ -94,6 +106,22 @@ function inspect(n){
  panel.replaceChildren();panel.scrollTop=0;if(!n)return;
  make('small',panel,n.scope);make('h2',panel,n.label);
  make('b',panel,[n.kind,n.status].filter(Boolean).join(' · ')).style.color=color(n);
+ if(n.tree!==undefined||n.kind==='Derived'){
+  const open=make('button',panel,'View proof tree');
+  open.id='trace';
+  open.onclick=()=>{remember();tab(n.tree===undefined?view:trees,n.tree??n.id,'in')};
+ }
+ if(n.sources?.length){
+  make('h3',panel,'Sources');
+  const list=make('div',panel,'');list.className='links';list.id='sources';
+  n.sources.forEach((id,i)=>{
+   const source=dependencies.nodes[id],b=make('button',list,'');
+   const line=!i&&n.line?' · line '+n.line:'';
+   make('span',b,(i?'Dictionary':'Source')+line+' · '+source.sha256.slice(0,12));
+   b.append(source.label);
+   b.onclick=()=>{remember();tab(dependencies,id)};
+  });
+ }
  make('p',panel,n.detail).id='detail';
  for(const inbound of [true,false]){
   const links=view.edges.filter(e=>(inbound?e.target:e.source)===n.id);

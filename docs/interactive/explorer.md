@@ -14,6 +14,7 @@ Maintainer Notes
 
 - [Explore the Offline Examples](#explore-the-offline-examples)
 - [Generate a Snapshot](#generate-a-snapshot)
+- [Compare Ontology Versions](#compare-ontology-versions)
 - [Reading the Graph](#reading-the-graph)
 - [Python and Graph Data](#python-and-graph-data)
 - [Verification](#verification)
@@ -25,7 +26,9 @@ graph, styles, and controls.  It works offline.
 
 | File | Try this |
 | --- | --- |
+| [Version comparison] | Follow the lost support for the theorem about mice to the changed Animals module. |
 | [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
+| [Jerry] | In Proofs, open the proof tree for Jerry and follow the mammal rule to its two dictionaries. |
 | [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
 | [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
 
@@ -35,6 +38,8 @@ From the MODEL project root, choose a new output filename.
 
 ```sh
 uv sync
+uv run model sync projects/jerry --frozen --offline
+uv run model explore projects/jerry/src/main.model -o jerry.html
 uv run model explore examples/search/logic.model -o logic.html
 uv run model explore examples/logic/affirming-the-consequent.model -o converse.html
 uv run model explore examples/analogy/transfer.model -o comparison.html
@@ -48,6 +53,43 @@ successfully.  A blocked comparison remains explorable.  Use `model analogy veri
 for a pass/fail gate.  Invalid input and file errors return 2.  The command never overwrites a file
 supplied with `-o`.
 
+## Compare Ontology Versions
+
+Compare two native first-order ontologies with the same entry namespace.  Each input resolves
+imports relative to its own location.  For a package update, keep separate project directories with
+their original locks and run `model sync PROJECT --frozen --offline` in each prepared workspace.
+Two copies of the entry file that share one updated dependency cannot reconstruct the old version.
+
+```sh
+uv run model explore examples/explorer/before/lesson.model --compare examples/explorer/after/lesson.model -o changes.html
+uv run model explore examples/explorer/before/lesson.model --compare examples/explorer/after/lesson.model --json
+```
+
+Open `changes.html` and select `Lesson.all_mice` in Comparison.  Follow the missing rule
+`Animals.mouse_mammal` back to Animals to compare the two source digests.  The lesson itself is
+unchanged.  Jerry’s mammal and animal memberships also lose support.  The remaining mammal-to-animal
+rule suggests a missing premise for Jerry, but the explorer never asserts it.  The other tabs show
+the updated ontology.
+
+The JSON `comparison` object includes changed module pins, claim changes, unresolved ground
+goals with candidate premises, and separate checks for each version.
+
+- **Changes** cover differences in ground Horn closure, explicit ground proofs, and named
+  first-order goals.  MODEL rechecks both sides against the full premises, so an alternative proof
+  can preserve a conclusion.  A removed goal or a rewritten statement is distinct from loss of proof
+  for an unchanged claim.  An undeclared ground symbol is marked UNDECLARED.
+- **Evidence** shows one set of supporting premises.  UNKNOWN means neither side follows.
+  REFUTED requires evidence for the opposite.  INCONCLUSIVE never establishes a loss.
+  Missing premises identify removed or modified supports.  Candidate premises are bounded
+  backward-search suggestions for open ground claims, not guaranteed repairs.
+- **Redundant rules** follow from the remaining premises when tested one at a time.  In this
+  example either duplicate rule can be removed individually.  Removing both changes the theory.
+- **Empty classes** cannot have a member under the premises.  The two axioms about Myth force
+  it to be empty.  A class with no known members can still admit one.
+
+Use `model diff` for RDF statement differences.  This comparison does not enumerate arbitrary
+first-order consequences or compare specialized solver results.
+
 ## Reading the Graph
 
 Arrows run from supporting information toward consequences in the reasoning views.  Select a node by
@@ -60,10 +102,25 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 
 | View | Meaning |
 | --- | --- |
+| Comparison | With `--compare`, inspect changed claims, previous evidence, missing premises, and changed sources. Check each version for empty classes and redundant rules. |
 | Ontology | Named propositions, class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
 | Inferences | Assertions and their forward-chaining consequences. Each derived fact displays the first replayed derivation. All parents of one rule application are needed together. |
-| Proofs | Propositional and first-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
-| Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A checked-in link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
+| Proofs | Propositional and first-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In analogy plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
+| Proof trees | Premises and local assumptions feed intermediate steps, which establish proved conclusions. Reused lemmas share a node. |
+| Dependencies | Arrows point from an imported module or dictionary to its importer and show the local alias. |
+| Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A `checked in` link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
+
+In [Jerry], choose the conclusion in Proofs and select **View proof tree**.  Follow the incoming
+step to `mammal_animal`.  Use the Sources buttons to inspect the Lesson module and its Rodents and
+Fauna dictionaries in Dependencies.  Check the version and digest of each dictionary.  Return to the
+proof tree with **Back** and trace Jerry’s mammal membership to the mouse fact.  From a derived fact
+in Inferences, **View proof tree** traces its Horn parents directly.
+
+The source digest identifies the exact text used for this snapshot, including unsaved editor
+changes.  The MODEL format version describes the syntax.  Imported packages also show their locked
+version and package digest.  Dictionary metadata includes the publisher and available attribution.
+The import graph includes unused imports.  Individual Horn facts and rules link only to the
+dictionaries they reference.
 
 Open `converse.html` and select `P` in Ontology.  The inspector shows the qualified name
 `AffirmingTheConsequent.P`.  Declaring a proposition leaves its truth value open.  In Proofs,
@@ -102,13 +159,17 @@ from modellang_core import explore, explorer_html
 
 data = explore(Path("examples/search/logic.model"))
 html = explorer_html(data)
+versions = explore(Path("examples/search/logic.model"), compare="examples/search/open.model")
 for view in data["views"]:
     print(view["title"], len(view["nodes"]), len(view["edges"]))
 ```
 
 Each view owns zero-based node IDs.  Each edge has source and target IDs and a label.  IDs are local
 to a single snapshot.  Status at the top level describes an analogy plan only.  Inspect individual
-proof statuses for an ordinary ontology.
+proof statuses for an ordinary ontology.  A proved node’s `tree` points into Proof trees.  When
+present, `sources` lists IDs in Dependencies, starting with the declaring source followed by
+referenced dictionaries.  The optional `line` is the reported premise location in that first source.
+Dependency nodes expose `namespace`, `sha256`, `formatVersion`, and optional `package` metadata.
 
 ## Verification
 
@@ -116,13 +177,16 @@ Run the explorer suites in the project environment.
 
 ```sh
 python -m pytest tests/unit/interactive/test_u_explorer.py tests/integration/interactive/test_i_explorer.py
+python -m pytest tests/unit/interactive/test_u_comparison.py tests/integration/interactive/test_i_comparison.py
 ```
 
 Run `make check-release` to test graph rendering outside the checkout with both Python
 distributions.  To test the controls with jsdom 21 installed, run
-`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html.  The
-test executes the supplied HTML, so use only trusted examples.
+`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html,
+jerry.html, and changes.html.  The test executes the supplied HTML, so use only trusted examples.
 
+[Version comparison]: ../../examples/explorer/changes.html
 [Geometry]: ../../examples/explorer/geometry.html
+[Jerry]: ../../examples/explorer/jerry.html
 [Blocked comparison]: ../../examples/explorer/partial.html
 [Verified comparison]: ../../examples/explorer/transfer.html

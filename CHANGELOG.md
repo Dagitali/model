@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.8.0\] - 2027-01-02](#080---2027-01-02)
 - [\[0.7.4\] - 2027-01-01](#074---2027-01-01)
 - [\[0.7.3\] - 2027-01-01](#073---2027-01-01)
 - [\[0.7.2\] - 2027-01-01](#072---2027-01-01)
@@ -55,6 +56,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.8.0] - 2027-01-02
+
+[MODEL v0.8.0] — Added interactive proof trees, ontology comparisons that explain lost support, and
+offline dictionary navigation in VS Code.
 
 ## [0.7.4] - 2027-01-01
 
@@ -492,4 +498,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.7.2]: docs/releases/v0.7.2.md
 [MODEL v0.7.3]: docs/releases/v0.7.3.md
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
+[MODEL v0.8.0]: docs/releases/v0.8.0.md
 [tests overview]: tests/README.md

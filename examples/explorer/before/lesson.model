@@ -1,0 +1,10 @@
+ontology: Lesson
+version: 1
+imports:
+  zoo: animals.model
+instances:
+  Jerry: zoo.Mouse
+proofs:
+  - Jerry is_a zoo.Animal
+theorems:
+  all_mice: ∀ ?x. zoo.Mouse(?x) ⇒ zoo.Animal(?x)

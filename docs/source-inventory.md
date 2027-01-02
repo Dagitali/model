@@ -82,7 +82,7 @@ mirrored suites by full path, and compare runtime cycles with
 | Build and trace document ontologies | [documents.py][cli.documents.py] calls [review.py] and [tracing.py]. Both use [extraction.py] and [citation.py]. |
 | Edit open buffers | [server.py] routes requests to [workspace.py] and [document.py]. [positions.py] translates file URIs and UTF-16 offsets. |
 | Construct proofs | [construct.py][interactive.construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
-| Explore reasoning graphs | [explorer.py][interactive.explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [explorer.html] supplies the offline viewer. |
+| Explore reasoning graphs | [explorer.py][interactive.explorer.py] builds graph views for `model explore`, `:graph`, editor previews, and Python callers. [comparison.py][interactive.comparison.py] checks version changes. [explorer.html] supplies the offline viewer. |
 | Translate Lean declarations | [lean.py] provides the public translators, verification, and round trips without loading RDFLib. [lean_proofs.py] renders Horn certificate payloads as Lean source. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs using [vocabularies.py] for signatures and shapes and [toon.py] for tabular serialization. [structured.py] maps result rows to typed facts and provenance. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py][reasoning.routing.py] selects engines, [execution.py][reasoning.execution.py] invokes them, and [evidence.py][reasoning.evidence.py] formats results. |
@@ -107,7 +107,7 @@ math and logic together, run
 | [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py], [trust.py] |
 | [`modellang_core.documents`][documents package] | [citation.py], [extraction.py], [review.py], [tracing.py] |
 | [`modellang_core.editor`][editor package] | [document.py], [positions.py], [server.py], [workbench.py], [workspace.py] |
-| [`modellang_core.interactive`][interactive package] | [construct.py][interactive.construct.py], [discourse.py][interactive.discourse.py], [explorer.py][interactive.explorer.py], [inference.py][interactive.inference.py], [registry.py][interactive.registry.py], [repl.py][interactive.repl.py], [repl_help.py][interactive.repl_help.py] |
+| [`modellang_core.interactive`][interactive package] | [comparison.py][interactive.comparison.py], [construct.py][interactive.construct.py], [discourse.py][interactive.discourse.py], [explorer.py][interactive.explorer.py], [inference.py][interactive.inference.py], [registry.py][interactive.registry.py], [repl.py][interactive.repl.py], [repl_help.py][interactive.repl_help.py] |
 | [`modellang_core.interop`][interop package] | [exchange.py], [graphview.py], [lean.py], [lean_proofs.py], [structured.py], [toon.py], [vocabularies.py] |
 | [`modellang_core.language`][language package] | [composition.py], [constraints.py], [declarations.py], [diagnostics.py], [domains.py], [loading.py], [module_syntax.py], [native.py], [provenance.py], [records.py], [resolution.py], [results.py], [serialization.py], [signatures.py], [source.py], [syntax.py], [validation.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [learning.py], [modal.py], [revision.py], [spatial.py], [temporal.py], [truth_tables.py] |
@@ -257,6 +257,7 @@ built archives and test installed clients separately.
 [element data]: ../modellang_core/elements.csv
 [explorer.html]: ../modellang_core/explorer.html
 [interactive package]: ../modellang_core/interactive/__init__.py
+[interactive.comparison.py]: ../modellang_core/interactive/comparison.py
 [interactive.construct.py]: ../modellang_core/interactive/construct.py
 [interactive.discourse.py]: ../modellang_core/interactive/discourse.py
 [interactive.explorer.py]: ../modellang_core/interactive/explorer.py

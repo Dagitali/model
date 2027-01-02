@@ -12,6 +12,9 @@ const text = fs.readFileSync(file,'utf8');
 const {declaration, position, goal} = squarePositions(text);
 let command, connection, processHandle, preview;
 const choices=[],commands={};
+const cells=path.resolve(__dirname,'../../examples/language/cells/workspace.model');
+const cellsUri=pathToFileURL(cells).href;
+let cellDiagnostics;
 let terminal,webview;
 const proofFile=path.join(require('node:os').tmpdir(),'model-test-'+process.pid+'.modelproof');
 const editor = {
@@ -43,7 +46,10 @@ class TestClient {
     processHandle.on("error",error=>{console.error(error);process.exitCode=1;});
     processHandle.on("exit",code=>{if(code!==0)process.exitCode=1;});
     connection=createMessageConnection(new StreamMessageReader(processHandle.stdout),new StreamMessageWriter(processHandle.stdin));
-    connection.onNotification('textDocument/publishDiagnostics',event=>assert.deepEqual(event.diagnostics,[]));
+    connection.onNotification('textDocument/publishDiagnostics',event=>{
+      if(event.uri===cellsUri)cellDiagnostics=event.diagnostics;
+      else assert.deepEqual(event.diagnostics,[]);
+    });
     connection.listen();
     const reply=await connection.sendRequest('initialize',{capabilities:{},rootUri:pathToFileURL(path.dirname(file)).href});
     assert.equal(reply.capabilities.positionEncoding,'utf-16');
@@ -67,6 +73,19 @@ require('node:vm').runInNewContext(src,{module:ext,clearTimeout,setTimeout,requi
   assert((await query('completion')).some(x=>x.label==='Square'));
   assert.equal((await query('references',{context:{includeDeclaration:true}})).length,3);
   assert.equal((await query('rename',{newName:'Tile'})).changes[uri].length,3);
+  const source=fs.readFileSync(cells,'utf8').trimEnd()+'\nfacts:\n  - Sample is_a Cell # choose a dictionary';
+  const cell={textDocument:{uri:cellsUri},position:{line:source.split('\n').length-1,character:18}};
+  await connection.sendNotification('textDocument/didOpen',{textDocument:{uri:cellsUri,text:source,version:1,languageId:'model-lang'}});
+  const options=await query('completion',cell);
+  const definitions=await query('definition',cell);
+  assert.deepEqual(options.filter(o=>o.label.endsWith('.Cell')).map(o=>o.label),['Biology.Cell','Spreadsheet.Cell']);
+  assert.equal(cellDiagnostics.length,1);
+  assert.match(cellDiagnostics[0].message,/ambiguous class 'Cell'/);
+  assert.equal(cellDiagnostics[0].range.end.character,20);
+  assert.deepEqual(definitions,cellDiagnostics[0].relatedInformation.map(item=>item.location));
+  assert.equal(definitions.length,2);
+  await connection.sendNotification('textDocument/didClose',{textDocument:cell.textDocument});
+  console.log('Dictionary completion, ambiguity diagnostics and definition choices passed');
   const lens=(await query('codeLens'))[0];
   assert(lens.command.title.startsWith('PROVED'));
   choices.push('detail');

@@ -452,15 +452,16 @@ uv run model db why examples/documents/examples.modeldb Geometry 'Tile has_a sid
 
 #### Explore a Knowledge Graph
 
-Open the [interactive comparison] in a browser or generate your own offline snapshot.
+Open the [interactive analogy] in a browser or generate your own offline snapshot.
 
 ```sh
 uv run model explore examples/search/geometry.model -o geometry.html
 ```
 
-Select a fact or theorem and trace its premises.  The [explorer guide] covers navigation, proof
-statuses, comparisons, and JSON export.  MODEL extends native atoms with explicit negation while
-retaining existing version headers.
+Open `geometry.html`.  In Proofs, select `tile_shape` and choose **View proof tree** to trace the
+conclusion to its premises.  In the [ontology comparison], follow the lost support for Jerry’s
+mammal membership to the changed rule.  The [explorer guide] covers navigation, proof statuses,
+comparisons, and JSON export.
 
 #### Query an Ontology
 
@@ -504,7 +505,7 @@ uv run model prove examples/interop/geometry.model
 uv run model export examples/interop/geometry.model --format toon > geometry.toon
 uv run model import geometry.toon > copy.model
 uv run model diff examples/interop/geometry.model copy.model
-uv run model graph copy.model > geometry.html
+uv run model graph copy.model > rdf-geometry.html
 ```
 
 [Graph exchange] covers persistent URIs, equivalence, evidence, comparison, and the supported RDF,
@@ -756,7 +757,8 @@ size limits.
 [SDK guide]: ../SDK.md
 [VS Code setup]: ../editors/vscode/README.md
 [example index]: ../examples/README.md
-[interactive comparison]: ../examples/explorer/transfer.html
+[ontology comparison]: ../examples/explorer/changes.html
+[interactive analogy]: ../examples/explorer/transfer.html
 [interactive geometry example]: ../examples/interop/geometry.html
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
