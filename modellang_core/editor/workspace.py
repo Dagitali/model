@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
 
+from ..language.introspection import operators, productions
 from ..language.syntax import parse
 from ..lexical import ID
 from ..ontology import STD
@@ -57,12 +58,12 @@ MATH = {
     'diamond': '◇',
     'forall': '∀',
     'exists': '∃',
-    'and': '∧',
-    'or': '∨',
-    'xor': '⊕',
-    'not': '¬',
-    'implies': '⇒',
-    'iff': '⇔',
+    **{
+        alias: row['symbol']
+        for row in operators()
+        for alias in row['aliases']
+        if alias.isalpha() and alias.islower()
+    },
     'in': '∈',
     'notin': '∉',
     'subseteq': '⊆',
@@ -303,7 +304,7 @@ class Workspace:
                     pass
         elif not head.startswith(' '):
             for k in SECTIONS:
-                add(k, 14, 'MODEL section', k + ': ')
+                add(k, 14, productions().get(k, 'MODEL section'), k + ': ')
         else:
             owner = doc
             if alias:

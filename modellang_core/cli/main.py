@@ -32,7 +32,7 @@ from ..runtime.execution import execute_commands as execute_commands
 from ..runtime.execution import run as run
 from ..version import runtime_version
 from .arguments import parse_arguments, parse_file_arguments
-from .help import show_help
+from .help import INSPECTION, show_help
 from .registry import COMMAND_MODULES, SUBCOMMANDS, command_module
 
 # SECTION: PROTECTED FUNCTIONS
@@ -445,7 +445,7 @@ def dispatch_registered(
     """
     action = argv[0]
     handler: Callable[[list[str]], int] = command_module(action).command
-    if action in {
+    if action in INSPECTION or action in {
         'guide',
         'schema',
         'understand',

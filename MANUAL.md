@@ -127,6 +127,20 @@ From a checkout, inspect the file commands and the definitions behind an argumen
 ```sh
 model guide --json
 model guide trace
+model guide logic
+model guide implication --json
+model guide --run
+model guide logic --run --json
+model signature implies --json
+model operators implication
+model capabilities --json
+model grammar --header 1
+model map examples/standard.model
+model show examples/standard.model geo.Square
+model find examples/language/mice.model mice
+model references examples/standard.model geo.Square
+model type 'm*m'
+model dependencies examples/geometry.model goal_1
 model schema
 model describe examples/logic/affirming-the-consequent.model
 model check examples/logic/affirming-the-consequent.model --json
@@ -136,12 +150,36 @@ model trace examples/logic/modus-tollens.model --max-rows 2
 model lint examples/geometry.model --toon
 ```
 
-The schema describes the shared fields of the checked JSON representation.  Domain extensions are
-permitted.  Source syntax remains governed by the language specification.  A successful check
-validates premises without proving the conclusion.  For example, Q and P → Q are both true when P is
-false and Q is true.  The counterexample report marks the converse `INVALID` and gives that
-assignment under fully qualified names.  A `VALID` result counts assignments satisfying the
-premises.  Trace also includes the explanation steps.
+Use `model guide TOPIC` for logic, mathematics, ontology, contracts, proofs, inference, or
+diagnostics.  Each topic includes a passing and a failing input for `model check - --json`.  Pipe
+just the source into the command.  The guide also publishes both inputs and their expected statuses
+and exit codes under `examples` in JSON.  Checking validates the input without proving it.
+
+Run all fourteen examples with `model guide --run`, or select one language topic.  Each negative
+example passes when the checker rejects it as expected.  A mismatch exits with 1.  An unsupported
+topic or command-only topic with `--run` exits with 2.  JSON reports include the expected and actual
+results, the match flag, and any diagnostic.  Use `model guide implication` as a shortcut for the
+logic topic.  The contracts topic covers current predicate signatures.
+
+Implication (`⇒`) takes two Booleans and returns a Boolean.  The logic engine accepts `implies`,
+`→`, `->`, and `=>`.  Use `model capabilities` to list routing choices and the default truth-table
+row limit.  No network access is required.
+
+Without a file, `map`, `show`, and `find` use the bundled standard library.  With a file, inspect
+the entry module and its direct imports.  Qualify ambiguous names with an import alias or namespace.
+Use `signature FILE NAME` for predicates and finite functions and `type FILE EXPR` for formulas or
+evaluable math expressions.  Without a file, these commands inspect Boolean operators and SI units
+respectively.  The dependencies command reports certificate inputs and indexed steps for supported
+proof requests.  Each claim lists the premises and rules used under `support`.  An optional claim
+name selects one derivation within the shared premise and rule inventory.
+
+`model grammar` exports the reference EBNF for a supported source header.  `model schema` is a
+separate JSON Schema export.  The schema describes the shared fields of the checked JSON
+representation.  Domain extensions are permitted.  Source syntax remains governed by the language
+specification.  A successful check validates premises without proving the conclusion.  For example,
+Q and P → Q are both true when P is false and Q is true.  The counterexample report marks the
+converse `INVALID` and gives that assignment under fully qualified names.  A `VALID` result counts
+assignments satisfying the premises.  Trace also includes the explanation steps.
 
 The default limit is 1,024 assignments per propositional conclusion.  The last trace above needs
 four assignments and reports `INCONCLUSIVE` at two.  Read each result even when the process exits

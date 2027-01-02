@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.11 Series](#011-series)
 - [0.10 Series](#010-series)
 - [0.9 Series](#09-series)
 - [0.8 Series](#08-series)
@@ -34,6 +35,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.11 Series
+
+- [MODEL v0.11.0] — 2027-01-02.  Added executable language guides, ten semantic introspection
+  commands, and offline benchmarks for human developers and AI agents.  See [changes for v0.11.0].
 
 ## 0.10 Series
 
@@ -218,6 +224,7 @@ headings and order below.
 [dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
 [changes for v0.10.0]: ../../CHANGELOG.md#0100---2027-01-02
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
+[changes for v0.11.0]: ../../CHANGELOG.md#0110---2027-01-02
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
@@ -263,6 +270,7 @@ headings and order below.
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
 [MODEL v0.10.0]: v0.10.0.md
+[MODEL v0.11.0]: v0.11.0.md
 [MODEL v0.2.0]: v0.2.0.md
 [MODEL v0.2.1]: v0.2.1.md
 [MODEL v0.2.2]: v0.2.2.md

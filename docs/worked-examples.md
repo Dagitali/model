@@ -695,7 +695,9 @@ uv run --group test python -m pytest -v
 
 | Command | Result |
 | --- | --- |
-| `model guide [TOPIC] [--json]` | Discover commands offline. JSON includes a sample ontology, examples, and the default row limit. |
+| `model grammar [--header VERSION]` | Export source EBNF independently of the checked JSON Schema. |
+| `model signature implies --json` | Inspect implication inputs, output, aliases, and engine. |
+| `model guide [TOPIC] [--json]` | Discover commands and language topics offline. JSON includes a sample ontology, examples, and the default row limit. |
 | `model schema` | Print the JSON Schema for the common fields of a checked ontology. |
 | `model describe FILE` | Print the checked ontology as JSON, including resolved declarations. |
 | `model trace FILE [--max-rows N]` | Show propositional steps and results as JSON. For supported Horn proofs, omit the row limit to emit a replayable certificate. |

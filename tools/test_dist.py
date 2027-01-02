@@ -128,6 +128,24 @@ for module in (modellang_core, contracts, v1):
             )
             if installed != exports:
                 raise ValueError(f'{package.name}: public exports differ from checkout')
+            run(cli, 'guide', '--run')
+            guide, signature, grammar = (
+                json.loads(
+                    subprocess.check_output(
+                        [cli, *args, '--json'],
+                        cwd=root,
+                        env=environment,
+                    ),
+                )
+                for args in (('guide', 'logic'), ('signature', 'implies'), ('grammar',))
+            )
+            if (
+                guide['signature'] != signature
+                or guide['grammar'] not in grammar['grammar']
+            ):
+                raise ValueError(
+                    f'{package.name}: inconsistent installed language guide',
+                )
             verify_sdk(root, cli, python, environment, package)
             if check_types:
                 run(

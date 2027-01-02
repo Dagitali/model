@@ -12,8 +12,13 @@ from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
 from tests.support.examples import InvalidParseSuite
 
+# SECTION: CONSTANTS
+
 ROOT = EXAMPLES / 'temporal'
 GEOMETRY = (ROOT / 'geometry.model').read_text(encoding='utf8')
+
+# !SECTION
+
 
 # SECTION: TESTS
 
