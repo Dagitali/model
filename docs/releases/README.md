@@ -36,6 +36,8 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.9 Series
 
+- [MODEL v0.9.1] — 2027-01-02.  Hardened dependency and container checks, pinned external hooks, and
+  stabilized unique existence reasoning.  See [changes for v0.9.1].
 - [MODEL v0.9.0] — 2027-01-02.  Added bounded REST and MCP reasoning, review of AI-generated claims,
   and matching Python and Node.js examples for business rules.  See [changes for v0.9.0].
 
@@ -234,6 +236,7 @@ headings and order below.
 [changes for v0.7.4]: ../../CHANGELOG.md#074---2027-01-01
 [changes for v0.8.0]: ../../CHANGELOG.md#080---2027-01-02
 [changes for v0.9.0]: ../../CHANGELOG.md#090---2027-01-02
+[changes for v0.9.1]: ../../CHANGELOG.md#091---2027-01-02
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -274,3 +277,4 @@ headings and order below.
 [MODEL v0.7.4]: v0.7.4.md
 [MODEL v0.8.0]: v0.8.0.md
 [MODEL v0.9.0]: v0.9.0.md
+[MODEL v0.9.1]: v0.9.1.md

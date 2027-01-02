@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.9.1\] - 2027-01-02](#091---2027-01-02)
 - [\[0.9.0\] - 2027-01-02](#090---2027-01-02)
 - [\[0.8.0\] - 2027-01-02](#080---2027-01-02)
 - [\[0.7.4\] - 2027-01-01](#074---2027-01-01)
@@ -58,18 +59,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Split unique existence into existence and at-most-one constraints to reduce the risk of solver
-  cancellation.  First-order verdicts now include the configured time limit on timeout or
-  cancellation.
-- Security checks reject stale Python and editor locks.  CI retains filtered dependency results,
-  secret scan outcomes, and static analysis counts even when a check fails.
-- Raised minimum versions for cryptography, RDFLib, SymPy, and Z3 while retaining the RDFLib 8 upper
-  bound.  Pinned external pre-commit hooks and the enterprise example base image.  Hook installation
-  and configuration changes now require full commit IDs for external repositories.
-- Added cross-platform dependency audits, redacted Git history checks, Python security checks, and
-  an inventory and vulnerability scan for the enterprise image.  Container builds now require the
-  hashed runtime export described in `SDK.md`.  The pinned Trixie base supports the locked Z3 wheel
-  on Linux ARM64.  CI checks the image inventory against the locked Python environment.
+## [0.9.1] - 2027-01-02
+
+[MODEL v0.9.1] — Hardened dependency and container checks, pinned external hooks, and stabilized
+unique existence reasoning.
 
 ## [0.9.0] - 2027-01-02
 
@@ -519,4 +512,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.7.4]: docs/releases/v0.7.4.md
 [MODEL v0.8.0]: docs/releases/v0.8.0.md
 [MODEL v0.9.0]: docs/releases/v0.9.0.md
+[MODEL v0.9.1]: docs/releases/v0.9.1.md
 [tests overview]: tests/README.md
