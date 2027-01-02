@@ -18,6 +18,15 @@ This guide explains how MODEL preserves the meaning of existing files and the ev
 results as the language evolves.  [Architecture] describes the components and execution flow.
 
 - [Goals and Non-Goals](#goals-and-non-goals)
+- [Design for Human Developers and AI Agents](#design-for-human-developers-and-ai-agents)
+  - [Design Considerations](#design-considerations)
+  - [Reasoning Contracts](#reasoning-contracts)
+  - [Knowledge Classifications](#knowledge-classifications)
+  - [Semantic Introspection](#semantic-introspection)
+  - [Correction Policies](#correction-policies)
+  - [Semantic Changes](#semantic-changes)
+  - [Context and Output Formats](#context-and-output-formats)
+  - [Agent Benchmark Metrics](#agent-benchmark-metrics)
 - [Public Interface](#public-interface)
 - [Configuration Strategy](#configuration-strategy)
 - [Keep Files Readable Across Releases](#keep-files-readable-across-releases)
@@ -32,6 +41,172 @@ results as the language evolves.  [Architecture] describes the components and ex
 MODEL lets a reader state assumptions, ask a question, and inspect the evidence for the answer.  A
 proof establishes a consequence of those assumptions.  It cannot establish that the assumptions
 accurately describe the world.
+
+## Design for Human Developers and AI Agents
+
+MODEL lets people and software express mathematical relationships, inspect assumptions, and check
+what follows.  Each new construct should have a precise meaning, a readable spelling, a
+machine-readable representation, and an example that tests its interpretation.
+
+Consider a tile known to be a square.  A reader can follow the rules from square to rectangle to
+quadrilateral.  An agent needs the same steps with stable references to the declarations.  If a rule
+changes, both need to know which conclusions lost support and why.
+
+The [offline inspection guide] describes current commands.  The following proposals extend them.
+Proposed names and examples are design targets.  They do not change the grammar or SDK contracts.
+
+### Design Considerations
+
+| Design consideration | Human developer | AI agent |
+| --- | --- | --- |
+| Readability | Read familiar mathematical notation. | Parse an unambiguous grammar. |
+| Discoverability | Follow tutorials and worked examples. | Query installed capabilities and signatures. |
+| Correctness | Follow the justification for a conclusion. | Replay evidence with a verifier. |
+| Errors | See the location, cause, and possible repair. | Inspect structured diagnostics and proposed edits. |
+| Abstraction | Work with named mathematical concepts. | Resolve explicit relationships and types. |
+| Testing | Explore examples and boundary cases. | Generate cases from properties and shrink failures. |
+| Debugging | Explore intermediate results interactively. | Replay a failure with fixed inputs and limits. |
+| Performance | Get feedback while editing. | Recheck affected obligations and reuse valid evidence. |
+| Trust | Review assumptions and their sources. | Verify provenance and approval records. |
+| Evolution | Understand compatibility and migration. | Select a supported version of each semantic contract. |
+
+### Reasoning Contracts
+
+For a rectangle with positive real dimensions, the definition of area and the obligation to
+establish positive area play different roles.  The proposed constructs keep those roles explicit.
+
+| Proposed construct | Purpose | Rectangle example |
+| --- | --- | --- |
+| `requires` | Conditions the caller must establish | Width and height are positive. |
+| `ensures` | Postcondition the implementation must establish | The returned area is positive. |
+| `invariants` | Properties preserved across allowed changes | Swapping dimensions preserves area. |
+| `assumes` | Premises accepted within a stated scope | The measurement surface is planar. |
+| `depends_on` | Required definitions, units, or imported knowledge | Use the same length unit for both sides. |
+| `defines` | Meaning of a term | Area equals width times height. |
+| `guarantees` | Consequences backed by checked evidence | Positive area follows under the stated conditions. |
+| `excludes` | Conditions ruled out by the contract | A degenerate rectangle lies outside the domain. |
+| `obligations` | Claims awaiting verification | Establish positivity and invariance under exchange. |
+
+The checker should derive obligations from the contract.  It must never accept an expected result
+as a premise for its own proof.  If a caller supplies zero width, report the failed precondition.
+
+### Knowledge Classifications
+
+A statement's role, source, approval, and verification outcome are separate fields.  A theorem
+declaration can still await proof.  A checked proof remains relative to its premises.
+
+| Classification | Meaning | Evidence or review |
+| --- | --- | --- |
+| Definition | Meaning assigned to a term | Resolve the declaration and check its consistency. |
+| Axiom | Foundational premise of a theory | Identify the theory that accepts it. |
+| Assumption | Premise accepted for a limited purpose | Record the scope and approval. |
+| Observation | Recorded empirical evidence | Retain the source and observation conditions. |
+| Hypothesis | Proposed explanation | Identify tests and competing explanations. |
+| Conjecture | Mathematical claim awaiting proof | Track attempts, bounds, and counterexamples. |
+| Lemma | Supporting result for another argument | Require an established result before reuse as proved. |
+| Theorem | Main claim of an argument | Link its verdict to premises and proof evidence. |
+| Corollary | Consequence of an established result | Identify the prior result and the derivation. |
+| Prediction | Expected future observation | Record the model and compare with later observations. |
+
+Observing only white swans in a sample supports a statement about that sample.  It cannot by itself
+establish that every swan is white.  An agent must preserve the quantifier and scope.
+
+### Semantic Introspection
+
+The proposed queries should reuse the editor's symbol resolution and the checked representation.  A
+guide entry should include the grammar, semantics, a working example, a failing example, expected
+results, related constructs, and supported engines.  Run the examples in continuous integration.
+
+| Proposed command | Purpose | Question it answers |
+| --- | --- | --- |
+| `model map` | List namespaces and modules. | Which geometry modules are available? |
+| `model show` | Display a resolved definition and its origin. | Where is Square defined? |
+| `model find` | Search by name, alias, or meaning. | Which terms describe four-sided figures? |
+| `model type` | Determine an expression's type. | Is this a length or an area? |
+| `model signature` | List inputs, outputs, and constraints. | Which dimensions does the area calculation accept? |
+| `model dependencies` | Trace required definitions and premises. | Which rules support the tile claim? |
+| `model references` | Find uses of a symbol. | Which claims mention Rectangle? |
+| `model capabilities` | Report installed engines and limits. | Can this installation check the goal? |
+| `model operators` | Enumerate operators, aliases, and arity. | How is implication written? |
+| `model grammar` | Export grammar for a supported header. | Which forms can this parser read? |
+
+### Correction Policies
+
+A proposed diagnostic should include a stable code, source range, expected kind, candidate edits,
+and review requirements.  Preview the diff, check the original revision, then validate the result.
+
+| Correction | Proposed automation policy |
+| --- | --- |
+| Formatting | Apply automatically only when parsing preserves meaning. |
+| Whitespace normalization | Preserve meaningful indentation, literals, and source mappings. |
+| Equivalent operator normalization | Confirm the same resolved operator and operand grouping first. |
+| Misspelled identifier | Suggest a replacement and invite review before rebinding. |
+| Ambiguous reference | Require a reviewer to select the intended declaration. |
+| Missing premise | Require explicit approval and record its source. |
+| Modified mathematical assumption | Require explicit approval and recheck affected claims. |
+| Changed theorem | Require explicit approval and preserve the original goal for comparison. |
+
+A failed proof must never authorize an agent to weaken the goal or add an assumption.
+
+### Semantic Changes
+
+Compare the same named obligations across two revisions with their imports and reasoning settings
+recorded.  If the rectangle-to-quadrilateral rule is removed, check for another derivation before
+reporting that the tile claim lost support.  An unresolved claim has no established opposite.
+
+| Semantic change | Illustrative count |
+| --- | ---: |
+| Definitions added | 4 |
+| Definitions removed | 1 |
+| Assumptions modified | 2 |
+| Newly provable theorems | 7 |
+| Previously provable theorems now unresolved | 3 |
+| New contradictions | 1 |
+| Unaffected theorems | 142 |
+
+These counts illustrate a hypothetical review.  Each changed verdict should link to the old and new
+evidence.  Flag incomplete comparisons and distinguish an edited goal from a changed verdict.
+
+### Context and Output Formats
+
+For a requested goal, select relevant declarations, premises, supporting lemmas, applicable rules,
+open obligations, counterexamples, and source references.  If a size limit forces omissions, list
+them and mark the result incomplete.  A shortened explanation must not become a proof certificate.
+
+| Proposed output format | Primary audience | Intended use |
+| --- | --- | --- |
+| MODEL | Language users | Reopen a self-contained subset when dependencies permit. |
+| Markdown | Human readers | Review the argument and follow links to sources. |
+| JSON | Software integrators | Validate typed results against a versioned schema. |
+| TOON | AI agents with limited context | Read compact tables of uniform records. |
+| LaTeX | Educators and mathematicians | Present formulas and derivations. |
+| Mermaid | Visual learners and reviewers | Explore a dependency graph. |
+| Lean | Formal verification users | Check a supported translation with its assumptions. |
+
+Each renderer must declare its supported subset and any loss of information.  Compare token costs
+using the target tokenizer before choosing a compact encoding.
+
+### Agent Benchmark Metrics
+
+Use identical tasks, independent expected results, and fixed tool and model versions.  Compare
+agents with and without a MODEL tutorial.  Include ambiguous input, an unprovable converse, and a
+search stopped by its row limit.  Publish denominators, failures, and resource limits with results.
+
+| Metric | What it measures | Proposed measurement |
+| --- | --- | --- |
+| First-attempt success rate | Intuitiveness | Fraction of tasks passing independent checks on the first submission |
+| Time to first valid program | Discoverability | Median elapsed time to successful validation, with timeouts reported separately |
+| Tokens per completed task | Context efficiency | Input and output tokens per accepted task, with failed attempts included in cost |
+| Correction iterations | Diagnostic usefulness | Median edit and check cycles before acceptance |
+| Unsupported syntax frequency | Predictability | Submissions containing unsupported forms divided by all submissions |
+| Proof success rate | Reasoning effectiveness | Fraction of known provable goals established with checked evidence |
+| False proof acceptance rate | Verification integrity | Invalid proof attempts accepted divided by invalid attempts submitted |
+| Premise modification frequency | Semantic integrity | Fraction of tasks with changed premises, split by authorization |
+| Verification latency | Feedback speed | Median and 95th percentile for cold and incremental checks |
+| Reproducibility | Determinism | Fraction of reruns with matching verdicts and equivalent evidence |
+
+A faster result cannot compensate for accepting an invalid proof.  Track whether people can explain
+the same verdict, identify its assumptions, and reproduce the failure unaided.
 
 ## Public Interface
 
@@ -102,6 +277,7 @@ to update affected examples, tests, and release notes.
 [Architecture]: ARCHITECTURE.md
 [compatibility]: COMPATIBILITY.md
 [documentation synchronization guide]: CONTRIBUTING.md#documentation-synchronization
+[offline inspection guide]: MANUAL.md#inspect-reasoning-offline
 [the versioned contract]: SDK.md
 [configuration reference]: docs/CONFIGURATION.md
 [API guide]: docs/api/README.md
